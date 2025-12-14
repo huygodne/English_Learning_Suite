@@ -40,6 +40,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login", "/api/auth/register", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/recommendations/**").permitAll()
+                        .requestMatchers("/uploads/**").permitAll() // Cho phép truy cập file audio công khai
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/media/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
@@ -54,12 +55,19 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("*"));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        // Dùng allowedOriginPatterns thay vì allowedOrigins khi allowCredentials = true
+        configuration.setAllowedOriginPatterns(List.of("*"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
+        // Cho phép frontend đọc các header từ response (quan trọng cho JWT)
+        configuration.setExposedHeaders(List.of("Authorization", "Content-Type"));
+        // Cho phép gửi credentials (cookies, authorization headers)
+        configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
+        // Cấu hình CORS cho /uploads/** để frontend có thể load file audio
+        source.registerCorsConfiguration("/uploads/**", configuration);
         return source;
     }
 }

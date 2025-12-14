@@ -85,4 +85,36 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
     }
+
+    /**
+     * Endpoint để kiểm tra token còn hợp lệ không
+     * Frontend có thể gọi endpoint này khi refresh trang để kiểm tra token
+     */
+    @GetMapping("/verify")
+    public ResponseEntity<?> verifyToken() {
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null || !authentication.isAuthenticated()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token không hợp lệ hoặc đã hết hạn");
+            }
+
+            String username = authentication.getName();
+            Account account = accountService.findByUsername(username);
+            
+            if (account == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+            }
+
+            // Token hợp lệ, trả về thông tin user
+            AccountDTO accountDto = new AccountDTO();
+            accountDto.setId(account.getId());
+            accountDto.setUsername(account.getUsername());
+            accountDto.setFullName(account.getFullName());
+            accountDto.setRole(account.getRole());
+            
+            return ResponseEntity.ok(accountDto);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token không hợp lệ");
+        }
+    }
 }

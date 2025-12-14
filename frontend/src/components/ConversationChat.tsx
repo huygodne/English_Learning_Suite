@@ -114,7 +114,7 @@ const ConversationChat: React.FC<ConversationChatProps> = ({
 
       {/* Chat Interface - Messenger/Zalo Style with Avatars */}
       <div className="bg-gradient-to-b from-gray-50 to-gray-100 rounded-2xl p-4 space-y-3 min-h-[300px] max-h-[500px] overflow-y-auto">
-        {conversation.sentences.map((sentence, index) => {
+        {[...conversation.sentences].sort((a, b) => a.id - b.id).map((sentence, index) => {
           const isEven = index % 2 === 0;
           const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(sentence.characterName)}&background=${isEven ? '3b82f6' : '8b5cf6'}&color=fff&size=128&bold=true`;
           
