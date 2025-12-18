@@ -132,16 +132,13 @@ CREATE TABLE `tests` (
 CREATE TABLE `questions` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `test_id` BIGINT DEFAULT NULL,
-  `lesson_id` BIGINT DEFAULT NULL,
   `question_text` TEXT NOT NULL,
   `question_type` VARCHAR(100) NOT NULL,
   `image_url` VARCHAR(500) DEFAULT NULL,
   `explanation` TEXT DEFAULT NULL,
   PRIMARY KEY (`id`),
   FOREIGN KEY (`test_id`) REFERENCES `tests` (`id`) ON DELETE CASCADE,
-  FOREIGN KEY (`lesson_id`) REFERENCES `lessons` (`id`) ON DELETE CASCADE,
   INDEX `idx_test_id` (`test_id`),
-  INDEX `idx_lesson_id` (`lesson_id`),
   INDEX `idx_question_type` (`question_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
