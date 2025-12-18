@@ -1,9 +1,3 @@
--- ============================================================
--- FILE 1: CẤU TRÚC DATABASE (STRUCTURE)
--- Tạo database, bảng, cột, ràng buộc, indexes
--- Dựa trên code thực tế từ các Entity Java
--- ============================================================
-
 -- Xóa database cũ nếu tồn tại
 DROP DATABASE IF EXISTS `englishwebsite`;
 
@@ -14,9 +8,7 @@ COLLATE utf8mb4_unicode_ci;
 
 USE `englishwebsite`;
 
--- ============================================================
 -- BẢNG 1: ACCOUNTS (Người dùng)
--- ============================================================
 CREATE TABLE `accounts` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `username` VARCHAR(255) NOT NULL UNIQUE,
@@ -34,9 +26,7 @@ CREATE TABLE `accounts` (
   INDEX `idx_role` (`role`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 2: LESSONS (Bài học)
--- ============================================================
 CREATE TABLE `lessons` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `lesson_number` INT NOT NULL,
@@ -55,9 +45,7 @@ CREATE TABLE `lessons` (
   INDEX `idx_is_active` (`is_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 3: VOCABULARIES (Từ vựng)
--- ============================================================
 CREATE TABLE `vocabularies` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `lesson_id` BIGINT NOT NULL,
@@ -74,9 +62,7 @@ CREATE TABLE `vocabularies` (
   INDEX `idx_word_english` (`word_english`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 4: GRAMMARS (Ngữ pháp)
--- ============================================================
 CREATE TABLE `grammars` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `lesson_id` BIGINT NOT NULL,
@@ -87,9 +73,7 @@ CREATE TABLE `grammars` (
   INDEX `idx_lesson_id` (`lesson_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 5: CONVERSATIONS (Hội thoại)
--- ============================================================
 CREATE TABLE `conversations` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `lesson_id` BIGINT NOT NULL,
@@ -100,9 +84,7 @@ CREATE TABLE `conversations` (
   INDEX `idx_lesson_id` (`lesson_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 6: SENTENCES (Câu trong hội thoại)
--- ============================================================
 CREATE TABLE `sentences` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `conversation_id` BIGINT NOT NULL,
@@ -114,9 +96,7 @@ CREATE TABLE `sentences` (
   INDEX `idx_conversation_id` (`conversation_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 7: TESTS (Bài kiểm tra)
--- ============================================================
 CREATE TABLE `tests` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(500) NOT NULL,
@@ -126,9 +106,7 @@ CREATE TABLE `tests` (
   INDEX `idx_level` (`level`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 8: QUESTIONS (Câu hỏi)
--- ============================================================
 CREATE TABLE `questions` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `test_id` BIGINT DEFAULT NULL,
@@ -142,9 +120,7 @@ CREATE TABLE `questions` (
   INDEX `idx_question_type` (`question_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 9: ANSWER_OPTIONS (Đáp án)
--- ============================================================
 CREATE TABLE `answer_options` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `question_id` BIGINT NOT NULL,
@@ -156,9 +132,7 @@ CREATE TABLE `answer_options` (
   INDEX `idx_is_correct` (`is_correct`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 10: LESSON_PROGRESS (Tiến độ bài học)
--- ============================================================
 CREATE TABLE `lesson_progress` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `account_id` BIGINT NOT NULL,
@@ -176,9 +150,7 @@ CREATE TABLE `lesson_progress` (
   INDEX `idx_is_completed` (`is_completed`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 11: TEST_PROGRESS (Tiến độ bài kiểm tra)
--- ============================================================
 CREATE TABLE `test_progress` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `account_id` BIGINT NOT NULL,
@@ -193,9 +165,7 @@ CREATE TABLE `test_progress` (
   INDEX `idx_test_id` (`test_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 12: VOCABULARY_PROGRESS (Tiến độ từ vựng)
--- ============================================================
 CREATE TABLE `vocabulary_progress` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `account_id` BIGINT NOT NULL,
@@ -213,9 +183,7 @@ CREATE TABLE `vocabulary_progress` (
   INDEX `idx_remembered` (`remembered`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 13: CHAT_MESSAGE (Tin nhắn chatbot)
--- ============================================================
 CREATE TABLE `chat_message` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `account_id` BIGINT NOT NULL,
@@ -229,9 +197,7 @@ CREATE TABLE `chat_message` (
   INDEX `idx_sender` (`sender`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 14: MEDIA_ASSETS (Kho media)
--- ============================================================
 CREATE TABLE `media_assets` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `original_filename` VARCHAR(500) DEFAULT NULL,
@@ -248,9 +214,7 @@ CREATE TABLE `media_assets` (
   INDEX `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- BẢNG 15: PRONUNCIATION_SAMPLES (Mẫu phát âm)
--- ============================================================
 CREATE TABLE `pronunciation_samples` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `category` VARCHAR(255) DEFAULT NULL,
@@ -264,7 +228,5 @@ CREATE TABLE `pronunciation_samples` (
   INDEX `idx_term` (`term`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================================
 -- HOÀN TẤT TẠO CẤU TRÚC
--- ============================================================
 SELECT 'Database structure created successfully!' AS Status;
