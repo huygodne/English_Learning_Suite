@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { lessonService } from '../../../services/api';
 import { LessonSummary, LessonDetail, Vocabulary, Grammar } from '../../../types';
+import QuickTranslate from '../../../components/QuickTranslate';
 
 type HamburgerDrawerProps = {
   isOpen: boolean;
@@ -247,6 +248,11 @@ const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({ isOpen, onClose }) =>
                 Công cụ nhanh
               </h3>
 
+              {/* Quick Translate */}
+              <div className="mb-4">
+                <QuickTranslate className="w-full" />
+              </div>
+
               <form onSubmit={handleQuickSearchSubmit} className="space-y-2">
                 <label className="block text-[11px] font-medium text-gray-600">
                   Tra nhanh trong thư viện
@@ -263,7 +269,7 @@ const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({ isOpen, onClose }) =>
                     type="submit"
                     className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition-colors"
                   >
-                    Dịch
+                    Tìm kiếm
                   </button>
                 </div>
                 <p className="text-[11px] text-gray-500">

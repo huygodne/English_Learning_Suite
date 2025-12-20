@@ -2,8 +2,10 @@ package com.ptit.englishlearningsuite.service;
 
 import com.ptit.englishlearningsuite.entity.Account;
 import com.ptit.englishlearningsuite.entity.Lesson;
+import com.ptit.englishlearningsuite.entity.Test;
 import com.ptit.englishlearningsuite.repository.AccountRepository;
 import com.ptit.englishlearningsuite.repository.LessonRepository;
+import com.ptit.englishlearningsuite.repository.TestRepository;
 import com.ptit.englishlearningsuite.util.HybridMathUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,9 @@ public class RecommendationService {
 
     @Autowired
     private com.ptit.englishlearningsuite.repository.LessonProgressRepository lessonProgressRepository;
+    
+    @Autowired
+    private TestRepository testRepository;
 
     @Transactional(readOnly = true)
     public List<Lesson> getRecommendedLessons(Long accountId) {
@@ -275,6 +280,83 @@ public class RecommendationService {
         // Lưu tất cả thay đổi xuống database
         accountRepository.save(account);
         lessonRepository.save(lesson);
+    }
+
+    @Transactional
+    public void processTestResult(Long accountId, Long testId, double scorePercentage) {
+        // Lấy Account và Test
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new RuntimeException("Account not found with id: " + accountId));
+        
+        Test test = testRepository.findById(testId)
+                .orElseThrow(() -> new RuntimeException("Test not found with id: " + testId));
+
+        // Khởi tạo giá trị mặc định nếu null
+        int userElo = account.getEloRating() != null ? account.getEloRating() : 1500;
+        int testDifficulty = test.getDifficultyRating() != null 
+                ? test.getDifficultyRating() 
+                : 1500;
+
+        // =================================================================
+        // PHẦN 1: CẬP NHẬT ELO RATING DỰA TRÊN ĐIỂM SỐ
+        // =================================================================
+        // Coi User và Test là 2 đối thủ trong trận đấu
+        // Score percentage (0-100) được chuyển thành actualScore (0.0-1.0)
+        // Nếu điểm >= 60%: coi như User thắng một phần
+        // Nếu điểm < 60%: coi như User thua
+        
+        double actualScore = scorePercentage / 100.0; // Chuyển từ 0-100 thành 0.0-1.0
+        double testActualScore = 1.0 - actualScore; // Ngược lại với user
+
+        // Cập nhật Elo Rating cho User
+        int newUserElo = HybridMathUtils.calculateNewElo(userElo, testDifficulty, actualScore);
+        account.setEloRating(newUserElo);
+
+        // Cập nhật Difficulty Rating cho Test
+        int newTestDifficulty = HybridMathUtils.calculateNewElo(
+                testDifficulty, 
+                userElo, 
+                testActualScore
+        );
+        test.setDifficultyRating(newTestDifficulty);
+
+        // =================================================================
+        // PHẦN 2: CẬP NHẬT PROFICIENCY DỰA TRÊN ĐIỂM SỐ
+        // =================================================================
+        // Test thường cân bằng giữa các kỹ năng, nên dùng trọng số đều
+        double grammarWeight = 0.33;
+        double vocabWeight = 0.33;
+        double listeningWeight = 0.34;
+
+        // Hệ số thay đổi proficiency dựa trên điểm số
+        // Điểm càng cao thì cải thiện càng nhiều
+        // Điểm thấp thì giảm ít hơn để tránh giảm quá nhanh
+        double improvementFactor = (scorePercentage / 100.0 - 0.5) * 0.1; // -0.05 đến +0.05
+
+        // Cập nhật Grammar Proficiency
+        double currentGrammar = account.getGrammarProficiency() != null 
+                ? account.getGrammarProficiency() 
+                : 0.0;
+        double newGrammar = currentGrammar + (grammarWeight * improvementFactor);
+        account.setGrammarProficiency(Math.max(0.0, Math.min(1.0, newGrammar)));
+
+        // Cập nhật Vocab Proficiency
+        double currentVocab = account.getVocabProficiency() != null 
+                ? account.getVocabProficiency() 
+                : 0.0;
+        double newVocab = currentVocab + (vocabWeight * improvementFactor);
+        account.setVocabProficiency(Math.max(0.0, Math.min(1.0, newVocab)));
+
+        // Cập nhật Listening Proficiency
+        double currentListening = account.getListeningProficiency() != null 
+                ? account.getListeningProficiency() 
+                : 0.0;
+        double newListening = currentListening + (listeningWeight * improvementFactor);
+        account.setListeningProficiency(Math.max(0.0, Math.min(1.0, newListening)));
+
+        // Lưu tất cả thay đổi xuống database
+        accountRepository.save(account);
+        testRepository.save(test);
     }
 
     public static class LessonWithSimilarity {

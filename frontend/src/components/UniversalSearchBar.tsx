@@ -205,7 +205,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                   }}
                   className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-base font-medium"
                 >
-                  Dịch "{searchQuery}"
+                  Tìm kiếm "{searchQuery}"
                 </button>
               </div>
             )}
