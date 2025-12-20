@@ -300,7 +300,7 @@ const FloatingChatbot: React.FC = () => {
               width: isMinimized ? '64px' : isMaximized ? 'calc(100vw - 2rem)' : '400px',
             }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            transition={{ duration: 0.1, type: 'spring', stiffness: 500, damping: 20 }}
+            transition={{ duration: 0.1, type: 'spring', stiffness: 600, damping: 25 }}
             className={`fixed ${isMaximized ? 'inset-4' : 'bottom-6 right-6'} z-[70] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col ${
               isMinimized ? 'w-16 h-16' : isMaximized ? 'w-auto h-auto' : 'w-[400px] h-[600px]'
             }`}

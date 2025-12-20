@@ -437,6 +437,219 @@ const AnimatedMascot: React.FC<AnimatedMascotProps> = ({
           will-change: transform;
         }
 
+        /* Arms - Rounded and cute, attached to body sides */
+        .robot-arms {
+          position: absolute;
+          top: 125px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 280px;
+          height: 100px;
+          z-index: 0;
+        }
+
+        .robot-arm {
+          position: absolute;
+          width: 28px;
+          height: 50px;
+          background: var(--light-gray);
+          border-radius: 14px 14px 8px 8px;
+          box-shadow: 
+            0 3px 8px rgba(0, 0, 0, 0.12),
+            inset 0 1px 3px rgba(255, 255, 255, 0.7),
+            inset 0 -1px 3px rgba(0, 0, 0, 0.1);
+          transform-origin: top center;
+          animation: armSway 3s ease-in-out infinite;
+        }
+
+        .robot-arm.left {
+          left: 40px;
+          animation-delay: 0s;
+        }
+
+        .robot-arm.right {
+          left: 212px;
+          animation-name: armSwayRight;
+          animation-delay: 0.15s;
+        }
+
+        /* Shoulder joint - connects arm to body */
+        .robot-arm::before {
+          content: "";
+          position: absolute;
+          top: -8px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 32px;
+          height: 16px;
+          background: var(--light-gray);
+          border-radius: 16px 16px 6px 6px;
+          box-shadow: 
+            inset 0 1px 2px rgba(255, 255, 255, 0.7),
+            inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+          z-index: -1;
+        }
+
+        /* Forearm - lower part of arm */
+        .robot-forearm {
+          position: absolute;
+          top: 42px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 22px;
+          height: 38px;
+          background: var(--light-gray);
+          border-radius: 11px 11px 8px 8px;
+          box-shadow: 
+            0 2px 6px rgba(0, 0, 0, 0.1),
+            inset 0 1px 2px rgba(255, 255, 255, 0.7),
+            inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+          transform-origin: top center;
+        }
+        
+        /* Elbow joint detail */
+        .robot-forearm::before {
+          content: "";
+          position: absolute;
+          top: -4px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 18px;
+          height: 8px;
+          background: var(--dark-blue);
+          border-radius: 9px;
+          opacity: 0.3;
+        }
+
+        @keyframes armSway {
+          0%, 100% { transform: rotate(-25deg) translateY(0); }
+          50% { transform: rotate(-23deg) translateY(2px); }
+        }
+        
+        .robot-arm.right {
+          animation-name: armSwayRight;
+        }
+        
+        @keyframes armSwayRight {
+          0%, 100% { transform: rotate(25deg) translateY(0); }
+          50% { transform: rotate(23deg) translateY(2px); }
+        }
+
+        /* Hand - More natural rounded shape with accent color */
+        .robot-hand {
+          position: absolute;
+          bottom: -12px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 30px;
+          height: 30px;
+          background: linear-gradient(135deg, var(--bright-blue) 0%, var(--glow-blue) 100%);
+          border-radius: 15px 15px 18px 18px;
+          box-shadow: 
+            0 0 12px rgba(0, 191, 255, 0.6),
+            0 2px 6px rgba(0, 0, 0, 0.2),
+            inset 0 1px 3px rgba(255, 255, 255, 0.4),
+            inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Hand detail - glowing accent */
+        .robot-hand::before {
+          content: "";
+          position: absolute;
+          top: 6px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 18px;
+          height: 18px;
+          background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+          border-radius: 50%;
+        }
+        
+        /* Rounded top of hand for more natural look */
+        .robot-hand::after {
+          content: "";
+          position: absolute;
+          top: -4px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 24px;
+          height: 12px;
+          background: linear-gradient(135deg, var(--bright-blue) 0%, var(--glow-blue) 100%);
+          border-radius: 12px 12px 0 0;
+          box-shadow: 0 0 8px rgba(0, 191, 255, 0.4);
+        }
+
+        /* Wave animation for wave mood */
+        ${mood === 'wave' ? `
+        .robot-arm.right {
+          animation: armWave 1s ease-in-out infinite;
+        }
+        @keyframes armWave {
+          0%, 100% { transform: rotate(25deg) translateY(0); }
+          25% { transform: rotate(-20deg) translateY(-5px); }
+          50% { transform: rotate(-65deg) translateY(-8px); }
+          75% { transform: rotate(-20deg) translateY(-5px); }
+        }
+        ` : ''}
+
+        /* Happy mood - arms up slightly */
+        ${mood === 'happy' ? `
+        .robot-arm.left {
+          animation: armHappyLeft 2s ease-in-out infinite;
+        }
+        .robot-arm.right {
+          animation: armHappyRight 2s ease-in-out infinite;
+        }
+        @keyframes armHappyLeft {
+          0%, 100% { transform: rotate(-25deg) translateY(-3px); }
+          50% { transform: rotate(-28deg) translateY(-5px); }
+        }
+        @keyframes armHappyRight {
+          0%, 100% { transform: rotate(25deg) translateY(-3px); }
+          50% { transform: rotate(28deg) translateY(-5px); }
+        }
+        ` : ''}
+
+        /* Sad mood - arms down */
+        ${mood === 'sad' ? `
+        .robot-arm.left {
+          animation: armSadLeft 3s ease-in-out infinite;
+        }
+        .robot-arm.right {
+          animation: armSadRight 3s ease-in-out infinite;
+        }
+        @keyframes armSadLeft {
+          0%, 100% { transform: rotate(-25deg) translateY(3px); }
+          50% { transform: rotate(-28deg) translateY(5px); }
+        }
+        @keyframes armSadRight {
+          0%, 100% { transform: rotate(25deg) translateY(3px); }
+          50% { transform: rotate(28deg) translateY(5px); }
+        }
+        ` : ''}
+
+        /* Typing mood - subtle movement */
+        ${mood === 'typing' ? `
+        .robot-arm.left {
+          animation: armTypingLeft 1.5s ease-in-out infinite;
+        }
+        .robot-arm.right {
+          animation: armTypingRight 1.5s ease-in-out infinite;
+        }
+        @keyframes armTypingLeft {
+          0%, 100% { transform: rotate(-25deg) translateY(0); }
+          25% { transform: rotate(-22deg) translateY(1px); }
+          50% { transform: rotate(-25deg) translateY(0); }
+          75% { transform: rotate(-28deg) translateY(1px); }
+        }
+        @keyframes armTypingRight {
+          0%, 100% { transform: rotate(25deg) translateY(0); }
+          25% { transform: rotate(28deg) translateY(1px); }
+          50% { transform: rotate(25deg) translateY(0); }
+          75% { transform: rotate(22deg) translateY(1px); }
+        }
+        ` : ''}
+
       `}</style>
       
       <div 
@@ -470,6 +683,20 @@ const AnimatedMascot: React.FC<AnimatedMascotProps> = ({
         <div className="robot-body">
           {/* D-shape chest panel */}
           <div className="robot-chest-panel"></div>
+        </div>
+
+        {/* Arms - Attached to body sides */}
+        <div className="robot-arms">
+          <div className="robot-arm left">
+            <div className="robot-forearm">
+              <div className="robot-hand"></div>
+            </div>
+          </div>
+          <div className="robot-arm right">
+            <div className="robot-forearm">
+              <div className="robot-hand"></div>
+            </div>
+          </div>
         </div>
 
         {/* Legs - Dark blue boots */}
