@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { lessonService, progressService, vocabularyProgressService } from '../services/api';
 import { LessonDetail, VocabularyProgress } from '../types';
-import QuickTranslate from '../components/QuickTranslate';
 import FlipCard from '../components/FlipCard';
 import ScenicBackground from '../components/ScenicBackground';
 import LessonGamesPanel from '../components/games/LessonGamesPanel';
@@ -359,17 +358,6 @@ const LessonDetailPage: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                {lesson.audioUrl && (
-                  <button
-                    onClick={() => playAudio(lesson.audioUrl!)}
-                    className="btn-primary flex items-center space-x-2"
-                  >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h1m4 0h1m-6-8h8a2 2 0 012 2v8a2 2 0 01-2 2H8a2 2 0 01-2-2V8a2 2 0 012-2z" />
-                    </svg>
-                    <span>Phát âm</span>
-                  </button>
-                )}
               </div>
             </div>
 
@@ -695,7 +683,6 @@ const LessonDetailPage: React.FC = () => {
           </div>
 
           <div className="space-y-6 xl:sticky xl:top-32">
-            <QuickTranslate className="w-full" />
             <div className="card space-y-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-slate-900">Tiến độ bài học</h3>

@@ -127,8 +127,22 @@ const LessonList: React.FC<LessonListProps> = ({ lessons = [], progressByLesson 
             </div>
 
             {/* Title */}
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4 group-hover:text-primary-600 transition-colors duration-300 line-clamp-3 break-words min-h-[4.5rem]">
-              {formatLessonTitle(lesson.name)}
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4 group-hover:text-primary-600 transition-colors duration-300 line-clamp-3 min-h-[4.5rem]">
+              {(() => {
+                const title = formatLessonTitle(lesson.name);
+                const parenIndex = title.indexOf('(');
+                if (parenIndex === -1) {
+                  return <span className="break-words">{title}</span>;
+                }
+                const beforeParen = title.substring(0, parenIndex).trim();
+                const afterParen = title.substring(parenIndex);
+                return (
+                  <>
+                    <span className="break-words">{beforeParen}</span>
+                    <span className="whitespace-nowrap"> {afterParen}</span>
+                  </>
+                );
+              })()}
             </h3>
 
             {/* Status */}

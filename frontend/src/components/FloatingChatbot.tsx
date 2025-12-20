@@ -12,6 +12,7 @@ const FloatingChatbot: React.FC = () => {
   const [isMinimized, setIsMinimized] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -19,6 +20,7 @@ const FloatingChatbot: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const hasLoadedHistory = useRef(false);
+  const lastMessageCountRef = useRef(0);
 
   // Load chat history when opened for the first time
   useEffect(() => {
@@ -29,6 +31,9 @@ const FloatingChatbot: React.FC = () => {
           const history = await chatbotService.getChatHistory();
           setMessages(history);
           hasLoadedHistory.current = true;
+          // Reset unread count and update last message count when loading history
+          setUnreadCount(0);
+          lastMessageCountRef.current = history.length;
         } catch (err: any) {
           console.error('Chatbot load history error:', {
             status: err.response?.status,
@@ -174,14 +179,42 @@ const FloatingChatbot: React.FC = () => {
     });
   };
 
-  // Sync với context
+  // Sync với context - ensure isOpen always matches contextIsOpen
   useEffect(() => {
     setIsOpen(contextIsOpen);
     if (!contextIsOpen) {
+      // When closing, reset all states
       setIsMinimized(false);
       setIsMaximized(false);
+      // Update unread count when closing - only count new messages since last open
+      if (messages.length > lastMessageCountRef.current) {
+        const newMessages = messages.length - lastMessageCountRef.current;
+        setUnreadCount(prev => prev + newMessages);
+      }
+      lastMessageCountRef.current = messages.length;
+    } else {
+      // When opening, reset unread count and update last message count
+      setUnreadCount(0);
+      lastMessageCountRef.current = messages.length;
     }
-  }, [contextIsOpen]);
+  }, [contextIsOpen, messages.length]);
+
+  // Track new messages when chatbot is closed
+  useEffect(() => {
+    if (!isOpen && messages.length > lastMessageCountRef.current) {
+      const newMessages = messages.length - lastMessageCountRef.current;
+      setUnreadCount(prev => prev + newMessages);
+      lastMessageCountRef.current = messages.length;
+    }
+  }, [messages.length, isOpen]);
+
+  // Ensure unreadCount is 0 when chatbot is open
+  useEffect(() => {
+    if (isOpen) {
+      setUnreadCount(0);
+      lastMessageCountRef.current = messages.length;
+    }
+  }, [isOpen]);
 
   // Focus input when chatbot opens
   useEffect(() => {
@@ -198,23 +231,36 @@ const FloatingChatbot: React.FC = () => {
       setIsMinimized(true);
     } else if (isOpen && isMinimized) {
       setIsMinimized(false);
+      setIsMaximized(false);
     } else {
+      // Opening chatbot
       openChatbot();
       setIsMinimized(false);
+      setIsMaximized(false);
+      setUnreadCount(0);
+      lastMessageCountRef.current = messages.length;
     }
   };
 
   const closeChat = () => {
+    // Update unread count before closing
+    if (messages.length > lastMessageCountRef.current) {
+      const newMessages = messages.length - lastMessageCountRef.current;
+      setUnreadCount(prev => prev + newMessages);
+      lastMessageCountRef.current = messages.length;
+    }
     closeChatbot();
     setIsMinimized(false);
+    setIsMaximized(false);
   };
 
   return (
     <>
-      {/* Floating Button - Only visible when closed (not when minimized) */}
-      <AnimatePresence>
-        {!isOpen && (
+      {/* Floating Button - Visible when closed or minimized */}
+      <AnimatePresence mode="wait">
+        {(!contextIsOpen || (contextIsOpen && isMinimized)) && (
           <motion.button
+            key="floating-button"
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
@@ -231,34 +277,30 @@ const FloatingChatbot: React.FC = () => {
               </svg>
             </motion.div>
             {/* Notification badge if there are unread messages */}
-            {messages.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-xs font-bold">
-                {messages.length > 9 ? '9+' : messages.length}
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-xs font-bold text-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </motion.button>
         )}
       </AnimatePresence>
 
-      {/* Chat Window */}
+      {/* Chat Window - Only show when open and not minimized */}
       <AnimatePresence>
-        {isOpen && (
+        {contextIsOpen && !isMinimized && (
           <motion.div
+            key="chat-window"
             initial={{ opacity: 0, scale: 0.8, y: 20 }}
             animate={{ 
               opacity: 1, 
               scale: isMinimized ? 0.3 : 1, 
               y: isMinimized ? 200 : 0,
-              height: isMinimized ? 'auto' : isMaximized ? 'calc(100vh - 2rem)' : '600px',
-              width: isMinimized ? 'auto' : isMaximized ? 'calc(100vw - 2rem)' : '400px',
-              x: isMaximized ? 0 : undefined,
-              bottom: isMaximized ? '1rem' : undefined,
-              right: isMaximized ? '1rem' : undefined,
-              left: isMaximized ? '1rem' : undefined,
-              top: isMaximized ? '1rem' : undefined
+              height: isMinimized ? '64px' : isMaximized ? 'calc(100vh - 2rem)' : '600px',
+              width: isMinimized ? '64px' : isMaximized ? 'calc(100vw - 2rem)' : '400px',
             }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            transition={{ duration: 0.3, type: 'spring' }}
+            transition={{ duration: 0.1, type: 'spring', stiffness: 500, damping: 20 }}
             className={`fixed ${isMaximized ? 'inset-4' : 'bottom-6 right-6'} z-[70] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col ${
               isMinimized ? 'w-16 h-16' : isMaximized ? 'w-auto h-auto' : 'w-[400px] h-[600px]'
             }`}
@@ -279,7 +321,14 @@ const FloatingChatbot: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => setIsMaximized(!isMaximized)}
+                      onClick={() => {
+                        const newMaximized = !isMaximized;
+                        setIsMaximized(newMaximized);
+                        // Reset minimize when maximizing
+                        if (newMaximized) {
+                          setIsMinimized(false);
+                        }
+                      }}
                       className="p-2 rounded-lg hover:bg-white/20 transition-colors"
                       title={isMaximized ? "Thu nhỏ" : "Mở rộng"}
                     >
@@ -292,7 +341,10 @@ const FloatingChatbot: React.FC = () => {
                       </svg>
                     </button>
                     <button
-                      onClick={() => setIsMinimized(true)}
+                      onClick={() => {
+                        setIsMinimized(true);
+                        setIsMaximized(false); // Reset maximize when minimizing
+                      }}
                       className="p-2 rounded-lg hover:bg-white/20 transition-colors"
                       title="Thu nhỏ"
                     >
@@ -539,7 +591,10 @@ const FloatingChatbot: React.FC = () => {
               // Minimized state - just show icon
               <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-600">
                 <button
-                  onClick={() => setIsMinimized(false)}
+                  onClick={() => {
+                    setIsMinimized(false);
+                    setIsMaximized(false); // Reset maximize when expanding from minimized
+                  }}
                   className="text-white text-2xl"
                   title="Mở rộng"
                 >

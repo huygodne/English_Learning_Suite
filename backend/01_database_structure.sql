@@ -102,8 +102,10 @@ CREATE TABLE `tests` (
   `name` VARCHAR(500) NOT NULL,
   `level` INT NOT NULL,
   `audio_url` VARCHAR(500) DEFAULT NULL,
+  `difficulty_rating` INT DEFAULT 1500,
   PRIMARY KEY (`id`),
-  INDEX `idx_level` (`level`)
+  INDEX `idx_level` (`level`),
+  INDEX `idx_difficulty_rating` (`difficulty_rating`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- BẢNG 8: QUESTIONS (Câu hỏi)

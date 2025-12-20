@@ -68,54 +68,6 @@ INSERT INTO lessons (id, lesson_number, level, name, audio_url, difficulty_ratin
 (24, 24, 5, 'Idioms (Thành ngữ)', 'audio/l24.mp3', 2100, 0.25, 0.3, 0.45, TRUE),
 (25, 25, 5, 'Collocations (Các cụm từ cố định)', 'audio/l25.mp3', 2150, 0.25, 0.3, 0.45, TRUE);
 
-SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE answer_options; -- Xóa tạm để tránh lỗi liên kết cũ
-TRUNCATE TABLE questions;
-TRUNCATE TABLE tests;
-TRUNCATE TABLE sentences;
-TRUNCATE TABLE conversations;
-TRUNCATE TABLE grammars;
-TRUNCATE TABLE vocabularies;
-TRUNCATE TABLE lessons;
-SET FOREIGN_KEY_CHECKS = 1;
-
--- ============================================================
--- BƯỚC 2: TẠO DANH SÁCH 25 BÀI HỌC THEO LỘ TRÌNH NGỮ PHÁP
--- ============================================================
-INSERT INTO lessons (id, lesson_number, level, name, audio_url) VALUES 
--- LEVEL 1: TỪ LOẠI & THÌ CƠ BẢN
-(1, 1, 1, 'Nouns & Articles (Danh từ & Mạo từ)', 'audio/l1.mp3'),
-(2, 2, 1, 'Pronouns & Present Simple (Đại từ & HT Đơn)', 'audio/l2.mp3'),
-(3, 3, 1, 'Verbs & Present Continuous (Động từ & HT Tiếp diễn)', 'audio/l3.mp3'),
-(4, 4, 1, 'Adjectives & Comparisons (Tính từ & So sánh)', 'audio/l4.mp3'),
-(5, 5, 1, 'Adverbs & Word Order (Trạng từ & Trật tự từ)', 'audio/l5.mp3'),
-(6, 6, 1, 'Prepositions & Conjunctions (Giới từ & Liên từ)', 'audio/l6.mp3'),
-
--- LEVEL 2: THÌ QUÁ KHỨ, TƯƠNG LAI & CẤU TRÚC CÂU
-(7, 7, 2, 'Past Simple (Quá khứ đơn)', 'audio/l7.mp3'),
-(8, 8, 2, 'Future & Be Going To (Tương lai đơn & Gần)', 'audio/l8.mp3'),
-(9, 9, 2, 'Passive Voice (Câu bị động)', 'audio/l9.mp3'),
-(10, 10, 2, 'Conditional Sentences (Câu điều kiện)', 'audio/l10.mp3'),
-(11, 11, 2, 'Relative Clauses (Mệnh đề quan hệ)', 'audio/l11.mp3'),
-(12, 12, 2, 'Reported Speech (Câu tường thuật)', 'audio/l12.mp3'),
-
--- LEVEL 3: NÂNG CAO (MỆNH ĐỀ & SỰ HÒA HỢP)
-(13, 13, 3, 'Subject-Verb Agreement (Hòa hợp Chủ-Vị)', 'audio/l13.mp3'),
-(14, 14, 3, 'Parallel Structure (Cấu trúc song song)', 'audio/l14.mp3'),
-(15, 15, 3, 'Noun Clauses (Mệnh đề danh từ)', 'audio/l15.mp3'),
-(16, 16, 3, 'Adverbial Clauses (Mệnh đề trạng ngữ)', 'audio/l16.mp3'),
-(17, 17, 3, 'Sequence of Tenses (Sự phối hợp thì)', 'audio/l17.mp3'),
-(18, 18, 3, 'Connectors & Linking Words (Từ nối)', 'audio/l18.mp3'),
-
--- LEVEL 4 & 5: CÁC CHỦ ĐỀ THỰC HÀNH KHÁC
-(19, 19, 4, 'Perfect Tenses (Các thì hoàn thành)', 'audio/l19.mp3'),
-(20, 20, 4, 'Modal Verbs (Động từ khuyết thiếu)', 'audio/l20.mp3'),
-(21, 21, 4, 'Gerunds & Infinitives (V-ing & To V)', 'audio/l21.mp3'),
-(22, 22, 5, 'Inversion (Đảo ngữ)', 'audio/l22.mp3'),
-(23, 23, 5, 'Phrasal Verbs (Cụm động từ)', 'audio/l23.mp3'),
-(24, 24, 5, 'Idioms (Thành ngữ)', 'audio/l24.mp3'),
-(25, 25, 5, 'Collocations (Các cụm từ cố định)', 'audio/l25.mp3');
-
 -- ============================================================
 -- BƯỚC 3: CHI TIẾT NỘI DUNG (TỪ BÀI 1 ĐẾN BÀI 4)
 -- ============================================================
@@ -668,22 +620,22 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ============================================================
 -- KHỞI TẠO 15 BÀI KIỂM TRA
 -- ============================================================
-INSERT INTO tests (id, name, level, audio_url) VALUES 
-(1, 'Test 1: Basic Grammar (Easy)', 1, 'audio/t1.mp3'),
-(2, 'Test 2: Tenses Review (Easy)', 1, 'audio/t2.mp3'),
-(3, 'Test 3: Nouns & Pronouns (Easy)', 1, 'audio/t3.mp3'),
-(4, 'Test 4: Adjectives (Easy)', 1, 'audio/t4.mp3'),
-(5, 'Test 5: Vocabulary Check (Easy)', 1, 'audio/t5.mp3'),
-(6, 'Test 6: Passive & Future (Medium)', 2, 'audio/t6.mp3'),
-(7, 'Test 7: Conditionals (Medium)', 2, 'audio/t7.mp3'),
-(8, 'Test 8: Reported Speech (Medium)', 2, 'audio/t8.mp3'),
-(9, 'Test 9: Relative Clauses (Medium)', 2, 'audio/t9.mp3'),
-(10, 'Test 10: Mixed Grammar (Medium)', 2, 'audio/t10.mp3'),
-(11, 'Test 11: Advanced Structure (Hard)', 3, 'audio/t11.mp3'),
-(12, 'Test 12: Inversion & Emphasis (Hard)', 3, 'audio/t12.mp3'),
-(13, 'Test 13: Idioms & Phrasal Verbs (Hard)', 3, 'audio/t13.mp3'),
-(14, 'Test 14: Complex Clauses (Hard)', 3, 'audio/t14.mp3'),
-(15, 'Test 15: Proficiency Final (Hard)', 3, 'audio/t15.mp3');
+INSERT INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(1, 'Test 1: Basic Grammar (Easy)', 1, 'audio/t1.mp3', 1100),
+(2, 'Test 2: Tenses Review (Easy)', 1, 'audio/t2.mp3', 1120),
+(3, 'Test 3: Nouns & Pronouns (Easy)', 1, 'audio/t3.mp3', 1140),
+(4, 'Test 4: Adjectives (Easy)', 1, 'audio/t4.mp3', 1160),
+(5, 'Test 5: Vocabulary Check (Easy)', 1, 'audio/t5.mp3', 1180),
+(6, 'Test 6: Passive & Future (Medium)', 2, 'audio/t6.mp3', 1300),
+(7, 'Test 7: Conditionals (Medium)', 2, 'audio/t7.mp3', 1330),
+(8, 'Test 8: Reported Speech (Medium)', 2, 'audio/t8.mp3', 1360),
+(9, 'Test 9: Relative Clauses (Medium)', 2, 'audio/t9.mp3', 1390),
+(10, 'Test 10: Mixed Grammar (Medium)', 2, 'audio/t10.mp3', 1420),
+(11, 'Test 11: Advanced Structure (Hard)', 3, 'audio/t11.mp3', 1500),
+(12, 'Test 12: Inversion & Emphasis (Hard)', 3, 'audio/t12.mp3', 1540),
+(13, 'Test 13: Idioms & Phrasal Verbs (Hard)', 3, 'audio/t13.mp3', 1580),
+(14, 'Test 14: Complex Clauses (Hard)', 3, 'audio/t14.mp3', 1620),
+(15, 'Test 15: Proficiency Final (Hard)', 3, 'audio/t15.mp3', 1660);
 
 -- ============================================================
 -- NỘI DUNG TEST 1 (EASY) - NGỮ PHÁP CƠ BẢN
@@ -858,8 +810,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- Lưu ý: Nếu bạn đã chạy lệnh tạo Tests trước đó rồi thì dòng này có thể báo trùng ID, 
 -- nhưng không sao, MySQL sẽ bỏ qua hoặc bạn có thể xóa dòng INSERT INTO tests này đi.
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(2, 'Test 2: Tenses Review (Easy)', 1, 'audio/test2.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(2, 'Test 2: Tenses Review (Easy)', 1, 'audio/test2.mp3', 1120);
 
 -- ============================================================
 -- XÓA CÂU HỎI CŨ CỦA TEST 2 (ĐỂ TRÁNH TRÙNG LẶP)
@@ -958,8 +910,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 3 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(3, 'Test 3: Nouns & Pronouns (Easy)', 1, 'audio/test3.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(3, 'Test 3: Nouns & Pronouns (Easy)', 1, 'audio/test3.mp3', 1140);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 3 (ID 21-30)
@@ -1058,8 +1010,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 4 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(4, 'Test 4: Adjectives & Comparisons (Easy)', 1, 'audio/test4.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(4, 'Test 4: Adjectives & Comparisons (Easy)', 1, 'audio/test4.mp3', 1160);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 4 (ID 31-40)
@@ -1158,8 +1110,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 5 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(5, 'Test 5: Vocabulary Check (Easy)', 1, 'audio/test5.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(5, 'Test 5: Vocabulary Check (Easy)', 1, 'audio/test5.mp3', 1180);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 5 (ID 41-50)
@@ -1260,8 +1212,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 5 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(5, 'Test 5: Vocabulary Check (Easy)', 1, 'audio/test5.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(5, 'Test 5: Vocabulary Check (Easy)', 1, 'audio/test5.mp3', 1180);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 5 (ID 41-50)
@@ -1362,8 +1314,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 7 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(7, 'Test 7: Conditionals (Medium)', 2, 'audio/test7.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(7, 'Test 7: Conditionals (Medium)', 2, 'audio/test7.mp3', 1330);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 7 (ID 61-70)
@@ -1464,8 +1416,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 8 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(8, 'Test 8: Reported Speech (Medium)', 2, 'audio/test8.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(8, 'Test 8: Reported Speech (Medium)', 2, 'audio/test8.mp3', 1360);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 8 (ID 71-80)
@@ -1566,8 +1518,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 9 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(9, 'Test 9: Relative Clauses (Medium)', 2, 'audio/test9.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(9, 'Test 9: Relative Clauses (Medium)', 2, 'audio/test9.mp3', 1390);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 9 (ID 81-90)
@@ -1668,8 +1620,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 9 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(9, 'Test 9: Relative Clauses (Medium)', 2, 'audio/test9.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(9, 'Test 9: Relative Clauses (Medium)', 2, 'audio/test9.mp3', 1390);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 9 (ID 81-90)
@@ -1770,8 +1722,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 11 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(11, 'Test 11: Advanced Structure (Hard)', 3, 'audio/test11.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(11, 'Test 11: Advanced Structure (Hard)', 3, 'audio/test11.mp3', 1500);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 11 (ID 101-110)
@@ -1875,8 +1827,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 12 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(12, 'Test 12: Inversion & Emphasis (Hard)', 3, 'audio/test12.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(12, 'Test 12: Inversion & Emphasis (Hard)', 3, 'audio/test12.mp3', 1540);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 12 (ID 111-120)
@@ -1977,8 +1929,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 13 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(13, 'Test 13: Idioms & Phrasal Verbs (Hard)', 3, 'audio/test13.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(13, 'Test 13: Idioms & Phrasal Verbs (Hard)', 3, 'audio/test13.mp3', 1580);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 13 (ID 121-130)
@@ -2076,8 +2028,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- TẠO BÀI TEST SỐ 14 (Nếu chưa có)
 -- ============================================================
-INSERT IGNORE INTO tests (id, name, level, audio_url) VALUES 
-(14, 'Test 14: Complex Clauses (Hard)', 3, 'audio/test14.mp3');
+INSERT IGNORE INTO tests (id, name, level, audio_url, difficulty_rating) VALUES 
+(14, 'Test 14: Complex Clauses (Hard)', 3, 'audio/test14.mp3', 1620);
 
 -- ============================================================
 -- XÓA DỮ LIỆU CŨ CỦA TEST 14 (ID 131-140)

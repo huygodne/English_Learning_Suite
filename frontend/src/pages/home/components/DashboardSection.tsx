@@ -349,23 +349,6 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
             <DashboardTestsList tests={tests} loading={testsLoading} maxItems={5} />
           )}
         </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <Link
-            to="/lessons"
-            className="text-primary-600 hover:text-primary-700 font-semibold flex items-center gap-1"
-          >
-            Xem tất cả bài học
-            <span>→</span>
-          </Link>
-          <Link
-            to="/tests"
-            className="text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1"
-          >
-            Xem tất cả bài kiểm tra
-            <span>→</span>
-          </Link>
-        </div>
       </motion.div>
     </motion.section>
   );

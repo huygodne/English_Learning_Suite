@@ -22,6 +22,9 @@ public class Test {
     private String name;
     private int level;
     private String audioUrl;
+    
+    @Column(name = "difficulty_rating")
+    private Integer difficultyRating = 1500;
 
     @OneToMany(mappedBy = "test", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Question> questions;

@@ -35,6 +35,9 @@ public class TestService {
 
     @Autowired
     private TestProgressRepository testProgressRepository;
+    
+    @Autowired
+    private com.ptit.englishlearningsuite.service.RecommendationService recommendationService;
 
     public List<TestSummaryDTO> getAllTests() {
         return testRepository.findAll().stream()
@@ -49,6 +52,7 @@ public class TestService {
         return convertToDetailDto(test);
     }
 
+    @Transactional
     public int submitTest(TestSubmissionDTO submission) {
         // Lấy username của người dùng đang đăng nhập từ token
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -129,6 +133,9 @@ public class TestService {
         progress.setCompletedAt(java.time.LocalDateTime.now());
 
         testProgressRepository.save(progress);
+
+        // Cập nhật ELO rating và proficiency dựa trên kết quả test
+        recommendationService.processTestResult(account.getId(), test.getId(), scorePercentage);
 
         return scorePercentage;
     }

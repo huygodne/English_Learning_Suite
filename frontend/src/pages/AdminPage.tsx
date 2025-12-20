@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useQuickPanel } from '../contexts/QuickPanelContext';
+import UniversalSearchBar from '../components/UniversalSearchBar';
 import { adminService, mediaService, lessonService, testService } from '../services/api';
 import {
   LineChart,
@@ -38,6 +40,7 @@ import ScenicBackground from '../components/ScenicBackground';
 
 const AdminPage: React.FC = () => {
   const { user, logout } = useAuth();
+  const { toggle: toggleQuickPanel } = useQuickPanel();
   const [users, setUsers] = useState<AccountDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
@@ -355,10 +358,15 @@ const AdminPage: React.FC = () => {
     }
     try {
       setSavingLesson(true);
+      // Remove audioUrl from payload
+      const payload = {
+        ...lessonForm,
+        audioUrl: ''
+      };
       if (editingLessonId) {
-        await lessonService.updateLesson(editingLessonId, lessonForm);
+        await lessonService.updateLesson(editingLessonId, payload);
       } else {
-        await lessonService.createLesson(lessonForm);
+        await lessonService.createLesson(payload);
       }
       await loadLessons();
       const dashboardData = await adminService.getDashboard();
@@ -414,11 +422,10 @@ const AdminPage: React.FC = () => {
       setTestForm({
         name: test.name,
         level: test.level,
-        audioUrl: test.audioUrl || '',
+        audioUrl: '',
         questions: test.questions.map(q => ({
           questionText: q.questionText,
           questionType: q.questionType as any,
-          imageUrl: q.imageUrl,
           answerOptions: q.answerOptions.map(ao => ({
             optionText: ao.optionText,
             isCorrect: false // Backend doesn't return this, so we'll need to handle it
@@ -451,10 +458,19 @@ const AdminPage: React.FC = () => {
     }
     try {
       setSavingTest(true);
+      // Remove audioUrl and imageUrl from payload
+      const payload = {
+        ...testForm,
+        audioUrl: '',
+        questions: testForm.questions.map(q => {
+          const { imageUrl, ...questionWithoutImage } = q;
+          return questionWithoutImage;
+        })
+      };
       if (editingTestId) {
-        await testService.updateTest(editingTestId, testForm);
+        await testService.updateTest(editingTestId, payload);
       } else {
-        await testService.createTest(testForm);
+        await testService.createTest(payload);
       }
       await loadTests();
       const dashboardData = await adminService.getDashboard();
@@ -538,32 +554,65 @@ const AdminPage: React.FC = () => {
     <div className="relative min-h-screen">
       <ScenicBackground variant="meadow" />
       {/* Header */}
-      <header className="glass shadow-sm">
+      <header className="relative z-[30] bg-white/75 backdrop-blur-xl border-b border-white/60 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
-            <div className="flex items-center">
-              <Link to="/" className="text-2xl font-bold text-primary-600">
-                English Learning Suite
+          <div className="flex items-center justify-between gap-6 py-6">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={toggleQuickPanel}
+                className="p-2 rounded-xl border border-transparent hover:border-primary-100 hover:bg-primary-50/60 text-primary-600 transition-all duration-300"
+                aria-label="Mở bảng nhanh"
+              >
+                <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h10M4 18h6" />
+                </svg>
+              </button>
+              <Link to="/" className="flex items-center gap-3 flex-shrink-0">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-secondary-500 text-white font-semibold text-lg">
+                  EL
+                </span>
+                <span className="text-2xl font-bold text-slate-800">English Learning Suite</span>
               </Link>
             </div>
-            <nav className="hidden md:flex space-x-8">
-              <Link to="/" className="text-primary-600 px-3 py-2 text-sm font-medium">
-                Trang chủ
-              </Link>
-              <Link to="/lessons" className="text-gray-700 hover:text-primary-600 px-3 py-2 text-sm font-medium">
-                Bài học
-              </Link>
-              <Link to="/tests" className="text-gray-700 hover:text-primary-600 px-3 py-2 text-sm font-medium">
-                Kiểm tra
-              </Link>
-              <Link to="/profile" className="text-gray-700 hover:text-primary-600 px-3 py-2 text-sm font-medium">
-                Hồ sơ
-              </Link>
-            </nav>
-            <div className="flex items-center space-x-4">
-              <button 
+
+            {/* Menu + search bar */}
+            <div className="hidden md:flex flex-1 items-center justify-center gap-8 min-w-0">
+              <nav className="flex items-center gap-4">
+                <Link
+                  to="/"
+                  className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-primary-600 bg-primary-50"
+                >
+                  Trang chủ
+                </Link>
+                <Link
+                  to="/lessons"
+                  className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
+                >
+                  Bài học
+                </Link>
+                <Link
+                  to="/tests"
+                  className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
+                >
+                  Kiểm tra
+                </Link>
+                <Link
+                  to="/profile"
+                  className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
+                >
+                  Hồ sơ
+                </Link>
+              </nav>
+
+              <div className="flex-1 max-w-md">
+                <UniversalSearchBar />
+              </div>
+            </div>
+
+            <div className="hidden md:flex items-center gap-4 flex-shrink-0">
+              <button
                 onClick={logout}
-                className="text-gray-700 hover:text-primary-600 px-3 py-2 text-sm font-medium"
+                className="px-4 py-2 text-sm font-semibold text-slate-600 rounded-xl border border-slate-200 hover:border-primary-200 hover:text-primary-600 transition-colors duration-300"
               >
                 Đăng xuất
               </button>
@@ -1516,17 +1565,6 @@ const AdminPage: React.FC = () => {
                     <option value={3}>3 - Khó</option>
                   </select>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">URL Audio</label>
-                  <input
-                    type="text"
-                    value={lessonForm.audioUrl}
-                    onChange={(e) => setLessonForm(prev => ({ ...prev, audioUrl: e.target.value }))}
-                    className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary-300 focus:border-transparent"
-                    disabled={savingLesson}
-                    placeholder="https://example.com/audio/lesson1.mp3"
-                  />
-                </div>
               </div>
 
               {/* Vocabularies Section */}
@@ -1879,17 +1917,6 @@ const AdminPage: React.FC = () => {
                   </select>
                 </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">URL Audio</label>
-                <input
-                  type="text"
-                  value={testForm.audioUrl}
-                  onChange={(e) => setTestForm(prev => ({ ...prev, audioUrl: e.target.value }))}
-                  className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary-300 focus:border-transparent"
-                  disabled={savingTest}
-                  placeholder="https://example.com/audio/test1_intro.mp3"
-                />
-              </div>
 
               {/* Questions Section */}
               <div className="border-t pt-4">
@@ -1902,7 +1929,6 @@ const AdminPage: React.FC = () => {
                       questions: [...prev.questions, {
                         questionText: '',
                         questionType: 'SINGLE_CHOICE',
-                        imageUrl: '',
                         answerOptions: []
                       }]
                     }))}
@@ -1939,34 +1965,18 @@ const AdminPage: React.FC = () => {
                           }}
                           className="w-full px-3 py-2 text-sm rounded border border-slate-200"
                         />
-                        <div className="grid grid-cols-2 gap-3">
-                          <select
-                            value={question.questionType}
-                            onChange={(e) => {
-                              const newQuestions = [...testForm.questions];
-                              newQuestions[qIdx].questionType = e.target.value as any;
-                              setTestForm(prev => ({ ...prev, questions: newQuestions }));
-                            }}
-                            className="px-3 py-2 text-sm rounded border border-slate-200"
-                          >
-                            <option value="SINGLE_CHOICE">Trắc nghiệm 1 đáp án</option>
-                            <option value="MULTIPLE_CHOICE">Trắc nghiệm nhiều đáp án</option>
-                            <option value="TRUE_FALSE">Đúng/Sai</option>
-                            <option value="FILL_IN_BLANK">Điền từ</option>
-                            <option value="ARRANGE_SENTENCE">Sắp xếp câu</option>
-                          </select>
-                          <input
-                            type="text"
-                            placeholder="URL ảnh (tùy chọn)"
-                            value={question.imageUrl || ''}
-                            onChange={(e) => {
-                              const newQuestions = [...testForm.questions];
-                              newQuestions[qIdx].imageUrl = e.target.value;
-                              setTestForm(prev => ({ ...prev, questions: newQuestions }));
-                            }}
-                            className="px-3 py-2 text-sm rounded border border-slate-200"
-                          />
-                        </div>
+                        <select
+                          value={question.questionType}
+                          onChange={(e) => {
+                            const newQuestions = [...testForm.questions];
+                            newQuestions[qIdx].questionType = e.target.value as any;
+                            setTestForm(prev => ({ ...prev, questions: newQuestions }));
+                          }}
+                          className="w-full px-3 py-2 text-sm rounded border border-slate-200"
+                        >
+                          <option value="SINGLE_CHOICE">Trắc nghiệm 1 đáp án</option>
+                          <option value="MULTIPLE_CHOICE">Trắc nghiệm nhiều đáp án</option>
+                        </select>
                         <div>
                           <div className="flex justify-between items-center mb-2">
                             <span className="text-xs font-medium text-gray-700">Đáp án</span>
