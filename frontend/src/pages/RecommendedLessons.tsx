@@ -649,7 +649,7 @@ const RecommendedLessons: React.FC = () => {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ delay: index * 0.1, type: "spring", stiffness: 100 }}
                     whileHover={{ y: -8, scale: 1.02 }}
-                    className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 border-purple-100 group"
+                    className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 border-purple-100 group flex flex-col h-full"
                   >
                     {/* Lesson Header with Gradient */}
                     <div className="relative h-48 bg-gradient-to-br from-purple-400 via-pink-400 to-rose-400 flex items-center justify-center overflow-hidden">
@@ -675,8 +675,8 @@ const RecommendedLessons: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-6">
-                      <h3 className="text-xl font-bold text-gray-800 mb-2 line-clamp-2 group-hover:text-purple-600 transition-colors">
+                    <div className="p-6 flex flex-col flex-grow">
+                      <h3 className="text-xl font-bold text-gray-800 mb-2 line-clamp-2 group-hover:text-purple-600 transition-colors min-h-[3.5rem]">
                         Bài {lesson.lessonNumber}: {lesson.name}
                       </h3>
                       <div className="flex items-center gap-2 mb-4">
@@ -727,18 +727,18 @@ const RecommendedLessons: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Focus Tag - Enhanced */}
-                      {focusTag && (
-                        <div className="mb-4">
+                      {/* Focus Tag - Enhanced - reserve fixed height để nút luôn thẳng hàng */}
+                      <div className="mb-4 min-h-[3rem] flex items-center">
+                        {focusTag && (
                           <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-lg ${focusTag.color}`}>
                             <span>✨</span>
                             {focusTag.text}
                           </span>
-                        </div>
-                      )}
+                        )}
+                      </div>
 
                       {/* Simulation Buttons - Enhanced */}
-                      <div className="flex gap-3 mt-6">
+                      <div className="flex gap-3 mt-6 pt-3 border-t border-purple-50 mt-auto">
                         <motion.button
                           onClick={() => handleSimulate(lesson.id, true)}
                           disabled={simulating === lesson.id}

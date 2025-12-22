@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useQuickPanel } from '../contexts/QuickPanelContext';
-import UniversalSearchBar from '../components/UniversalSearchBar';
+import SiteHeader from '../components/SiteHeader';
 import { adminService, mediaService, lessonService, testService } from '../services/api';
 import {
   LineChart,
@@ -40,7 +39,6 @@ import ScenicBackground from '../components/ScenicBackground';
 
 const AdminPage: React.FC = () => {
   const { user, logout } = useAuth();
-  const { toggle: toggleQuickPanel } = useQuickPanel();
   const [users, setUsers] = useState<AccountDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
@@ -558,73 +556,8 @@ const AdminPage: React.FC = () => {
   return (
     <div className="relative min-h-screen">
       <ScenicBackground variant="meadow" />
-      {/* Header */}
-      <header className="relative z-[30] bg-white/75 backdrop-blur-xl border-b border-white/60 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-6 py-6">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={toggleQuickPanel}
-                className="p-2 rounded-xl border border-transparent hover:border-primary-100 hover:bg-primary-50/60 text-primary-600 transition-all duration-300"
-                aria-label="Mở bảng nhanh"
-              >
-                <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h10M4 18h6" />
-                </svg>
-              </button>
-              <Link to="/" className="flex items-center gap-3 flex-shrink-0">
-                <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-secondary-500 text-white font-semibold text-lg">
-                  EL
-                </span>
-                <span className="text-2xl font-bold text-slate-800">English Learning Suite</span>
-              </Link>
-            </div>
-
-            {/* Menu + search bar */}
-            <div className="hidden md:flex flex-1 items-center justify-center gap-8 min-w-0">
-              <nav className="flex items-center gap-4">
-                <Link
-                  to="/"
-                  className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-primary-600 bg-primary-50"
-                >
-                  Trang chủ
-                </Link>
-                <Link
-                  to="/lessons"
-                  className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
-                >
-                  Bài học
-                </Link>
-                <Link
-                  to="/tests"
-                  className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
-                >
-                  Kiểm tra
-                </Link>
-                <Link
-                  to="/profile"
-                  className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
-                >
-                  Hồ sơ
-                </Link>
-              </nav>
-
-              <div className="flex-1 max-w-md">
-                <UniversalSearchBar />
-              </div>
-            </div>
-
-            <div className="hidden md:flex items-center gap-4 flex-shrink-0">
-              <button
-                onClick={logout}
-                className="px-4 py-2 text-sm font-semibold text-slate-600 rounded-xl border border-slate-200 hover:border-primary-200 hover:text-primary-600 transition-colors duration-300"
-              >
-                Đăng xuất
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      {/* Shared header so admin menu giống user menu */}
+      <SiteHeader />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8">

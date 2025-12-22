@@ -4,14 +4,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { useQuickPanel } from '../contexts/QuickPanelContext';
 import UniversalSearchBar from './UniversalSearchBar';
 
-type NavKey = 'home' | 'lessons' | 'tests' | 'profile' | 'library' | 'recommendations';
+export type NavKey = 'home' | 'lessons' | 'tests' | 'profile' | 'library' | 'recommendations';
 
 interface SiteHeaderProps {
   active?: NavKey;
   className?: string;
 }
 
-const navItems: Array<{ key: NavKey; label: string; to: string }> = [
+export const navItems: Array<{ key: NavKey; label: string; to: string }> = [
   { key: 'home', label: 'Trang chủ', to: '/' },
   { key: 'lessons', label: 'Bài học', to: '/lessons' },
   { key: 'tests', label: 'Kiểm tra', to: '/tests' },

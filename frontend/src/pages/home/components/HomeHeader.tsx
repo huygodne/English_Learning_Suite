@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import UniversalSearchBar from '../../../components/UniversalSearchBar';
+import { navItems, type NavKey } from '../../../components/SiteHeader';
 
 type HomeHeaderProps = {
   isAuthenticated: boolean;
@@ -10,6 +11,8 @@ type HomeHeaderProps = {
   onToggleMobileMenu: () => void;
   onToggleHamburgerMenu: () => void;
 };
+
+const ACTIVE_NAV: NavKey = 'home';
 
 const HomeHeader: React.FC<HomeHeaderProps> = ({
   isAuthenticated,
@@ -44,42 +47,22 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
         {isAuthenticated && (
           <div className="hidden md:flex flex-1 items-center justify-center gap-8 min-w-0">
             <nav className="flex items-center gap-4">
-              <Link
-                to="/"
-                className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-primary-600 bg-primary-50"
-              >
-                Trang chủ
-              </Link>
-              <Link
-                to="/lessons"
-                className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
-              >
-                Bài học
-              </Link>
-              <Link
-                to="/tests"
-                className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
-              >
-                Kiểm tra
-              </Link>
-              <Link
-                to="/library"
-                className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
-              >
-                Thư viện
-              </Link>
-              <Link
-                to="/recommendations"
-                className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
-              >
-                AI Gợi ý
-              </Link>
-              <Link
-                to="/profile"
-                className="px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 text-slate-600 hover:text-primary-600 hover:bg-primary-50"
-              >
-                Hồ sơ
-              </Link>
+              {navItems.map((item) => {
+                const isActive = item.key === ACTIVE_NAV;
+                return (
+                  <Link
+                    key={item.key}
+                    to={item.to}
+                    className={`px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all duration-300 ${
+                      isActive
+                        ? 'text-primary-600 bg-primary-50'
+                        : 'text-slate-600 hover:text-primary-600 hover:bg-primary-50'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className="flex-1 max-w-md">
@@ -127,26 +110,22 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
     </div>
 
     {isAuthenticated && mobileMenuOpen && (
-          <div className="md:hidden bg-white border-t border-gray-200 shadow-lg">
+      <div className="md:hidden bg-white border-t border-gray-200 shadow-lg">
         <div className="px-4 py-6 space-y-4">
-          <Link to="/" className="block text-gray-700 hover:text-primary-600 py-2 text-base font-medium">
-            Trang chủ
-          </Link>
-          <Link to="/lessons" className="block text-gray-700 hover:text-primary-600 py-2 text-base font-medium">
-            Bài học
-          </Link>
-          <Link to="/tests" className="block text-gray-700 hover:text-primary-600 py-2 text-base font-medium">
-            Kiểm tra
-          </Link>
-          <Link to="/library" className="block text-gray-700 hover:text-primary-600 py-2 text-base font-medium">
-            Thư viện
-          </Link>
-          <Link to="/recommendations" className="block text-gray-700 hover:text-primary-600 py-2 text-base font-medium">
-            AI Gợi ý
-          </Link>
-          <Link to="/profile" className="block text-gray-700 hover:text-primary-600 py-2 text-base font-medium">
-            Hồ sơ
-          </Link>
+          {navItems.map((item) => {
+            const isActive = item.key === ACTIVE_NAV;
+            return (
+              <Link
+                key={item.key}
+                to={item.to}
+                className={`block py-2 text-base font-medium ${
+                  isActive ? 'text-primary-600' : 'text-gray-700 hover:text-primary-600'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           <div className="border-t border-gray-200 pt-4">
             {isAuthenticated ? (
               <button
