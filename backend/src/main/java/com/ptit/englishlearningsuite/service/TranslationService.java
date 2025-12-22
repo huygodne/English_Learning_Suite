@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -50,7 +51,7 @@ public class TranslationService {
         try {
             Map<?, ?> response = restTemplate.postForObject(url, entity, Map.class);
             if (response != null && response.get("translatedText") != null) {
-                return response.get("translatedText").toString();
+                return decodeText(response.get("translatedText").toString());
             }
         } catch (Exception ex) {
             throw new RuntimeException("Không thể dịch văn bản (LibreTranslate lỗi)", ex);
@@ -59,24 +60,36 @@ public class TranslationService {
     }
 
     private String callMyMemory(TranslationRequestDTO request) {
-        String encodedText = URLEncoder.encode(request.getText(), StandardCharsets.UTF_8);
-        String url = String.format(
-                "https://api.mymemory.translated.net/get?q=%s&langpair=%s|%s",
-                encodedText,
-                request.getSourceLang(),
-                request.getTargetLang());
         try {
+            String encodedText = URLEncoder.encode(request.getText(), StandardCharsets.UTF_8);
+            String url = String.format(
+                    "https://api.mymemory.translated.net/get?q=%s&langpair=%s|%s",
+                    encodedText,
+                    request.getSourceLang(),
+                    request.getTargetLang());
+
             Map<?, ?> response = restTemplate.getForObject(url, Map.class);
             if (response != null && response.containsKey("responseData")) {
                 Object responseData = response.get("responseData");
                 if (responseData instanceof Map<?, ?> data && data.get("translatedText") != null) {
-                    return data.get("translatedText").toString();
+                    // QUAN TRỌNG: Decode kết quả trả về để xử lý %0A, %20...
+                    return decodeText(data.get("translatedText").toString());
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            // Log lỗi nếu cần
         }
-        return "Không thể dịch văn bản (fallback thất bại)";
+        return "Không thể dịch văn bản (Lỗi kết nối dịch vụ)";
+    }
+
+    private String decodeText(String input) {
+        if (input == null) return "";
+        try {
+            String decoded = URLDecoder.decode(input, StandardCharsets.UTF_8);
+
+            return decoded;
+        } catch (Exception e) {
+            return input; // Nếu lỗi decode thì trả về nguyên gốc
+        }
     }
 }
-
-
