@@ -1,5 +1,6 @@
 package com.ptit.englishlearningsuite.service;
 
+import com.ptit.englishlearningsuite.dto.LessonSessionResult;
 import com.ptit.englishlearningsuite.entity.Account;
 import com.ptit.englishlearningsuite.entity.Lesson;
 import com.ptit.englishlearningsuite.entity.Test;
@@ -203,6 +204,108 @@ public class RecommendationService {
         return new double[]{grammarWeight, vocabWeight, listeningWeight};
     }
 
+    /**
+     * Xử lý kết quả của một session làm bài học (sau khi hoàn thành toàn bộ bài học)
+     * Cập nhật Elo Rating, Proficiency và tracking fields
+     * 
+     * @param sessionResult DTO chứa thông tin session (lessonId, userId, totalQuestions, correctAnswers)
+     */
+    @Transactional
+    public void processSessionResult(LessonSessionResult sessionResult) {
+        if (sessionResult == null) {
+            throw new IllegalArgumentException("LessonSessionResult cannot be null");
+        }
+        
+        Account account = accountRepository.findById(sessionResult.getUserId())
+                .orElseThrow(() -> new RuntimeException("Account not found with id: " + sessionResult.getUserId()));
+        
+        Lesson lesson = lessonRepository.findById(sessionResult.getLessonId())
+                .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + sessionResult.getLessonId()));
+        
+        // Tính actualScore từ tỷ lệ đúng
+        double actualScore = sessionResult.getActualScore();
+        
+        // Khởi tạo giá trị mặc định nếu null
+        int userElo = account.getEloRating() != null ? account.getEloRating() : 1500;
+        int lessonDifficulty = lesson.getDifficultyRating() != null 
+                ? lesson.getDifficultyRating() 
+                : 1500;
+        
+        // =================================================================
+        // PHẦN 1: CẬP NHẬT ELO RATING (CHỈ CHO USER)
+        // =================================================================
+        // Không cập nhật Difficulty Rating của Lesson sau mỗi session
+        // Lesson Difficulty sẽ được điều chỉnh bởi Calibration Task
+        
+        double expectedScore = HybridMathUtils.calculateExpectedScore(userElo, lessonDifficulty);
+        int newUserElo = HybridMathUtils.calculateNewElo(userElo, lessonDifficulty, actualScore);
+        account.setEloRating(newUserElo);
+        
+        // =================================================================
+        // PHẦN 2: CẬP NHẬT PROFICIENCY
+        // =================================================================
+        updateProficiency(account, lesson, actualScore);
+        
+        // =================================================================
+        // PHẦN 3: CẬP NHẬT TRACKING FIELDS
+        // =================================================================
+        lesson.setTotalAttempts(lesson.getTotalAttempts() + 1);
+        lesson.setTotalCorrectAnswers(
+            lesson.getTotalCorrectAnswers() + sessionResult.getCorrectAnswers()
+        );
+        
+        // Lưu tất cả thay đổi xuống database
+        accountRepository.save(account);
+        lessonRepository.save(lesson);
+    }
+    
+    /**
+     * Cập nhật Proficiency dựa trên actualScore và weights của bài học
+     */
+    private void updateProficiency(Account account, Lesson lesson, double actualScore) {
+        double grammarWeight = lesson.getGrammarWeight() != null 
+                ? lesson.getGrammarWeight() 
+                : 0.33;
+        double vocabWeight = lesson.getVocabWeight() != null
+                ? lesson.getVocabWeight() 
+                : 0.33;
+        double listeningWeight = lesson.getListeningWeight() != null 
+                ? lesson.getListeningWeight() 
+                : 0.34;
+        
+        // Hệ số thay đổi proficiency dựa trên actualScore
+        // actualScore từ 0.0 đến 1.0 → improvementFactor từ -0.05 đến +0.05
+        // Điểm càng cao thì cải thiện càng nhiều
+        double improvementFactor = (actualScore - 0.5) * 0.1; // -0.05 đến +0.05
+        
+        // Cập nhật Grammar Proficiency
+        double currentGrammar = account.getGrammarProficiency() != null 
+                ? account.getGrammarProficiency() 
+                : 0.0;
+        double newGrammar = currentGrammar + (grammarWeight * improvementFactor);
+        account.setGrammarProficiency(Math.max(0.0, Math.min(1.0, newGrammar)));
+        
+        // Cập nhật Vocab Proficiency
+        double currentVocab = account.getVocabProficiency() != null 
+                ? account.getVocabProficiency() 
+                : 0.0;
+        double newVocab = currentVocab + (vocabWeight * improvementFactor);
+        account.setVocabProficiency(Math.max(0.0, Math.min(1.0, newVocab)));
+        
+        // Cập nhật Listening Proficiency
+        double currentListening = account.getListeningProficiency() != null 
+                ? account.getListeningProficiency() 
+                : 0.0;
+        double newListening = currentListening + (listeningWeight * improvementFactor);
+        account.setListeningProficiency(Math.max(0.0, Math.min(1.0, newListening)));
+    }
+    
+    /**
+     * @deprecated Sử dụng processSessionResult() thay thế
+     * Phương thức này vẫn được giữ lại để backward compatibility
+     * Sẽ được gỡ bỏ trong phiên bản tương lai
+     */
+    @Deprecated
     @Transactional
     public void processLessonResult(Long accountId, Long lessonId, boolean isPassed) {
         // Lấy Account và Lesson

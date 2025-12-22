@@ -1,9 +1,8 @@
 package com.ptit.englishlearningsuite.controller;
 
-import com.ptit.englishlearningsuite.dto.TestDetailDTO;
-import com.ptit.englishlearningsuite.dto.TestRequestDTO;
-import com.ptit.englishlearningsuite.dto.TestSubmissionDTO;
-import com.ptit.englishlearningsuite.dto.TestSummaryDTO;
+import com.ptit.englishlearningsuite.dto.*;
+import com.ptit.englishlearningsuite.entity.Test;
+import com.ptit.englishlearningsuite.service.TestAIService;
 import com.ptit.englishlearningsuite.service.TestService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +19,9 @@ public class TestController {
 
     @Autowired
     private TestService testService;
+
+    @Autowired
+    private TestAIService testAIService;
 
     @GetMapping
     public List<TestSummaryDTO> getAllTests() {
@@ -51,13 +53,36 @@ public class TestController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createTest(@RequestBody TestRequestDTO request) {
-        return ResponseEntity.ok(testService.createTest(request));
+        Test test = testService.createTest(request);
+
+        if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
+            try {
+                TestAnalysisResult analysis = testAIService.analyzeTest(test);
+                testAIService.applyAnalysisResult(test, analysis);
+            } catch (Exception e) {
+                // Không làm fail request, chỉ log lỗi
+                System.err.println("Test AI analysis failed for test " + test.getId() + ": " + e.getMessage());
+            }
+        }
+
+        return ResponseEntity.ok(testService.getTestById(test.getId()));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateTest(@PathVariable Long id, @RequestBody TestRequestDTO request) {
-        return ResponseEntity.ok(testService.updateTest(id, request));
+        Test test = testService.updateTest(id, request);
+
+        if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
+            try {
+                TestAnalysisResult analysis = testAIService.analyzeTest(test);
+                testAIService.applyAnalysisResult(test, analysis);
+            } catch (Exception e) {
+                System.err.println("Test AI analysis failed for test " + test.getId() + ": " + e.getMessage());
+            }
+        }
+
+        return ResponseEntity.ok(testService.getTestById(test.getId()));
     }
 
     @DeleteMapping("/{id}")

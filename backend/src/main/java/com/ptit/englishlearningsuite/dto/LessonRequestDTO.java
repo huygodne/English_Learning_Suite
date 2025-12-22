@@ -15,6 +15,13 @@ public class LessonRequestDTO {
 
     private List<ConversationRequestDTO> conversations;
 
+    /**
+     * Nếu true: sau khi tạo/cập nhật bài học, backend sẽ gọi LessonAIService
+     * để phân tích và cập nhật difficulty_rating + weights cho bài học.
+     * Nếu false hoặc null: giữ logic cũ (giá trị mặc định từ DB/SQL).
+     */
+    private Boolean analyzeWithAI;
+
     @Data
     public static class ConversationRequestDTO {
         private String title;

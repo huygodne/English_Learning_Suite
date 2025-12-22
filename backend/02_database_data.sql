@@ -34,39 +34,39 @@ INSERT INTO accounts (id, username, password, full_name, role, elo_rating, gramm
 -- ============================================================
 -- BƯỚC 3: TẠO 25 BÀI HỌC VỚI ĐẦY ĐỦ TRƯỜNG RECOMMENDATION
 -- ============================================================
-INSERT INTO lessons (id, lesson_number, level, name, audio_url, difficulty_rating, grammar_weight, vocab_weight, listening_weight, is_active) VALUES 
+INSERT INTO lessons (id, lesson_number, level, name, audio_url, difficulty_rating, grammar_weight, vocab_weight, listening_weight, is_active, total_attempts, total_correct_answers) VALUES 
 -- LEVEL 1: TỪ LOẠI & THÌ CƠ BẢN (difficulty: 1100-1220, grammar: 0.4, vocab: 0.4, listening: 0.2)
-(1, 1, 1, 'Nouns & Articles (Danh từ & Mạo từ)', 'audio/l1.mp3', 1100, 0.4, 0.4, 0.2, TRUE),
-(2, 2, 1, 'Pronouns & Present Simple (Đại từ & HT Đơn)', 'audio/l2.mp3', 1120, 0.4, 0.4, 0.2, TRUE),
-(3, 3, 1, 'Verbs & Present Continuous (Động từ & HT Tiếp diễn)', 'audio/l3.mp3', 1140, 0.4, 0.4, 0.2, TRUE),
-(4, 4, 1, 'Adjectives & Comparisons (Tính từ & So sánh)', 'audio/l4.mp3', 1160, 0.4, 0.4, 0.2, TRUE),
-(5, 5, 1, 'Adverbs & Word Order (Trạng từ & Trật tự từ)', 'audio/l5.mp3', 1180, 0.4, 0.4, 0.2, TRUE),
-(6, 6, 1, 'Prepositions & Conjunctions (Giới từ & Liên từ)', 'audio/l6.mp3', 1200, 0.4, 0.4, 0.2, TRUE),
+(1, 1, 1, 'Nouns & Articles (Danh từ & Mạo từ)', 'audio/l1.mp3', 1100, 0.4, 0.4, 0.2, TRUE, 0, 0),
+(2, 2, 1, 'Pronouns & Present Simple (Đại từ & HT Đơn)', 'audio/l2.mp3', 1120, 0.4, 0.4, 0.2, TRUE, 0, 0),
+(3, 3, 1, 'Verbs & Present Continuous (Động từ & HT Tiếp diễn)', 'audio/l3.mp3', 1140, 0.4, 0.4, 0.2, TRUE, 0, 0),
+(4, 4, 1, 'Adjectives & Comparisons (Tính từ & So sánh)', 'audio/l4.mp3', 1160, 0.4, 0.4, 0.2, TRUE, 0, 0),
+(5, 5, 1, 'Adverbs & Word Order (Trạng từ & Trật tự từ)', 'audio/l5.mp3', 1180, 0.4, 0.4, 0.2, TRUE, 0, 0),
+(6, 6, 1, 'Prepositions & Conjunctions (Giới từ & Liên từ)', 'audio/l6.mp3', 1200, 0.4, 0.4, 0.2, TRUE, 0, 0),
 
 -- LEVEL 2: THÌ QUÁ KHỨ, TƯƠNG LAI & CẤU TRÚC CÂU (difficulty: 1300-1450, grammar: 0.35, vocab: 0.35, listening: 0.3)
-(7, 7, 2, 'Past Simple (Quá khứ đơn)', 'audio/l7.mp3', 1300, 0.35, 0.35, 0.3, TRUE),
-(8, 8, 2, 'Future & Be Going To (Tương lai đơn & Gần)', 'audio/l8.mp3', 1330, 0.35, 0.35, 0.3, TRUE),
-(9, 9, 2, 'Passive Voice (Câu bị động)', 'audio/l9.mp3', 1360, 0.35, 0.35, 0.3, TRUE),
-(10, 10, 2, 'Conditional Sentences (Câu điều kiện)', 'audio/l10.mp3', 1390, 0.35, 0.35, 0.3, TRUE),
-(11, 11, 2, 'Relative Clauses (Mệnh đề quan hệ)', 'audio/l11.mp3', 1420, 0.35, 0.35, 0.3, TRUE),
-(12, 12, 2, 'Reported Speech (Câu tường thuật)', 'audio/l12.mp3', 1450, 0.35, 0.35, 0.3, TRUE),
+(7, 7, 2, 'Past Simple (Quá khứ đơn)', 'audio/l7.mp3', 1300, 0.35, 0.35, 0.3, TRUE, 0, 0),
+(8, 8, 2, 'Future & Be Going To (Tương lai đơn & Gần)', 'audio/l8.mp3', 1330, 0.35, 0.35, 0.3, TRUE, 0, 0),
+(9, 9, 2, 'Passive Voice (Câu bị động)', 'audio/l9.mp3', 1360, 0.35, 0.35, 0.3, TRUE, 0, 0),
+(10, 10, 2, 'Conditional Sentences (Câu điều kiện)', 'audio/l10.mp3', 1390, 0.35, 0.35, 0.3, TRUE, 0, 0),
+(11, 11, 2, 'Relative Clauses (Mệnh đề quan hệ)', 'audio/l11.mp3', 1420, 0.35, 0.35, 0.3, TRUE, 0, 0),
+(12, 12, 2, 'Reported Speech (Câu tường thuật)', 'audio/l12.mp3', 1450, 0.35, 0.35, 0.3, TRUE, 0, 0),
 
 -- LEVEL 3: NÂNG CAO (MỆNH ĐỀ & SỰ HÒA HỢP) (difficulty: 1500-1740, grammar: 0.3, vocab: 0.3, listening: 0.4)
-(13, 13, 3, 'Subject-Verb Agreement (Hòa hợp Chủ-Vị)', 'audio/l13.mp3', 1500, 0.3, 0.3, 0.4, TRUE),
-(14, 14, 3, 'Parallel Structure (Cấu trúc song song)', 'audio/l14.mp3', 1540, 0.3, 0.3, 0.4, TRUE),
-(15, 15, 3, 'Noun Clauses (Mệnh đề danh từ)', 'audio/l15.mp3', 1580, 0.3, 0.3, 0.4, TRUE),
-(16, 16, 3, 'Adverbial Clauses (Mệnh đề trạng ngữ)', 'audio/l16.mp3', 1620, 0.3, 0.3, 0.4, TRUE),
-(17, 17, 3, 'Sequence of Tenses (Sự phối hợp thì)', 'audio/l17.mp3', 1660, 0.3, 0.3, 0.4, TRUE),
-(18, 18, 3, 'Connectors & Linking Words (Từ nối)', 'audio/l18.mp3', 1700, 0.3, 0.3, 0.4, TRUE),
+(13, 13, 3, 'Subject-Verb Agreement (Hòa hợp Chủ-Vị)', 'audio/l13.mp3', 1500, 0.3, 0.3, 0.4, TRUE, 0, 0),
+(14, 14, 3, 'Parallel Structure (Cấu trúc song song)', 'audio/l14.mp3', 1540, 0.3, 0.3, 0.4, TRUE, 0, 0),
+(15, 15, 3, 'Noun Clauses (Mệnh đề danh từ)', 'audio/l15.mp3', 1580, 0.3, 0.3, 0.4, TRUE, 0, 0),
+(16, 16, 3, 'Adverbial Clauses (Mệnh đề trạng ngữ)', 'audio/l16.mp3', 1620, 0.3, 0.3, 0.4, TRUE, 0, 0),
+(17, 17, 3, 'Sequence of Tenses (Sự phối hợp thì)', 'audio/l17.mp3', 1660, 0.3, 0.3, 0.4, TRUE, 0, 0),
+(18, 18, 3, 'Connectors & Linking Words (Từ nối)', 'audio/l18.mp3', 1700, 0.3, 0.3, 0.4, TRUE, 0, 0),
 
 -- LEVEL 4 & 5: CÁC CHỦ ĐỀ THỰC HÀNH KHÁC (difficulty: 1800-2150, grammar: 0.25-0.3, vocab: 0.3, listening: 0.4-0.45)
-(19, 19, 4, 'Perfect Tenses (Các thì hoàn thành)', 'audio/l19.mp3', 1800, 0.3, 0.3, 0.4, TRUE),
-(20, 20, 4, 'Modal Verbs (Động từ khuyết thiếu)', 'audio/l20.mp3', 1850, 0.3, 0.3, 0.4, TRUE),
-(21, 21, 4, 'Gerunds & Infinitives (V-ing & To V)', 'audio/l21.mp3', 1900, 0.3, 0.3, 0.4, TRUE),
-(22, 22, 5, 'Inversion (Đảo ngữ)', 'audio/l22.mp3', 2000, 0.25, 0.3, 0.45, TRUE),
-(23, 23, 5, 'Phrasal Verbs (Cụm động từ)', 'audio/l23.mp3', 2050, 0.25, 0.3, 0.45, TRUE),
-(24, 24, 5, 'Idioms (Thành ngữ)', 'audio/l24.mp3', 2100, 0.25, 0.3, 0.45, TRUE),
-(25, 25, 5, 'Collocations (Các cụm từ cố định)', 'audio/l25.mp3', 2150, 0.25, 0.3, 0.45, TRUE);
+(19, 19, 4, 'Perfect Tenses (Các thì hoàn thành)', 'audio/l19.mp3', 1800, 0.3, 0.3, 0.4, TRUE, 0, 0),
+(20, 20, 4, 'Modal Verbs (Động từ khuyết thiếu)', 'audio/l20.mp3', 1850, 0.3, 0.3, 0.4, TRUE, 0, 0),
+(21, 21, 4, 'Gerunds & Infinitives (V-ing & To V)', 'audio/l21.mp3', 1900, 0.3, 0.3, 0.4, TRUE, 0, 0),
+(22, 22, 5, 'Inversion (Đảo ngữ)', 'audio/l22.mp3', 2000, 0.25, 0.3, 0.45, TRUE, 0, 0),
+(23, 23, 5, 'Phrasal Verbs (Cụm động từ)', 'audio/l23.mp3', 2050, 0.25, 0.3, 0.45, TRUE, 0, 0),
+(24, 24, 5, 'Idioms (Thành ngữ)', 'audio/l24.mp3', 2100, 0.25, 0.3, 0.45, TRUE, 0, 0),
+(25, 25, 5, 'Collocations (Các cụm từ cố định)', 'audio/l25.mp3', 2150, 0.25, 0.3, 0.45, TRUE, 0, 0);
 
 -- ============================================================
 -- BƯỚC 3: CHI TIẾT NỘI DUNG (TỪ BÀI 1 ĐẾN BÀI 4)

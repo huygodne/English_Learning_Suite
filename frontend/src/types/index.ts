@@ -307,6 +307,11 @@ export interface LessonRequestDTO {
   vocabularies: VocabularyRequest[];
   grammars: GrammarRequest[];
   conversations: ConversationRequest[];
+  /**
+   * Nếu true: backend sẽ dùng AI phân tích bài học
+   * và tự điền difficulty_rating + weights.
+   */
+  analyzeWithAI?: boolean;
 }
 
 export interface AnswerOptionRequest {
@@ -326,6 +331,10 @@ export interface TestRequestDTO {
   level: number;
   audioUrl?: string;
   questions: QuestionRequest[];
+  /**
+   * Nếu true: backend sẽ dùng AI/rule-based để gán difficulty_rating cho bài kiểm tra.
+   */
+  analyzeWithAI?: boolean;
 }
 
 // Statistics Types

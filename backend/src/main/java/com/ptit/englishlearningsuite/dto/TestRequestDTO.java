@@ -11,6 +11,12 @@ public class TestRequestDTO {
 
     private List<QuestionRequestDTO> questions;
 
+    /**
+     * Nếu true: sau khi tạo/cập nhật test, backend sẽ gọi TestAIService
+     * để phân tích và cập nhật difficulty_rating cho bài kiểm tra.
+     */
+    private Boolean analyzeWithAI;
+
     @Data
     public static class QuestionRequestDTO {
         private String questionText;

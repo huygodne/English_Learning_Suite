@@ -76,7 +76,8 @@ const AdminPage: React.FC = () => {
     audioUrl: '',
     vocabularies: [],
     grammars: [],
-    conversations: []
+    conversations: [],
+    analyzeWithAI: false,
   });
   const [lessonFormError, setLessonFormError] = useState('');
   const [savingLesson, setSavingLesson] = useState(false);
@@ -89,7 +90,8 @@ const AdminPage: React.FC = () => {
     name: '',
     level: 1,
     audioUrl: '',
-    questions: []
+    questions: [],
+    analyzeWithAI: false,
   });
   const [testFormError, setTestFormError] = useState('');
   const [savingTest, setSavingTest] = useState(false);
@@ -298,7 +300,8 @@ const AdminPage: React.FC = () => {
       audioUrl: '',
       vocabularies: [],
       grammars: [],
-      conversations: []
+      conversations: [],
+      analyzeWithAI: false,
     });
     setLessonFormError('');
     setIsLessonModalOpen(true);
@@ -334,7 +337,8 @@ const AdminPage: React.FC = () => {
             textEnglish: s.textEnglish,
             textVietnamese: s.textVietnamese
           }))
-        }))
+        })),
+        analyzeWithAI: false,
       });
       setLessonFormError('');
       setIsLessonModalOpen(true);
@@ -430,7 +434,8 @@ const AdminPage: React.FC = () => {
             optionText: ao.optionText,
             isCorrect: false // Backend doesn't return this, so we'll need to handle it
           }))
-        }))
+        })),
+        analyzeWithAI: false,
       });
       setTestFormError('');
       setIsTestModalOpen(true);
@@ -1565,6 +1570,21 @@ const AdminPage: React.FC = () => {
                     <option value={3}>3 - Khó</option>
                   </select>
                 </div>
+                <div className="flex items-center gap-2 mt-6">
+                  <input
+                    id="analyzeWithAI"
+                    type="checkbox"
+                    checked={lessonForm.analyzeWithAI ?? false}
+                    onChange={(e) =>
+                      setLessonForm(prev => ({ ...prev, analyzeWithAI: e.target.checked }))
+                    }
+                    className="rounded text-primary-600 focus:ring-primary-500"
+                    disabled={savingLesson}
+                  />
+                  <label htmlFor="analyzeWithAI" className="text-sm text-gray-700">
+                    Phân tích AI để tự gán độ khó & trọng số kỹ năng
+                  </label>
+                </div>
               </div>
 
               {/* Vocabularies Section */}
@@ -1915,6 +1935,21 @@ const AdminPage: React.FC = () => {
                     <option value={2}>2 - Trung bình</option>
                     <option value={3}>3 - Khó</option>
                   </select>
+                </div>
+                <div className="flex items-center gap-2 mt-6">
+                  <input
+                    id="testAnalyzeWithAI"
+                    type="checkbox"
+                    checked={testForm.analyzeWithAI ?? false}
+                    onChange={(e) =>
+                      setTestForm(prev => ({ ...prev, analyzeWithAI: e.target.checked }))
+                    }
+                    className="rounded text-primary-600 focus:ring-primary-500"
+                    disabled={savingTest}
+                  />
+                  <label htmlFor="testAnalyzeWithAI" className="text-sm text-gray-700">
+                    Phân tích AI để tự gán độ khó cho bài kiểm tra
+                  </label>
                 </div>
               </div>
 

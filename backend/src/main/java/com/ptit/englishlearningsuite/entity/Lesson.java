@@ -1,6 +1,7 @@
 package com.ptit.englishlearningsuite.entity;
 
 // Bỏ import lombok.Data;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode; // Thêm import
 import lombok.Getter; // Thêm import
@@ -59,16 +60,65 @@ public class Lesson {
      */
     @Column(name = "listening_weight")
     private Double listeningWeight = 0.34;
+    
+    // =================================================================
+    // TRACKING FIELDS FOR SELF-CALIBRATION
+    // =================================================================
+    
+    /**
+     * Total Attempts: Tổng số lần người dùng làm bài học này
+     * Được sử dụng để tính pass rate cho self-calibration
+     */
+    @Column(name = "total_attempts")
+    private Long totalAttempts = 0L;
+    
+    /**
+     * Total Correct Answers: Tổng số câu trả lời đúng
+     * Được sử dụng để tính pass rate cho self-calibration
+     */
+    @Column(name = "total_correct_answers")
+    private Long totalCorrectAnswers = 0L;
 
     @OneToMany(mappedBy = "lesson", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private Set<Vocabulary> vocabularies;
 
     @OneToMany(mappedBy = "lesson", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private Set<Grammar> grammars;
 
     @OneToMany(mappedBy = "lesson", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private Set<Conversation> conversations;
 
     @OneToMany(mappedBy = "lesson", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private Set<Question> practiceQuestions;
+    
+    // =================================================================
+    // VALIDATION
+    // =================================================================
+    
+    /**
+     * Validate tracking fields trước khi persist/update
+     */
+    @PrePersist
+    @PreUpdate
+    private void validate() {
+        if (totalAttempts == null) {
+            totalAttempts = 0L;
+        }
+        if (totalCorrectAnswers == null) {
+            totalCorrectAnswers = 0L;
+        }
+        if (totalAttempts < 0) {
+            throw new IllegalArgumentException("total_attempts cannot be negative");
+        }
+        if (totalCorrectAnswers < 0) {
+            throw new IllegalArgumentException("total_correct_answers cannot be negative");
+        }
+        if (totalCorrectAnswers > totalAttempts) {
+            throw new IllegalArgumentException("total_correct_answers cannot exceed total_attempts");
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.ptit.englishlearningsuite.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -27,10 +28,17 @@ public class Account {
 
     private String phoneNumber;
 
+    /**
+     * Tập progress có tham chiếu ngược lại Account và Lesson.
+     * Khi serialize Account trực tiếp sang JSON rất dễ gây vòng lặp sâu.
+     * Ẩn field này khỏi JSON vì các API đang dùng DTO riêng cho progress.
+     */
     @OneToMany(mappedBy = "account")
+    @JsonIgnore
     private Set<LessonProgress> lessonProgresses;
 
     @OneToMany(mappedBy = "account")
+    @JsonIgnore
     private Set<TestProgress> testProgresses;
 
     @Column(nullable = false)

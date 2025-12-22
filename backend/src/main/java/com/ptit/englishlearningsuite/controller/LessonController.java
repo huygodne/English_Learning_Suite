@@ -1,6 +1,8 @@
 package com.ptit.englishlearningsuite.controller;
 
 import com.ptit.englishlearningsuite.dto.*;
+import com.ptit.englishlearningsuite.dto.LessonAnalysisResult;
+import com.ptit.englishlearningsuite.service.LessonAIService;
 import com.ptit.englishlearningsuite.service.LessonService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,9 @@ public class LessonController {
 
     @Autowired
     private LessonService lessonService;
+
+    @Autowired
+    private LessonAIService lessonAIService;
 
     @GetMapping
     public List<LessonSummaryDTO> getAllLessons() {
@@ -35,13 +40,48 @@ public class LessonController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createLesson(@RequestBody LessonRequestDTO request) {
-        return ResponseEntity.ok(lessonService.createLesson(request));
+        var lesson = lessonService.createLesson(request);
+
+        // Nếu admin chọn phân tích AI, chạy LessonAIService và áp dụng kết quả
+        if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
+            try {
+                LessonAnalysisResult analysis = lessonAIService.analyzeLesson(lesson);
+
+                // Nếu kết quả trùng với default (1500 / 0.33/0.33/0.34) thì ép dùng rule-based
+                if (isDefaultAnalysis(analysis)) {
+                    analysis = lessonAIService.analyzeWithRules(lesson);
+                }
+
+                lessonAIService.applyAnalysisResult(lesson, analysis);
+            } catch (Exception e) {
+                // Không làm fail request tạo bài học, chỉ log lỗi AI
+                System.err.println("AI analysis failed for lesson " + lesson.getId() + ": " + e.getMessage());
+            }
+        }
+
+        return ResponseEntity.ok(lessonService.getLessonById(lesson.getId()));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateLesson(@PathVariable Long id, @RequestBody LessonRequestDTO request) {
-        return ResponseEntity.ok(lessonService.updateLesson(id, request));
+        var lesson = lessonService.updateLesson(id, request);
+
+        if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
+            try {
+                LessonAnalysisResult analysis = lessonAIService.analyzeLesson(lesson);
+
+                if (isDefaultAnalysis(analysis)) {
+                    analysis = lessonAIService.analyzeWithRules(lesson);
+                }
+
+                lessonAIService.applyAnalysisResult(lesson, analysis);
+            } catch (Exception e) {
+                System.err.println("AI analysis failed for lesson " + lesson.getId() + ": " + e.getMessage());
+            }
+        }
+
+        return ResponseEntity.ok(lessonService.getLessonById(lesson.getId()));
     }
 
     @DeleteMapping("/{id}")
@@ -102,5 +142,18 @@ public class LessonController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Internal server error: " + e.getMessage());
         }
+    }
+
+    /**
+     * Kiểm tra kết quả phân tích có phải giá trị mặc định hay không.
+     * Nếu difficulty=1500 và weights=0.33/0.33/0.34 thì coi như chưa thay đổi.
+     */
+    private boolean isDefaultAnalysis(LessonAnalysisResult r) {
+        if (r == null) return true;
+        boolean diffDefault = r.getDifficultyRating() == null || r.getDifficultyRating() == 1500;
+        boolean gwDefault = r.getGrammarWeight() == null || Math.abs(r.getGrammarWeight() - 0.33) < 0.0001;
+        boolean vwDefault = r.getVocabWeight() == null || Math.abs(r.getVocabWeight() - 0.33) < 0.0001;
+        boolean lwDefault = r.getListeningWeight() == null || Math.abs(r.getListeningWeight() - 0.34) < 0.0001;
+        return diffDefault && gwDefault && vwDefault && lwDefault;
     }
 }

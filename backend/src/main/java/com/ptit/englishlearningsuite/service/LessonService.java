@@ -369,18 +369,9 @@ public class LessonService {
             isCorrect = submission.getTextAnswer().trim().equalsIgnoreCase(correctAnswer.getOptionText().trim());
         }
 
-        // Save old Elo for calculating change
-        int oldElo = account.getEloRating() != null ? account.getEloRating() : 1000;
-
-        // IMMEDIATELY call processLessonResult to update Elo and Difficulty
-        // Treat each question as a mini-lesson: pass if correct, fail if incorrect
-        recommendationService.processLessonResult(account.getId(), lessonId, isCorrect);
-
-        // Get updated account to retrieve new Elo
-        account = accountRepository.findById(account.getId())
-                .orElseThrow(() -> new RuntimeException("Account not found after update"));
-        int newElo = account.getEloRating() != null ? account.getEloRating() : 1000;
-        int eloChange = newElo - oldElo;
+        // NOTE: Không cập nhật Elo sau mỗi câu hỏi nữa
+        // Elo sẽ được cập nhật khi hoàn thành bài học (trong LessonProgressService)
+        int currentElo = account.getEloRating() != null ? account.getEloRating() : 1500;
 
         // Build response
         PracticeSubmissionResponseDTO response = new PracticeSubmissionResponseDTO();
@@ -390,8 +381,8 @@ public class LessonService {
             response.setCorrectAnswerText(correctAnswer.getOptionText());
         }
         response.setExplanation(question.getExplanation());
-        response.setNewElo(newElo);
-        response.setEloChange(eloChange);
+        response.setNewElo(currentElo);
+        response.setEloChange(0); // Không thay đổi Elo sau mỗi câu hỏi
 
         return response;
     }
@@ -440,24 +431,16 @@ public class LessonService {
             isCorrect = submission.getTextAnswer().trim().equalsIgnoreCase(correctAnswer.getOptionText().trim());
         }
 
-        // Save old Elo for calculating change
-        int oldElo = account.getEloRating() != null ? account.getEloRating() : 1000;
-
-        // IMMEDIATELY call processLessonResult to update Elo and Difficulty
-        // Treat each question as a mini-lesson: pass if correct, fail if incorrect
-        recommendationService.processLessonResult(account.getId(), lessonId, isCorrect);
-
-        // Get updated account to retrieve new Elo
-        account = accountRepository.findById(account.getId())
-                .orElseThrow(() -> new RuntimeException("Account not found after update"));
-        int newElo = account.getEloRating() != null ? account.getEloRating() : 1000;
-        int eloChange = newElo - oldElo;
+        // NOTE: Không cập nhật Elo sau mỗi câu hỏi nữa
+        // Elo sẽ được cập nhật khi hoàn thành bài học (trong LessonProgressService)
+        
+        int currentElo = account.getEloRating() != null ? account.getEloRating() : 1500;
 
         // Build response
         AnswerSubmissionResponseDTO response = new AnswerSubmissionResponseDTO();
         response.setCorrect(isCorrect);
-        response.setNewElo(newElo);
-        response.setEloChange(eloChange);
+        response.setNewElo(currentElo);
+        response.setEloChange(0); // Không thay đổi Elo sau mỗi câu hỏi
         response.setExplanation(question.getExplanation() != null ? question.getExplanation() : "");
         if (correctAnswer != null) {
             response.setCorrectAnswer(correctAnswer.getOptionText());

@@ -38,11 +38,14 @@ CREATE TABLE `lessons` (
   `grammar_weight` DOUBLE DEFAULT 0.33,
   `vocab_weight` DOUBLE DEFAULT 0.33,
   `listening_weight` DOUBLE DEFAULT 0.34,
+  `total_attempts` BIGINT DEFAULT 0 NOT NULL,
+  `total_correct_answers` BIGINT DEFAULT 0 NOT NULL,
   PRIMARY KEY (`id`),
   INDEX `idx_level` (`level`),
   INDEX `idx_lesson_number` (`lesson_number`),
   INDEX `idx_difficulty_rating` (`difficulty_rating`),
-  INDEX `idx_is_active` (`is_active`)
+  INDEX `idx_is_active` (`is_active`),
+  INDEX `idx_total_attempts` (`total_attempts`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- BẢNG 3: VOCABULARIES (Từ vựng)
