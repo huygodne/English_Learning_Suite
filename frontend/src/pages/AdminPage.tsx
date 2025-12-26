@@ -2233,25 +2233,25 @@ const AdminPage: React.FC = () => {
                         </div>
                       ) : (
                         <form onSubmit={handleImportSubmit} className="space-y-4">
-                          <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
-                            <strong>Lưu ý định dạng file:</strong>
-                            <ul className="list-disc pl-5 mt-1 space-y-1">
-                              {importTarget === 'LESSON' ? (
-                                <>
-                                  <li>Dòng bắt đầu bằng <b>TITLE:</b> là tên bài</li>
-                                  <li>Dòng bắt đầu bằng <b>CONTENT:</b> là nội dung</li>
-                                  <li>Dòng bắt đầu bằng <b>DESCRIPTION:</b> là mô tả</li>
-                                </>
-                              ) : (
-                                <>
-                                   <li>Dòng bắt đầu bằng <b>TEST_TITLE:</b> là tên bài</li>
-                                   <li>Dòng bắt đầu bằng <b>QUESTION:</b> là câu hỏi</li>
-                                   <li>Các dòng <b>A:, B:, C:, D:</b> là đáp án</li>
-                                   <li>Dòng <b>ANSWER:</b> là đáp án đúng (A/B/C/D)</li>
-                                </>
-                              )}
-                            </ul>
-                          </div>
+//                           <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
+//                             <strong>Lưu ý định dạng file:</strong>
+//                             <ul className="list-disc pl-5 mt-1 space-y-1">
+//                               {importTarget === 'LESSON' ? (
+//                                 <>
+//                                   <li>Dòng bắt đầu bằng <b>TITLE:</b> là tên bài</li>
+//                                   <li>Dòng bắt đầu bằng <b>CONTENT:</b> là nội dung</li>
+//                                   <li>Dòng bắt đầu bằng <b>DESCRIPTION:</b> là mô tả</li>
+//                                 </>
+//                               ) : (
+//                                 <>
+//                                    <li>Dòng bắt đầu bằng <b>TEST_TITLE:</b> là tên bài</li>
+//                                    <li>Dòng bắt đầu bằng <b>QUESTION:</b> là câu hỏi</li>
+//                                    <li>Các dòng <b>A:, B:, C:, D:</b> là đáp án</li>
+//                                    <li>Dòng <b>ANSWER:</b> là đáp án đúng (A/B/C/D)</li>
+//                                 </>
+//                               )}
+//                             </ul>
+//                           </div>
 
                           {importError && (
                             <div className="bg-red-50 border border-red-200 text-red-600 px-3 py-2 rounded-xl text-sm">
