@@ -324,26 +324,24 @@ export const recommendationService = {
 };
 
 export const importService = {
-  importLesson: async (file: File): Promise<void> => {
+  importLesson: async (file: File): Promise<any> => {
     const formData = new FormData();
     formData.append('file', file);
 
-    await apiClient.post('/admin/import/lesson', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+    const response = await apiClient.post('/admin/import/lesson', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
+    return response.data;
   },
 
-  importTest: async (file: File): Promise<void> => {
+  importTest: async (file: File): Promise<any> => {
     const formData = new FormData();
     formData.append('file', file);
 
-    await apiClient.post('/admin/import/test', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+    const response = await apiClient.post('/admin/import/test', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
+    return response.data;
   }
 };
 

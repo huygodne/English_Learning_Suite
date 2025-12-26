@@ -1,5 +1,7 @@
 package com.ptit.englishlearningsuite.controller;
 
+import com.ptit.englishlearningsuite.dto.AIImportLessonDTO;
+import com.ptit.englishlearningsuite.dto.AIImportTestDTO;
 import com.ptit.englishlearningsuite.service.ContentImportService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -21,11 +23,13 @@ public class ImportController {
             return ResponseEntity.badRequest().body("Vui lòng upload file PDF hợp lệ.");
         }
         try {
-            contentImportService.importLessonFromPdf(file);
-            return ResponseEntity.ok("Import bài học thành công! AI đã trích xuất dữ liệu.");
+            // Service giờ trả về DTO
+            AIImportLessonDTO data = contentImportService.importLessonFromPdf(file);
+            // Trả DTO về cho Frontend
+            return ResponseEntity.ok(data);
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.badRequest().body("Lỗi import: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Lỗi phân tích: " + e.getMessage());
         }
     }
 
@@ -35,11 +39,11 @@ public class ImportController {
             return ResponseEntity.badRequest().body("Vui lòng upload file PDF hợp lệ.");
         }
         try {
-            contentImportService.importTestFromPdf(file);
-            return ResponseEntity.ok("Import bài kiểm tra thành công! AI đã trích xuất câu hỏi.");
+            AIImportTestDTO data = contentImportService.importTestFromPdf(file);
+            return ResponseEntity.ok(data);
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.badRequest().body("Lỗi import: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Lỗi phân tích: " + e.getMessage());
         }
     }
 }

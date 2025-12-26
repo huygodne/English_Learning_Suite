@@ -15,9 +15,9 @@ import {
   Legend,
   ResponsiveContainer
 } from 'recharts';
-import { 
-  AccountDTO, 
-  AdminDashboard, 
+import {
+  AccountDTO,
+  AdminDashboard,
   MediaAsset,
   LessonSummary,
   LessonDetail,
@@ -140,43 +140,95 @@ const AdminPage: React.FC = () => {
   };
 
   const handleImportSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!importFile) {
-      setImportError('Vui lòng chọn file để import.');
-      return;
-    }
-
-    try {
-      setIsImporting(true);
-      setImportError('');
-
-      if (importTarget === 'LESSON') {
-        await importService.importLesson(importFile);
-        await loadLessons(); // Reload lại danh sách bài học
-        setImportSuccess('Import bài học thành công!');
-      } else {
-        await importService.importTest(importFile);
-        await loadTests(); // Reload lại danh sách bài thi
-        setImportSuccess('Import bài kiểm tra thành công!');
+      event.preventDefault();
+      if (!importFile) {
+        setImportError('Vui lòng chọn file để import.');
+        return;
       }
 
-      // Reset dashboard stats
-      const dashboardData = await adminService.getDashboard();
-      setDashboard(dashboardData);
+      try {
+        setIsImporting(true);
+        setImportError('');
 
-      // Tự động đóng modal sau 1.5s nếu thành công
-      setTimeout(() => {
-        closeImportModal();
-        setImportSuccess('');
-      }, 1500);
+        if (importTarget === 'LESSON') {
+          // 1. Gọi API và nhận dữ liệu JSON
+          const aiData = await importService.importLesson(importFile);
 
-    } catch (err: any) {
-      console.error(err);
-      setImportError(err?.response?.data?.message || 'Có lỗi xảy ra khi import file. Kiểm tra định dạng PDF.');
-    } finally {
-      setIsImporting(false);
-    }
-  };
+          // 2. Map dữ liệu AI trả về vào Form State của bài học
+          setLessonForm({
+            name: aiData.name || '',
+            lessonNumber: aiData.lessonNumber || 1,
+            level: aiData.level || 1,
+            // description: aiData.description || '', // Nếu form bạn có trường description thì bỏ comment này
+            audioUrl: '',
+            analyzeWithAI: false, // Tắt AI analyze của form vì đã có dữ liệu rồi
+
+            vocabularies: aiData.vocabularies?.map((v: any) => ({
+              wordEnglish: v.wordEnglish || '',
+              phoneticSpelling: v.phoneticSpelling || '',
+              vietnameseMeaning: v.vietnameseMeaning || '',
+              exampleSentenceEnglish: v.exampleSentenceEnglish || '',
+              exampleSentenceVietnamese: v.exampleSentenceVietnamese || '',
+              imageUrl: '',
+              audioUrl: ''
+            })) || [],
+
+            grammars: aiData.grammars?.map((g: any) => ({
+              explanationEnglish: g.explanationEnglish || '',
+              explanationVietnamese: g.explanationVietnamese || ''
+              // Nếu bạn đã thêm ruleName/structure vào form thì map thêm ở đây
+            })) || [],
+
+            conversations: aiData.conversations?.map((c: any) => ({
+              title: c.title || '',
+              audioUrl: '',
+              sentences: c.sentences?.map((s: any) => ({
+                characterName: s.characterName || '',
+                textEnglish: s.textEnglish || '',
+                textVietnamese: s.textVietnamese || ''
+              })) || []
+            })) || []
+          });
+
+          // 3. Đóng Modal Import & Mở Modal Lesson để sửa
+          closeImportModal();
+          setEditingLessonId(null); // Null = Chế độ tạo mới
+          setLessonFormError('');
+          setIsLessonModalOpen(true); // Mở form lên
+
+        } else {
+          // --- XỬ LÝ CHO BÀI TEST ---
+          const aiData = await importService.importTest(importFile);
+
+          setTestForm({
+            name: aiData.name || '',
+            level: aiData.level || 1,
+            audioUrl: '',
+            analyzeWithAI: false,
+
+            questions: aiData.questions?.map((q: any) => ({
+              questionText: q.questionText || '',
+              questionType: 'SINGLE_CHOICE',
+              answerOptions: q.answerOptions?.map((a: any) => ({
+                optionText: a.optionText || '',
+                isCorrect: a.isCorrect || false
+              })) || []
+            })) || []
+          });
+
+          closeImportModal();
+          setEditingTestId(null);
+          setTestFormError('');
+          setIsTestModalOpen(true); // Mở form lên
+        }
+
+      } catch (err: any) {
+        console.error(err);
+        setImportError(err?.response?.data?.message || 'Có lỗi xảy ra khi phân tích file.');
+      } finally {
+        setIsImporting(false);
+      }
+    };
 
   const loadUsers = async () => {
     try {
@@ -651,21 +703,21 @@ const AdminPage: React.FC = () => {
             </div>
             <div className="text-gray-600">Tổng người dùng</div>
           </div>
-          
+
           <div className="card text-center">
             <div className="text-3xl font-bold text-secondary-600 mb-2">
               {adminCount}
             </div>
             <div className="text-gray-600">Quản trị viên</div>
           </div>
-          
+
           <div className="card text-center">
             <div className="text-3xl font-bold text-green-600 mb-2">
               {learnerCount}
             </div>
             <div className="text-gray-600">Người dùng</div>
           </div>
-          
+
           <div className="card text-center">
             <div className="text-3xl font-bold text-yellow-600 mb-2">
               {totalLessonsCount}
@@ -733,21 +785,21 @@ const AdminPage: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          account.role === 'ADMIN' 
-                            ? 'bg-red-100 text-red-800' 
+                          account.role === 'ADMIN'
+                            ? 'bg-red-100 text-red-800'
                             : 'bg-green-100 text-green-800'
                         }`}>
                           {account.role}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button 
+                        <button
                           className="text-primary-600 hover:text-primary-900 mr-4"
                           onClick={() => openEditUserModal(account)}
                         >
                           Sửa
                         </button>
-                        <button 
+                        <button
                           className="text-red-600 hover:text-red-900"
                           onClick={() => handleDeleteUser(account.id)}
                         >
@@ -783,7 +835,7 @@ const AdminPage: React.FC = () => {
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Quản lý bài học</h3>
               <p className="text-gray-600 mb-4">Thêm, sửa, xóa bài học</p>
-              <button 
+              <button
                 className="btn-primary"
                 onClick={() => setActiveManagementTab('lessons')}
               >
@@ -801,7 +853,7 @@ const AdminPage: React.FC = () => {
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Quản lý bài kiểm tra</h3>
               <p className="text-gray-600 mb-4">Thêm, sửa, xóa bài kiểm tra</p>
-              <button 
+              <button
                 className="btn-secondary"
                 onClick={() => setActiveManagementTab('tests')}
               >
@@ -819,7 +871,7 @@ const AdminPage: React.FC = () => {
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Thống kê</h3>
               <p className="text-gray-600 mb-4">Xem báo cáo và thống kê</p>
-              <button 
+              <button
                 className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200"
                 onClick={handleViewStatistics}
               >
@@ -835,7 +887,7 @@ const AdminPage: React.FC = () => {
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-bold text-gray-900">Quản lý bài học</h2>
               <div className="flex gap-3">
-                <button 
+                <button
                   className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
                   onClick={() => setActiveManagementTab(null)}
                 >
@@ -896,13 +948,13 @@ const AdminPage: React.FC = () => {
                           {lesson.level}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <button 
+                          <button
                             className="text-primary-600 hover:text-primary-900 mr-4"
                             onClick={() => openEditLessonModal(lesson.id)}
                           >
                             Sửa
                           </button>
-                          <button 
+                          <button
                             className="text-red-600 hover:text-red-900"
                             onClick={() => handleDeleteLesson(lesson.id)}
                           >
@@ -928,7 +980,7 @@ const AdminPage: React.FC = () => {
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-bold text-gray-900">Quản lý bài kiểm tra</h2>
               <div className="flex gap-3">
-                <button 
+                <button
                   className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
                   onClick={() => setActiveManagementTab(null)}
                 >
@@ -979,13 +1031,13 @@ const AdminPage: React.FC = () => {
                           {test.level}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <button 
+                          <button
                             className="text-primary-600 hover:text-primary-900 mr-4"
                             onClick={() => openEditTestModal(test.id)}
                           >
                             Sửa
                           </button>
-                          <button 
+                          <button
                             className="text-red-600 hover:text-red-900"
                             onClick={() => handleDeleteTest(test.id)}
                           >
@@ -1011,13 +1063,13 @@ const AdminPage: React.FC = () => {
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-bold text-gray-900">Thống kê hệ thống</h2>
               <div className="flex gap-3">
-                <button 
+                <button
                   className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
                   onClick={() => setActiveManagementTab(null)}
                 >
                   Đóng
                 </button>
-                <button 
+                <button
                   className="px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700"
                   onClick={() => {
                     loadStatistics();
@@ -1086,7 +1138,7 @@ const AdminPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  
+
                   {statistics.topLessons.length > 0 && (
                     <div>
                       <h4 className="font-semibold text-gray-700 mb-2">Top bài học phổ biến</h4>
@@ -1142,7 +1194,7 @@ const AdminPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  
+
                   {statistics.topTests.length > 0 && (
                     <div>
                       <h4 className="font-semibold text-gray-700 mb-2">Top bài kiểm tra phổ biến</h4>
@@ -1215,7 +1267,7 @@ const AdminPage: React.FC = () => {
                       {loadingDetailedStatistics ? 'Đang tải...' : 'Làm mới'}
                     </button>
                   </div>
-                  
+
                   {loadingDetailedStatistics ? (
                     <div className="text-center py-12">
                       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
@@ -1266,7 +1318,7 @@ const AdminPage: React.FC = () => {
                         Biểu đồ kết hợp: Tăng trưởng người dùng, Hoàn thành bài học, Hoàn thành bài kiểm tra, Người dùng hoạt động hàng ngày
                       </p>
                       <ResponsiveContainer width="100%" height={400}>
-                        <LineChart 
+                        <LineChart
                           data={detailedStatistics.userGrowth.map((ug, index) => {
                             const lessonData = detailedStatistics.lessonCompletionsOverTime[index] || { value: 0 };
                             const testData = detailedStatistics.testCompletionsOverTime[index] || { value: 0 };
@@ -1281,8 +1333,8 @@ const AdminPage: React.FC = () => {
                           })}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis 
-                            dataKey="date" 
+                          <XAxis
+                            dataKey="date"
                             angle={-45}
                             textAnchor="end"
                             height={100}
@@ -1290,7 +1342,7 @@ const AdminPage: React.FC = () => {
                           />
                           <YAxis yAxisId="left" label={{ value: 'Số lượng', angle: -90, position: 'insideLeft' }} />
                           <YAxis yAxisId="right" orientation="right" label={{ value: 'Người dùng', angle: 90, position: 'insideRight' }} />
-                          <Tooltip 
+                          <Tooltip
                             formatter={(value: number, name: string) => {
                               if (name === 'dailyActiveUsers') return [value, 'Người dùng hoạt động'];
                               if (name === 'userGrowth') return [value, 'Người dùng mới'];
@@ -1300,38 +1352,38 @@ const AdminPage: React.FC = () => {
                             }}
                           />
                           <Legend />
-                          <Line 
+                          <Line
                             yAxisId="left"
-                            type="monotone" 
-                            dataKey="userGrowth" 
-                            stroke="#3b82f6" 
+                            type="monotone"
+                            dataKey="userGrowth"
+                            stroke="#3b82f6"
                             strokeWidth={2}
                             name="Người dùng mới"
                             dot={{ r: 3 }}
                           />
-                          <Line 
+                          <Line
                             yAxisId="left"
-                            type="monotone" 
-                            dataKey="lessonCompletions" 
-                            stroke="#f59e0b" 
+                            type="monotone"
+                            dataKey="lessonCompletions"
+                            stroke="#f59e0b"
                             strokeWidth={2}
                             name="Bài học hoàn thành"
                             dot={{ r: 3 }}
                           />
-                          <Line 
+                          <Line
                             yAxisId="left"
-                            type="monotone" 
-                            dataKey="testCompletions" 
-                            stroke="#ec4899" 
+                            type="monotone"
+                            dataKey="testCompletions"
+                            stroke="#ec4899"
                             strokeWidth={2}
                             name="Bài kiểm tra hoàn thành"
                             dot={{ r: 3 }}
                           />
-                          <Line 
+                          <Line
                             yAxisId="right"
-                            type="monotone" 
-                            dataKey="dailyActiveUsers" 
-                            stroke="#10b981" 
+                            type="monotone"
+                            dataKey="dailyActiveUsers"
+                            stroke="#10b981"
                             strokeWidth={2}
                             strokeDasharray="5 5"
                             name="Người dùng hoạt động/ngày"
@@ -1354,7 +1406,7 @@ const AdminPage: React.FC = () => {
                         <div>
                           <h5 className="text-md font-medium text-gray-700 mb-3">Hoạt động & Thời gian học</h5>
                           <ResponsiveContainer width="100%" height={300}>
-                            <ComposedChart 
+                            <ComposedChart
                               data={detailedStatistics.dailyActiveUsers.map((dau, index) => {
                                 const studyTime = detailedStatistics.averageStudyTimePerDay[index] || { value: 0 };
                                 // Convert seconds to hours (value is in seconds, divide by 3600)
@@ -1367,8 +1419,8 @@ const AdminPage: React.FC = () => {
                               })}
                             >
                               <CartesianGrid strokeDasharray="3 3" />
-                              <XAxis 
-                                dataKey="date" 
+                              <XAxis
+                                dataKey="date"
                                 angle={-45}
                                 textAnchor="end"
                                 height={80}
@@ -1376,7 +1428,7 @@ const AdminPage: React.FC = () => {
                               />
                               <YAxis yAxisId="left" label={{ value: 'Người dùng', angle: -90, position: 'insideLeft' }} />
                               <YAxis yAxisId="right" orientation="right" label={{ value: 'Giờ học', angle: 90, position: 'insideRight' }} />
-                              <Tooltip 
+                              <Tooltip
                                 formatter={(value: number | string, name: string) => {
                                   if (name === 'activeUsers') return [value, 'Người dùng hoạt động'];
                                   if (name === 'studyTimeHours') return [`${Number(value).toFixed(2)}h`, 'Thời gian học TB'];
@@ -1384,17 +1436,17 @@ const AdminPage: React.FC = () => {
                                 }}
                               />
                               <Legend />
-                              <Bar 
+                              <Bar
                                 yAxisId="left"
-                                dataKey="activeUsers" 
-                                fill="#10b981" 
+                                dataKey="activeUsers"
+                                fill="#10b981"
                                 name="Người dùng hoạt động"
                               />
-                              <Line 
+                              <Line
                                 yAxisId="right"
-                                type="monotone" 
-                                dataKey="studyTimeHours" 
-                                stroke="#8b5cf6" 
+                                type="monotone"
+                                dataKey="studyTimeHours"
+                                stroke="#8b5cf6"
                                 strokeWidth={2}
                                 name="Thời gian học TB (giờ)"
                                 dot={{ r: 4 }}
@@ -1407,7 +1459,7 @@ const AdminPage: React.FC = () => {
                         <div>
                           <h5 className="text-md font-medium text-gray-700 mb-3">Hoàn thành theo cấp độ</h5>
                           <ResponsiveContainer width="100%" height={300}>
-                            <ComposedChart 
+                            <ComposedChart
                               data={Object.keys({
                                 ...detailedStatistics.lessonCompletionsByLevel,
                                 ...detailedStatistics.testCompletionsByLevel
@@ -2122,7 +2174,6 @@ const AdminPage: React.FC = () => {
           </div>
         </div>
       )}
-  {/* Import Modal */}
         {isImportModalOpen && (
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-40 px-4">
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
@@ -2141,25 +2192,6 @@ const AdminPage: React.FC = () => {
                 </div>
               ) : (
                 <form onSubmit={handleImportSubmit} className="space-y-4">
-                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
-                    <strong>Lưu ý định dạng file:</strong>
-                    <ul className="list-disc pl-5 mt-1 space-y-1">
-                      {importTarget === 'LESSON' ? (
-                        <>
-                          <li>Dòng bắt đầu bằng <b>TITLE:</b> là tên bài</li>
-                          <li>Dòng bắt đầu bằng <b>CONTENT:</b> là nội dung</li>
-                          <li>Dòng bắt đầu bằng <b>DESCRIPTION:</b> là mô tả</li>
-                        </>
-                      ) : (
-                        <>
-                           <li>Dòng bắt đầu bằng <b>TEST_TITLE:</b> là tên bài</li>
-                           <li>Dòng bắt đầu bằng <b>QUESTION:</b> là câu hỏi</li>
-                           <li>Các dòng <b>A:, B:, C:, D:</b> là đáp án</li>
-                           <li>Dòng <b>ANSWER:</b> là đáp án đúng (A/B/C/D)</li>
-                        </>
-                      )}
-                    </ul>
-                  </div>
 
                   {importError && (
                     <div className="bg-red-50 border border-red-200 text-red-600 px-3 py-2 rounded-xl text-sm">
@@ -2167,24 +2199,24 @@ const AdminPage: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:bg-gray-50 transition-colors">
+                  <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:bg-gray-50 transition-colors relative">
                     <input
                       type="file"
                       accept=".pdf"
                       onChange={handleImportFileChange}
-                      className="hidden"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       id="pdf-upload"
                       disabled={isImporting}
                     />
-                    <label htmlFor="pdf-upload" className="cursor-pointer block">
-                      <svg className="w-12 h-12 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      <span className="text-primary-600 font-medium hover:underline">
-                        {importFile ? importFile.name : 'Chọn file PDF'}
-                      </span>
-                      <p className="text-xs text-gray-500 mt-1">Chỉ chấp nhận file .pdf</p>
-                    </label>
+                    <div className="pointer-events-none">
+                        <div className="mx-auto w-12 h-12 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mb-3">
+                           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
+                        </div>
+                        <span className="text-gray-900 font-medium hover:underline">
+                          {importFile ? importFile.name : 'Chọn file PDF tài liệu'}
+                        </span>
+                        <p className="text-xs text-gray-500 mt-1">Tối đa 10MB</p>
+                    </div>
                   </div>
 
                   <div className="flex justify-end gap-3 pt-2">
@@ -2198,115 +2230,30 @@ const AdminPage: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      className="px-6 py-2 rounded-xl bg-orange-600 text-white font-semibold hover:bg-orange-700 disabled:opacity-60 flex items-center gap-2"
+                      className="px-6 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-pink-500 text-white font-semibold hover:from-orange-600 hover:to-pink-600 disabled:opacity-70 flex items-center gap-2 shadow-lg transition-all"
                       disabled={isImporting || !importFile}
                     >
-                      {isImporting && (
-                        <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
+                      {isImporting ? (
+                        <>
+                          <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          AI đang phân tích...
+                        </>
+                      ) : (
+                        <>
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                          Phân tích
+                        </>
                       )}
-                      {isImporting ? 'Đang xử lý...' : 'Upload & Import'}
                     </button>
                   </div>
                 </form>
               )}
             </div>
           </div>
-        )}{/* Import Modal */}
-                {isImportModalOpen && (
-                  <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-40 px-4">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-                      <div className="flex justify-between items-center mb-4">
-                        <h3 className="text-xl font-semibold text-gray-900">
-                          Import {importTarget === 'LESSON' ? 'Bài học' : 'Bài kiểm tra'} từ PDF
-                        </h3>
-                        <button onClick={closeImportModal} className="text-gray-500 hover:text-gray-700">
-                          ✕
-                        </button>
-                      </div>
-
-                      {importSuccess ? (
-                        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl mb-4 text-center">
-                          {importSuccess}
-                        </div>
-                      ) : (
-                        <form onSubmit={handleImportSubmit} className="space-y-4">
-//                           <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
-//                             <strong>Lưu ý định dạng file:</strong>
-//                             <ul className="list-disc pl-5 mt-1 space-y-1">
-//                               {importTarget === 'LESSON' ? (
-//                                 <>
-//                                   <li>Dòng bắt đầu bằng <b>TITLE:</b> là tên bài</li>
-//                                   <li>Dòng bắt đầu bằng <b>CONTENT:</b> là nội dung</li>
-//                                   <li>Dòng bắt đầu bằng <b>DESCRIPTION:</b> là mô tả</li>
-//                                 </>
-//                               ) : (
-//                                 <>
-//                                    <li>Dòng bắt đầu bằng <b>TEST_TITLE:</b> là tên bài</li>
-//                                    <li>Dòng bắt đầu bằng <b>QUESTION:</b> là câu hỏi</li>
-//                                    <li>Các dòng <b>A:, B:, C:, D:</b> là đáp án</li>
-//                                    <li>Dòng <b>ANSWER:</b> là đáp án đúng (A/B/C/D)</li>
-//                                 </>
-//                               )}
-//                             </ul>
-//                           </div>
-
-                          {importError && (
-                            <div className="bg-red-50 border border-red-200 text-red-600 px-3 py-2 rounded-xl text-sm">
-                              {importError}
-                            </div>
-                          )}
-
-                          <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:bg-gray-50 transition-colors">
-                            <input
-                              type="file"
-                              accept=".pdf"
-                              onChange={handleImportFileChange}
-                              className="hidden"
-                              id="pdf-upload"
-                              disabled={isImporting}
-                            />
-                            <label htmlFor="pdf-upload" className="cursor-pointer block">
-                              <svg className="w-12 h-12 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                              </svg>
-                              <span className="text-primary-600 font-medium hover:underline">
-                                {importFile ? importFile.name : 'Chọn file PDF'}
-                              </span>
-                              <p className="text-xs text-gray-500 mt-1">Chỉ chấp nhận file .pdf</p>
-                            </label>
-                          </div>
-
-                          <div className="flex justify-end gap-3 pt-2">
-                            <button
-                              type="button"
-                              onClick={closeImportModal}
-                              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
-                              disabled={isImporting}
-                            >
-                              Hủy
-                            </button>
-                            <button
-                              type="submit"
-                              className="px-6 py-2 rounded-xl bg-orange-600 text-white font-semibold hover:bg-orange-700 disabled:opacity-60 flex items-center gap-2"
-                              disabled={isImporting || !importFile}
-                            >
-                              {isImporting && (
-                                <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                              )}
-                              {isImporting ? 'Đang xử lý...' : 'Upload & Import'}
-                            </button>
-                          </div>
-                        </form>
-                      )}
-                    </div>
-                  </div>
-                )}
+        )}
     </div>
   );
 };
