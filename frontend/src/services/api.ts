@@ -323,4 +323,28 @@ export const recommendationService = {
   },
 };
 
+export const importService = {
+  importLesson: async (file: File): Promise<void> => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    await apiClient.post('/admin/import/lesson', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
+
+  importTest: async (file: File): Promise<void> => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    await apiClient.post('/admin/import/test', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  }
+};
+
 export default apiClient;

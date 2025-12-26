@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import SiteHeader from '../components/SiteHeader';
-import { adminService, mediaService, lessonService, testService } from '../services/api';
+import { adminService, mediaService, lessonService, testService, importService } from '../services/api';
 import {
   LineChart,
   Line,
@@ -105,6 +105,78 @@ const AdminPage: React.FC = () => {
   const totalLessonsCount = dashboard?.totalLessons ?? 0;
   const totalTestsCount = dashboard?.totalTests ?? 0;
   const totalMediaCount = dashboard?.totalMediaAssets ?? mediaAssets.length;
+
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+    const [importTarget, setImportTarget] = useState<'LESSON' | 'TEST'>('LESSON');
+    const [importFile, setImportFile] = useState<File | null>(null);
+    const [isImporting, setIsImporting] = useState(false);
+    const [importError, setImportError] = useState('');
+    const [importSuccess, setImportSuccess] = useState('');
+
+  const openImportModal = (target: 'LESSON' | 'TEST') => {
+    setImportTarget(target);
+    setImportFile(null);
+    setImportError('');
+    setImportSuccess('');
+    setIsImportModalOpen(true);
+  };
+
+  const closeImportModal = () => {
+    setIsImportModalOpen(false);
+    setImportFile(null);
+  };
+
+  const handleImportFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files.length > 0) {
+      const file = event.target.files[0];
+      if (file.type !== 'application/pdf') {
+        setImportError('Vui lòng chỉ chọn file PDF.');
+        setImportFile(null);
+        return;
+      }
+      setImportFile(file);
+      setImportError('');
+    }
+  };
+
+  const handleImportSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!importFile) {
+      setImportError('Vui lòng chọn file để import.');
+      return;
+    }
+
+    try {
+      setIsImporting(true);
+      setImportError('');
+
+      if (importTarget === 'LESSON') {
+        await importService.importLesson(importFile);
+        await loadLessons(); // Reload lại danh sách bài học
+        setImportSuccess('Import bài học thành công!');
+      } else {
+        await importService.importTest(importFile);
+        await loadTests(); // Reload lại danh sách bài thi
+        setImportSuccess('Import bài kiểm tra thành công!');
+      }
+
+      // Reset dashboard stats
+      const dashboardData = await adminService.getDashboard();
+      setDashboard(dashboardData);
+
+      // Tự động đóng modal sau 1.5s nếu thành công
+      setTimeout(() => {
+        closeImportModal();
+        setImportSuccess('');
+      }, 1500);
+
+    } catch (err: any) {
+      console.error(err);
+      setImportError(err?.response?.data?.message || 'Có lỗi xảy ra khi import file. Kiểm tra định dạng PDF.');
+    } finally {
+      setIsImporting(false);
+    }
+  };
 
   const loadUsers = async () => {
     try {
@@ -769,6 +841,17 @@ const AdminPage: React.FC = () => {
                 >
                   Đóng
                 </button>
+                <button
+                                  className="px-4 py-2 rounded-lg bg-orange-600 text-white hover:bg-orange-700 flex items-center gap-2"
+                                  onClick={() => openImportModal('LESSON')}
+                                >
+                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+                                  Import PDF
+                                </button>
+                                {/* --------------------- */}
+                                <button className="btn-primary" onClick={openCreateLessonModal}>
+                                  Thêm bài học
+                                </button>
                 <button className="btn-primary" onClick={openCreateLessonModal}>
                   Thêm bài học
                 </button>
@@ -851,6 +934,13 @@ const AdminPage: React.FC = () => {
                 >
                   Đóng
                 </button>
+                <button
+                                  className="px-4 py-2 rounded-lg bg-orange-600 text-white hover:bg-orange-700 flex items-center gap-2"
+                                  onClick={() => openImportModal('TEST')}
+                                >
+                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+                                  Import PDF
+                                </button>
                 <button className="btn-secondary" onClick={openCreateTestModal}>
                   Thêm bài kiểm tra
                 </button>
@@ -2032,6 +2122,191 @@ const AdminPage: React.FC = () => {
           </div>
         </div>
       )}
+  {/* Import Modal */}
+        {isImportModalOpen && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-40 px-4">
+            <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-xl font-semibold text-gray-900">
+                  Import {importTarget === 'LESSON' ? 'Bài học' : 'Bài kiểm tra'} từ PDF
+                </h3>
+                <button onClick={closeImportModal} className="text-gray-500 hover:text-gray-700">
+                  ✕
+                </button>
+              </div>
+
+              {importSuccess ? (
+                <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl mb-4 text-center">
+                  {importSuccess}
+                </div>
+              ) : (
+                <form onSubmit={handleImportSubmit} className="space-y-4">
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
+                    <strong>Lưu ý định dạng file:</strong>
+                    <ul className="list-disc pl-5 mt-1 space-y-1">
+                      {importTarget === 'LESSON' ? (
+                        <>
+                          <li>Dòng bắt đầu bằng <b>TITLE:</b> là tên bài</li>
+                          <li>Dòng bắt đầu bằng <b>CONTENT:</b> là nội dung</li>
+                          <li>Dòng bắt đầu bằng <b>DESCRIPTION:</b> là mô tả</li>
+                        </>
+                      ) : (
+                        <>
+                           <li>Dòng bắt đầu bằng <b>TEST_TITLE:</b> là tên bài</li>
+                           <li>Dòng bắt đầu bằng <b>QUESTION:</b> là câu hỏi</li>
+                           <li>Các dòng <b>A:, B:, C:, D:</b> là đáp án</li>
+                           <li>Dòng <b>ANSWER:</b> là đáp án đúng (A/B/C/D)</li>
+                        </>
+                      )}
+                    </ul>
+                  </div>
+
+                  {importError && (
+                    <div className="bg-red-50 border border-red-200 text-red-600 px-3 py-2 rounded-xl text-sm">
+                      {importError}
+                    </div>
+                  )}
+
+                  <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:bg-gray-50 transition-colors">
+                    <input
+                      type="file"
+                      accept=".pdf"
+                      onChange={handleImportFileChange}
+                      className="hidden"
+                      id="pdf-upload"
+                      disabled={isImporting}
+                    />
+                    <label htmlFor="pdf-upload" className="cursor-pointer block">
+                      <svg className="w-12 h-12 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <span className="text-primary-600 font-medium hover:underline">
+                        {importFile ? importFile.name : 'Chọn file PDF'}
+                      </span>
+                      <p className="text-xs text-gray-500 mt-1">Chỉ chấp nhận file .pdf</p>
+                    </label>
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={closeImportModal}
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                      disabled={isImporting}
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-6 py-2 rounded-xl bg-orange-600 text-white font-semibold hover:bg-orange-700 disabled:opacity-60 flex items-center gap-2"
+                      disabled={isImporting || !importFile}
+                    >
+                      {isImporting && (
+                        <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                      )}
+                      {isImporting ? 'Đang xử lý...' : 'Upload & Import'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )}{/* Import Modal */}
+                {isImportModalOpen && (
+                  <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-40 px-4">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+                      <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-xl font-semibold text-gray-900">
+                          Import {importTarget === 'LESSON' ? 'Bài học' : 'Bài kiểm tra'} từ PDF
+                        </h3>
+                        <button onClick={closeImportModal} className="text-gray-500 hover:text-gray-700">
+                          ✕
+                        </button>
+                      </div>
+
+                      {importSuccess ? (
+                        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl mb-4 text-center">
+                          {importSuccess}
+                        </div>
+                      ) : (
+                        <form onSubmit={handleImportSubmit} className="space-y-4">
+                          <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
+                            <strong>Lưu ý định dạng file:</strong>
+                            <ul className="list-disc pl-5 mt-1 space-y-1">
+                              {importTarget === 'LESSON' ? (
+                                <>
+                                  <li>Dòng bắt đầu bằng <b>TITLE:</b> là tên bài</li>
+                                  <li>Dòng bắt đầu bằng <b>CONTENT:</b> là nội dung</li>
+                                  <li>Dòng bắt đầu bằng <b>DESCRIPTION:</b> là mô tả</li>
+                                </>
+                              ) : (
+                                <>
+                                   <li>Dòng bắt đầu bằng <b>TEST_TITLE:</b> là tên bài</li>
+                                   <li>Dòng bắt đầu bằng <b>QUESTION:</b> là câu hỏi</li>
+                                   <li>Các dòng <b>A:, B:, C:, D:</b> là đáp án</li>
+                                   <li>Dòng <b>ANSWER:</b> là đáp án đúng (A/B/C/D)</li>
+                                </>
+                              )}
+                            </ul>
+                          </div>
+
+                          {importError && (
+                            <div className="bg-red-50 border border-red-200 text-red-600 px-3 py-2 rounded-xl text-sm">
+                              {importError}
+                            </div>
+                          )}
+
+                          <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:bg-gray-50 transition-colors">
+                            <input
+                              type="file"
+                              accept=".pdf"
+                              onChange={handleImportFileChange}
+                              className="hidden"
+                              id="pdf-upload"
+                              disabled={isImporting}
+                            />
+                            <label htmlFor="pdf-upload" className="cursor-pointer block">
+                              <svg className="w-12 h-12 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                              </svg>
+                              <span className="text-primary-600 font-medium hover:underline">
+                                {importFile ? importFile.name : 'Chọn file PDF'}
+                              </span>
+                              <p className="text-xs text-gray-500 mt-1">Chỉ chấp nhận file .pdf</p>
+                            </label>
+                          </div>
+
+                          <div className="flex justify-end gap-3 pt-2">
+                            <button
+                              type="button"
+                              onClick={closeImportModal}
+                              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                              disabled={isImporting}
+                            >
+                              Hủy
+                            </button>
+                            <button
+                              type="submit"
+                              className="px-6 py-2 rounded-xl bg-orange-600 text-white font-semibold hover:bg-orange-700 disabled:opacity-60 flex items-center gap-2"
+                              disabled={isImporting || !importFile}
+                            >
+                              {isImporting && (
+                                <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                              )}
+                              {isImporting ? 'Đang xử lý...' : 'Upload & Import'}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                )}
     </div>
   );
 };
