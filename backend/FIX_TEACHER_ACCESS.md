@@ -79,3 +79,4 @@ VALUES ('teacher_new', '$2a$10$g.jV/nAGUS2yY.4qBNo5fedTfXG9nprb3s1gMCXtE7gdwOBwe
 
 Lưu ý: Password hash trên là cho password `password`. Nếu muốn password khác, cần hash bằng BCrypt.
 
+

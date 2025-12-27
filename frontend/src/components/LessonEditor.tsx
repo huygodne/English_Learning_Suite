@@ -631,6 +631,7 @@ const LessonEditor: React.FC<LessonEditorProps> = ({
             </button>
           </div>
         </form>
+        )}
       </div>
 
       {/* Import Modal */}
@@ -708,7 +709,6 @@ const LessonEditor: React.FC<LessonEditorProps> = ({
                 </button>
               </div>
             </form>
-          )}
           </div>
         </div>
       )}
