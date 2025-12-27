@@ -19,4 +19,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     
     @Query("SELECT a FROM Account a WHERE a.createdAt >= :startDate AND a.createdAt < :endDate ORDER BY a.createdAt ASC")
     List<Account> findByCreatedAtBetween(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+
+    Optional<Account> findByEmail(String email);
+    boolean existsByEmail(String email);
 }

@@ -17,6 +17,8 @@ import TestDetailPage from './pages/TestDetailPage';
 import LibraryPage from './pages/LibraryPage';
 import RecommendedLessons from './pages/RecommendedLessons';
 import HamburgerDrawer from './pages/home/components/HamburgerDrawer';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 
 const AppContent = () => {
   const location = useLocation();
@@ -30,6 +32,8 @@ const AppContent = () => {
   return (
     <div className="App">
       <Routes>
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="/"
           element={isAuthenticated && isAdmin ? <AdminPage /> : <HomePage />}
@@ -38,6 +42,7 @@ const AppContent = () => {
         <Route path="/register" element={<Register />} />
         <Route path="/lessons" element={<LessonsPage />} />
         <Route path="/library" element={<LibraryPage />} />
+
         <Route 
           path="/lessons/:id" 
           element={
