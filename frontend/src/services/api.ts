@@ -345,4 +345,14 @@ export const importService = {
   }
 };
 
+export const speakingService = {
+  saveResult: async (lessonId: number, conversationId: number, score: number) => {
+    return apiClient.post('/progress/lessons/speaking', {
+      lessonId,
+      conversationId,
+      score
+    });
+  }
+};
+
 export default apiClient;

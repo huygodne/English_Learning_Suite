@@ -5,6 +5,8 @@ import com.ptit.englishlearningsuite.dto.AdminAccountRequest;
 import com.ptit.englishlearningsuite.entity.Account;
 import com.ptit.englishlearningsuite.repository.AccountRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +22,25 @@ public class AccountService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    // --- BỔ SUNG HÀM LẤY USER ĐANG LOGIN (QUAN TRỌNG) ---
+    public Account getCurrentAccount() {
+        // 1. Lấy thông tin xác thực từ Context của Spring Security
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        // 2. Kiểm tra xem có đăng nhập chưa
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new RuntimeException("Người dùng chưa đăng nhập!");
+        }
+
+        // 3. Lấy username (Spring Security mặc định trả về username qua hàm getName())
+        String currentUsername = authentication.getName();
+
+        // 4. Tìm Account trong DB dựa trên username đó
+        return accountRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản: " + currentUsername));
+    }
+    // -----------------------------------------------------
 
     public AccountDTO registerAccount(Account account) {
         if (accountRepository.findByUsername(account.getUsername()).isPresent()) {

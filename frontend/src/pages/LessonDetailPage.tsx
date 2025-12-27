@@ -11,6 +11,7 @@ import ConversationChat from '../components/ConversationChat';
 import SiteHeader from '../components/SiteHeader';
 import Breadcrumb from '../components/Breadcrumb';
 import { playAudio } from '../utils/audioUtils';
+import ConversationRoleplay from '../components/ConversationRoleplay';
 
 const LessonDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +31,7 @@ const LessonDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const studyTimeRef = useRef(0);
   const hasSavedRef = useRef(false);
+  const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
   
   const activityParam = searchParams.get('activity');
 
@@ -39,6 +41,10 @@ const LessonDetailPage: React.FC = () => {
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+    useEffect(() => {
+      setSelectedConversationId(null); // Reset khi ID bài học thay đổi
+    }, [id]);
 
   // Auto-switch to game tab when activity param is present
   useEffect(() => {
@@ -630,39 +636,70 @@ const LessonDetailPage: React.FC = () => {
               )}
 
               {activeTab === 'conversation' && (
-                <div className="space-y-6">
-                  <h3 className="text-xl font-semibold text-gray-900 mb-4">Hội thoại</h3>
-                  
-                  {lesson.conversations.length > 0 ? (
-                    <div className="space-y-6">
-                      {lesson.conversations.map((conversation, index) => {
-                        // Find related practice question by matching index exactly
-                        // Filter valid question types first, then get question at the same index
-                        const validQuestions = lesson.practiceQuestions?.filter(q => 
-                          q.questionType === 'FILL_IN_BLANK' || 
-                          q.questionType === 'MULTIPLE_CHOICE' || 
-                          q.questionType === 'TRUE_FALSE'
-                        ) || [];
-                        
-                        // Get question at the same index as conversation (no fallback to index 0)
-                        const relatedQuestion = validQuestions[index] || null;
+                              <div className="space-y-6">
+                                <h3 className="text-xl font-semibold text-gray-900 mb-4">Hội thoại</h3>
 
-                        return (
-                          <ConversationChat
-                            key={conversation.id}
-                            conversation={conversation}
-                            practiceQuestions={relatedQuestion ? [relatedQuestion] : undefined}
-                            lessonId={lesson.id}
-                          />
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-gray-600 text-center py-8">Chưa có hội thoại nào trong bài học này.</p>
-                  )}
-                </div>
-              )}
+                                {lesson.conversations.length > 0 ? (
+                                  <div className="space-y-6">
+                                    {selectedConversationId ? (
+                                      /* --- CHẾ ĐỘ LUYỆN TẬP (ROLEPLAY) --- */
+                                      <div className="animate-fade-in">
+                                        <button
+                                          onClick={() => setSelectedConversationId(null)}
+                                          className="mb-4 flex items-center gap-2 text-slate-500 hover:text-primary-600 transition-colors font-medium"
+                                        >
+                                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                                          Quay lại danh sách hội thoại
+                                        </button>
 
+                                        <ConversationRoleplay
+                                          lessonId={lesson.id}
+                                          conversationId={selectedConversationId}
+                                          // QUAN TRỌNG: Thêm .sort() để đảm bảo thứ tự câu nói đúng logic
+                                          sentences={(lesson.conversations.find(c => c.id === selectedConversationId)?.sentences || [])
+                                            .sort((a, b) => (a.id || 0) - (b.id || 0))}
+                                          onExit={() => setSelectedConversationId(null)}
+                                        />
+                                      </div>
+                                    ) : (
+                                      /* --- CHẾ ĐỘ XEM DANH SÁCH --- */
+                                      lesson.conversations.map((conversation) => (
+                                        <div key={conversation.id} className="relative group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                                          <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                                            <h4 className="font-bold text-gray-800">{conversation.title || `Hội thoại #${conversation.id}`}</h4>
+                                            <span className="text-xs text-gray-500">{conversation.sentences.length} câu thoại</span>
+                                          </div>
+
+                                          {/* Hiển thị trước 2 câu đầu làm mồi - Cũng cần sort */}
+                                          <div className="p-4 space-y-3">
+                                            {[...conversation.sentences]
+                                              .sort((a, b) => (a.id || 0) - (b.id || 0)) // Vẫn giữ sort để đúng thứ tự
+                                              // Đã xóa .slice(0, 2) để hiển thị hết
+                                              .map((s, i) => (
+                                                 <div key={i} className="text-sm text-gray-600">
+                                                   <span className="font-bold text-primary-600">{s.characterName}:</span> {s.textEnglish}
+                                                 </div>
+                                              ))}
+                                          </div>
+
+                                          {/* Nút Action */}
+                                          <div className="p-4 pt-0">
+                                            <button
+                                              onClick={() => setSelectedConversationId(conversation.id)}
+                                              className="w-full py-3 bg-gradient-to-r from-primary-600 to-primary-500 text-white rounded-xl font-bold shadow hover:shadow-lg hover:from-primary-700 hover:to-primary-600 transition-all flex items-center justify-center gap-2 transform hover:-translate-y-0.5"
+                                            >
+                                              <span className="text-xl">🎙️</span> Luyện nói Roleplay
+                                            </button>
+                                          </div>
+                                        </div>
+                                      ))
+                                    )}
+                                  </div>
+                                ) : (
+                                  <p className="text-gray-600 text-center py-8">Chưa có hội thoại nào trong bài học này.</p>
+                                )}
+                              </div>
+                            )}
 
               {activeTab === 'game' && (
                 <div className="space-y-4">
