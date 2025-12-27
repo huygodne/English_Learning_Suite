@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../../contexts/AuthContext';
 import UniversalSearchBar from '../../../components/UniversalSearchBar';
-import { navItems, type NavKey } from '../../../components/SiteHeader';
+import { navItems, getNavItems, type NavKey } from '../../../components/SiteHeader';
 
 type HomeHeaderProps = {
   isAuthenticated: boolean;
@@ -21,7 +22,11 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
   mobileMenuOpen,
   onToggleMobileMenu,
   onToggleHamburgerMenu
-}) => (
+}) => {
+  const { isTeacher } = useAuth();
+  const navItemsToShow = isAuthenticated ? getNavItems(isTeacher || false) : [];
+  
+  return (
   <header className="relative z-[30] bg-white/75 backdrop-blur-xl border-b border-white/60 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)]">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between gap-6 py-6">
@@ -47,7 +52,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
         {isAuthenticated && (
           <div className="hidden md:flex flex-1 items-center justify-center gap-8 min-w-0">
             <nav className="flex items-center gap-4">
-              {navItems.map((item) => {
+              {navItemsToShow.map((item) => {
                 const isActive = item.key === ACTIVE_NAV;
                 return (
                   <Link
@@ -112,7 +117,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
     {isAuthenticated && mobileMenuOpen && (
       <div className="md:hidden bg-white border-t border-gray-200 shadow-lg">
         <div className="px-4 py-6 space-y-4">
-          {navItems.map((item) => {
+          {navItemsToShow.map((item) => {
             const isActive = item.key === ACTIVE_NAV;
             return (
               <Link
@@ -149,7 +154,8 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
       </div>
     )}
   </header>
-);
+  );
+};
 
 export default HomeHeader;
 

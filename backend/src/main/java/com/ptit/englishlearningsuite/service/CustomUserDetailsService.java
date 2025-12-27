@@ -25,7 +25,9 @@ public class CustomUserDetailsService implements UserDetailsService {
         Account account = accountRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with username: " + username));
 
-        List<GrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + account.getRole()));
+        // Đảm bảo role được chuẩn hóa (uppercase) và thêm prefix ROLE_ cho Spring Security
+        String role = account.getRole() != null ? account.getRole().trim().toUpperCase() : "USER";
+        List<GrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role));
 
         return new User(account.getUsername(), account.getPassword(), authorities);
     }

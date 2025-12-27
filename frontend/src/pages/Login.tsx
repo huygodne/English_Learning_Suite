@@ -79,11 +79,25 @@ const Login: React.FC = () => {
     setMascotMood('typing');
 
     try {
-      await login(formData.username, formData.password);
+      const userData = await login(formData.username, formData.password);
       setMascotMood('happy');
       triggerWave();
       setTimeout(() => {
-        navigate(from || '/', { replace: true });
+        // Redirect dựa trên role
+        if (userData.role === 'ADMIN') {
+          // Admin luôn về trang chủ (sẽ hiển thị AdminPage)
+          navigate('/', { replace: true });
+        } else if (userData.role === 'TEACHER') {
+          // Teacher về trang chủ (sẽ hiển thị TeacherDashboard với TeacherLayout)
+          if (from && from.startsWith('/teacher')) {
+            navigate(from, { replace: true });
+          } else {
+            navigate('/', { replace: true });
+          }
+        } else {
+          // User thường về trang được yêu cầu hoặc trang chủ
+          navigate(from || '/', { replace: true });
+        }
       }, 1000);
     } catch (err: any) {
       setError(err.response?.data || 'Đăng nhập thất bại');

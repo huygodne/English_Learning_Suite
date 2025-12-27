@@ -43,6 +43,8 @@ public class SecurityConfig {
                         .requestMatchers("/uploads/**").permitAll() // Cho phép truy cập file audio công khai
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/media/**").hasRole("ADMIN")
+                        .requestMatchers("/api/teacher/**").hasAnyRole("TEACHER", "ADMIN")
+                        .requestMatchers("/api/classes/create").hasAnyRole("TEACHER", "ADMIN")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

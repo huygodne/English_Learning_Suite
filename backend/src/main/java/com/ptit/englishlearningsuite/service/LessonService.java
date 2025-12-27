@@ -3,6 +3,7 @@ package com.ptit.englishlearningsuite.service;
 import com.ptit.englishlearningsuite.dto.*;
 import com.ptit.englishlearningsuite.entity.*;
 import com.ptit.englishlearningsuite.repository.*;
+import com.ptit.englishlearningsuite.util.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -44,7 +45,31 @@ public class LessonService {
     private RecommendationService recommendationService;
 
     public List<LessonSummaryDTO> getAllLessons() {
-        return lessonRepository.findAll().stream()
+        // Lấy thông tin người dùng đang đăng nhập (nếu có)
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Long accountId = null;
+        
+        if (authentication != null && authentication.isAuthenticated()) {
+            String username = authentication.getName();
+            Account account = accountRepository.findByUsername(username).orElse(null);
+            if (account != null) {
+                accountId = account.getId();
+            }
+        }
+        
+        // Nếu có người dùng đăng nhập, lọc theo quyền truy cập
+        // Nếu không, chỉ lấy bài học công khai
+        List<Lesson> lessons;
+        if (accountId != null) {
+            lessons = lessonRepository.findAccessibleLessons(accountId);
+        } else {
+            // Người dùng chưa đăng nhập, chỉ lấy bài học công khai
+            lessons = lessonRepository.findAll().stream()
+                    .filter(lesson -> lesson.getIsPrivate() == null || !lesson.getIsPrivate())
+                    .collect(Collectors.toList());
+        }
+        
+        return lessons.stream()
                 .map(this::convertToSummaryDto)
                 .collect(Collectors.toList());
     }
@@ -62,6 +87,10 @@ public class LessonService {
         dto.setLessonNumber(lesson.getLessonNumber());
         dto.setLevel(lesson.getLevel());
         dto.setName(lesson.getName());
+        dto.setIsPrivate(lesson.getIsPrivate());
+        if (lesson.getTeacher() != null) {
+            dto.setTeacherName(lesson.getTeacher().getFullName());
+        }
         return dto;
     }
 
@@ -72,6 +101,10 @@ public class LessonService {
         dto.setLevel(lesson.getLevel());
         dto.setName(lesson.getName());
         dto.setAudioUrl(lesson.getAudioUrl());
+        dto.setIsPrivate(lesson.getIsPrivate());
+        if (lesson.getTeacher() != null) {
+            dto.setTeacherName(lesson.getTeacher().getFullName());
+        }
 
         if (lesson.getVocabularies() != null) {
             dto.setVocabularies(lesson.getVocabularies().stream()
@@ -190,13 +223,50 @@ public class LessonService {
 
     @Transactional
     public Lesson createLesson(LessonRequestDTO req) {
+        // Lấy thông tin người dùng đang đăng nhập bằng SecurityUtils
+        Account currentAccount = null;
+        try {
+            currentAccount = SecurityUtils.getAuthenticatedAccount();
+        } catch (RuntimeException e) {
+            // Không có người dùng đăng nhập (không nên xảy ra vì có @PreAuthorize)
+            // Nhưng để an toàn, xử lý trường hợp này
+        }
+
         // 1. Lưu bài học chính
         Lesson lesson = new Lesson();
         lesson.setName(req.getName());
         lesson.setLessonNumber(req.getLessonNumber());
         lesson.setLevel(req.getLevel());
         lesson.setAudioUrl(req.getAudioUrl());
+        
+        // Logic phân biệt Admin và Teacher
+        if (currentAccount != null) {
+            String role = currentAccount.getRole() != null ? currentAccount.getRole().toUpperCase().trim() : "USER";
+            if ("TEACHER".equals(role)) {
+                // Giáo viên: teacher_id = ID của giáo viên, is_private = TRUE (bắt buộc)
+                lesson.setTeacher(currentAccount);
+                lesson.setIsPrivate(true);
+            } else if ("ADMIN".equals(role)) {
+                // Admin: teacher_id = NULL (hệ thống), is_private = từ request hoặc FALSE mặc định
+                lesson.setTeacher(null);
+                lesson.setIsPrivate(req.getIsPrivate() != null ? req.getIsPrivate() : false);
+            } else {
+                // Người dùng thường (không nên xảy ra vì có @PreAuthorize)
+                lesson.setIsPrivate(false);
+            }
+        } else {
+            // Không có thông tin người dùng, mặc định là công khai (hệ thống)
+            lesson.setTeacher(null);
+            lesson.setIsPrivate(false);
+        }
+        
         Lesson savedLesson = lessonRepository.save(lesson);
+        
+        // Debug logging
+        System.out.println("createLesson - Saved lesson: ID=" + savedLesson.getId() + 
+            ", Name=" + savedLesson.getName() + 
+            ", isPrivate=" + savedLesson.getIsPrivate() + 
+            ", Teacher=" + (savedLesson.getTeacher() != null ? savedLesson.getTeacher().getId() + " (" + savedLesson.getTeacher().getUsername() + ")" : "NULL"));
 
         // 2. Lưu Từ vựng (Giữ nguyên code cũ)
         if (req.getVocabularies() != null) {

@@ -49,15 +49,23 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
 
                 if (jwtUtil.validateToken(jwt, userDetails)) {
+                    // Debug logging
+                    System.out.println("JwtRequestFilter - Setting authentication for user: " + username);
+                    System.out.println("JwtRequestFilter - Authorities: " + userDetails.getAuthorities());
+                    
                     UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities());
                     usernamePasswordAuthenticationToken
                             .setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+                } else {
+                    System.out.println("JwtRequestFilter - Token validation failed for user: " + username);
                 }
             } catch (Exception e) {
                 // Token không hợp lệ hoặc user không tồn tại, bỏ qua
                 // Security sẽ tự động reject request nếu không có authentication
+                System.out.println("JwtRequestFilter - Exception: " + e.getMessage());
+                e.printStackTrace();
             }
         }
         chain.doFilter(request, response);

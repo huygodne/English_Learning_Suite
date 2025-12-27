@@ -20,4 +20,7 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
     
     @Query("SELECT lp FROM LessonProgress lp WHERE lp.completedAt >= :startDate AND lp.completedAt < :endDate AND lp.isCompleted = true")
     List<LessonProgress> findCompletedByCompletedAtBetween(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+    
+    List<LessonProgress> findAllByLesson(Lesson lesson);
+    List<LessonProgress> findAllByLessonAndIsCompleted(Lesson lesson, boolean isCompleted);
 }

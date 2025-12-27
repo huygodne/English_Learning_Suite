@@ -4,13 +4,43 @@ import { useAuth } from '../contexts/AuthContext';
 import { useQuickPanel } from '../contexts/QuickPanelContext';
 import UniversalSearchBar from './UniversalSearchBar';
 
-export type NavKey = 'home' | 'lessons' | 'tests' | 'profile' | 'library' | 'recommendations';
+export type NavKey = 'home' | 'lessons' | 'tests' | 'profile' | 'library' | 'recommendations' | 'teacher' | 'my-classrooms';
 
 interface SiteHeaderProps {
   active?: NavKey;
   className?: string;
 }
 
+// Helper function to get navigation items based on user role
+export const getNavItems = (isTeacher: boolean): Array<{ key: NavKey; label: string; to: string }> => {
+  const baseItems: Array<{ key: NavKey; label: string; to: string }> = [
+    { key: 'home', label: 'Trang chủ', to: '/' },
+    { key: 'lessons', label: 'Bài học', to: '/lessons' },
+    { key: 'tests', label: 'Kiểm tra', to: '/tests' },
+    { key: 'library', label: 'Thư viện', to: '/library' },
+    { key: 'recommendations', label: 'AI Gợi ý', to: '/recommendations' },
+    { key: 'profile', label: 'Hồ sơ', to: '/profile' }
+  ];
+
+  if (isTeacher) {
+    // For teachers, show base items without recommendations, and add teacher menu separately
+    return [
+      { key: 'home', label: 'Trang chủ', to: '/' },
+      { key: 'lessons', label: 'Bài học', to: '/lessons' },
+      { key: 'tests', label: 'Kiểm tra', to: '/tests' },
+      { key: 'library', label: 'Thư viện', to: '/library' },
+      { key: 'profile', label: 'Hồ sơ', to: '/profile' }
+    ];
+  } else {
+    // For regular users, add "Lớp học tham gia" menu
+    return [
+      ...baseItems,
+      { key: 'my-classrooms', label: 'Lớp học tham gia', to: '/my-classrooms' }
+    ];
+  }
+};
+
+// Default nav items for backward compatibility
 export const navItems: Array<{ key: NavKey; label: string; to: string }> = [
   { key: 'home', label: 'Trang chủ', to: '/' },
   { key: 'lessons', label: 'Bài học', to: '/lessons' },
@@ -21,9 +51,12 @@ export const navItems: Array<{ key: NavKey; label: string; to: string }> = [
 ];
 
 const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, isTeacher } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { toggle: toggleQuickPanel } = useQuickPanel();
+  
+  // Get navigation items based on user role
+  const navItemsToShow = isAuthenticated ? getNavItems(isTeacher || false) : [];
 
   return (
     <header className={`relative z-[30] bg-white/75 backdrop-blur-xl border-b border-white/60 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)] ${className}`}>
@@ -53,7 +86,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
           {isAuthenticated && (
             <div className="hidden md:flex flex-1 items-center justify-center gap-8 min-w-0">
               <nav className="flex items-center gap-4">
-                {navItems.map((item) => {
+                {navItemsToShow.map((item) => {
                   const isActive = active === item.key;
                   return (
                     <Link
@@ -118,7 +151,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
       {isAuthenticated && mobileMenuOpen && (
         <div className="md:hidden border-t border-slate-200 bg-white shadow-lg">
           <div className="px-4 py-6 space-y-4">
-            {navItems.map((item) => {
+            {navItemsToShow.map((item) => {
               const isActive = active === item.key;
               return (
                 <Link

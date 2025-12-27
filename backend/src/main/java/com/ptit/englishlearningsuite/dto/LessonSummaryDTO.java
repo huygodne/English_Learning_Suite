@@ -8,4 +8,6 @@ public class LessonSummaryDTO {
     private int lessonNumber;
     private int level;
     private String name;
+    private Boolean isPrivate;
+    private String teacherName;
 }

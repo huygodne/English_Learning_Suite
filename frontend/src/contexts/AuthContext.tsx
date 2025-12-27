@@ -114,6 +114,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     logout,
     isAuthenticated: !!token && !!user,
     isAdmin: user?.role === 'ADMIN',
+    isTeacher: user?.role === 'TEACHER' || user?.role === 'ADMIN',
     isInitialized, // Xuất biến này ra để dùng nếu cần
   };
 

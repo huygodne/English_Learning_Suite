@@ -1,10 +1,14 @@
 package com.ptit.englishlearningsuite.controller;
 
 import com.ptit.englishlearningsuite.dto.*;
+import com.ptit.englishlearningsuite.entity.Account;
 import com.ptit.englishlearningsuite.entity.Test;
+import com.ptit.englishlearningsuite.repository.TestRepository;
 import com.ptit.englishlearningsuite.service.TestAIService;
 import com.ptit.englishlearningsuite.service.TestService;
+import com.ptit.englishlearningsuite.util.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +19,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/tests")
+@CrossOrigin(origins = "*")
 public class TestController {
 
     @Autowired
@@ -22,6 +27,9 @@ public class TestController {
 
     @Autowired
     private TestAIService testAIService;
+
+    @Autowired
+    private TestRepository testRepository;
 
     @GetMapping
     public List<TestSummaryDTO> getAllTests() {
@@ -51,7 +59,7 @@ public class TestController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> createTest(@RequestBody TestRequestDTO request) {
         Test test = testService.createTest(request);
 
@@ -69,7 +77,7 @@ public class TestController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> updateTest(@PathVariable Long id, @RequestBody TestRequestDTO request) {
         Test test = testService.updateTest(id, request);
 
@@ -86,9 +94,27 @@ public class TestController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> deleteTest(@PathVariable Long id) {
-        testService.deleteTest(id);
-        return ResponseEntity.ok("Deleted Test ID: " + id);
+        try {
+            Account currentAccount = SecurityUtils.getAuthenticatedAccount();
+            Test test = testRepository.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Test not found"));
+            
+            // Admin có thể xóa bất kỳ bài kiểm tra nào
+            // Teacher chỉ có thể xóa bài kiểm tra của chính mình
+            if (!"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
+                if (test.getTeacher() == null || !test.getTeacher().getId().equals(currentAccount.getId())) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                            .body("Bạn chỉ có thể xóa bài kiểm tra của chính mình");
+                }
+            }
+            
+            testService.deleteTest(id);
+            return ResponseEntity.ok("Deleted Test ID: " + id);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Error: " + e.getMessage());
+        }
     }
 }

@@ -60,7 +60,7 @@ const AdminPage: React.FC = () => {
     username: '',
     fullName: '',
     password: '',
-    role: 'USER' as 'ADMIN' | 'USER',
+    role: 'USER' as 'ADMIN' | 'USER' | 'TEACHER',
   });
 
   // Lessons management
@@ -341,7 +341,7 @@ const AdminPage: React.FC = () => {
       username: account.username,
       fullName: account.fullName,
       password: '',
-      role: account.role as 'ADMIN' | 'USER'
+      role: account.role as 'ADMIN' | 'USER' | 'TEACHER'
     });
     setUserFormError('');
     setIsUserModalOpen(true);
@@ -415,6 +415,8 @@ const AdminPage: React.FC = () => {
 
   const openCreateLessonModal = () => {
     setEditingLessonId(null);
+    // Nếu là TEACHER, mặc định isPrivate = true
+    const defaultIsPrivate = user?.role === 'TEACHER' || user?.role === 'ADMIN';
     setLessonForm({
       name: '',
       lessonNumber: 1,
@@ -424,6 +426,7 @@ const AdminPage: React.FC = () => {
       grammars: [],
       conversations: [],
       analyzeWithAI: false,
+      isPrivate: defaultIsPrivate,
     });
     setLessonFormError('');
     setIsLessonModalOpen(true);
@@ -461,6 +464,7 @@ const AdminPage: React.FC = () => {
           }))
         })),
         analyzeWithAI: false,
+        isPrivate: lesson.isPrivate ?? false,
       });
       setLessonFormError('');
       setIsLessonModalOpen(true);
@@ -529,11 +533,15 @@ const AdminPage: React.FC = () => {
 
   const openCreateTestModal = () => {
     setEditingTestId(null);
+    // Nếu là TEACHER, mặc định isPrivate = true
+    const defaultIsPrivate = user?.role === 'TEACHER' || user?.role === 'ADMIN';
     setTestForm({
       name: '',
       level: 1,
       audioUrl: '',
-      questions: []
+      questions: [],
+      analyzeWithAI: false,
+      isPrivate: defaultIsPrivate,
     });
     setTestFormError('');
     setIsTestModalOpen(true);
@@ -558,6 +566,7 @@ const AdminPage: React.FC = () => {
           }))
         })),
         analyzeWithAI: false,
+        isPrivate: test.isPrivate ?? false,
       });
       setTestFormError('');
       setIsTestModalOpen(true);
@@ -787,7 +796,9 @@ const AdminPage: React.FC = () => {
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                           account.role === 'ADMIN'
                             ? 'bg-red-100 text-red-800'
-                            : 'bg-green-100 text-green-800'
+                            : account.role === 'TEACHER'
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-gray-100 text-gray-800'
                         }`}>
                           {account.role}
                         </span>
@@ -1554,11 +1565,12 @@ const AdminPage: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Vai trò</label>
                 <select
                   value={userForm.role}
-                  onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value as 'ADMIN' | 'USER' }))}
+                  onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value as 'ADMIN' | 'USER' | 'TEACHER' }))}
                   className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary-300 focus:border-transparent"
                   disabled={savingUser}
                 >
                   <option value="USER">USER</option>
+                  <option value="TEACHER">TEACHER</option>
                   <option value="ADMIN">ADMIN</option>
                 </select>
               </div>
@@ -1654,6 +1666,21 @@ const AdminPage: React.FC = () => {
                   />
                   <label htmlFor="analyzeWithAI" className="text-sm text-gray-700">
                     Phân tích AI để tự gán độ khó & trọng số kỹ năng
+                  </label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="isPrivateLesson"
+                    type="checkbox"
+                    checked={lessonForm.isPrivate ?? false}
+                    onChange={(e) =>
+                      setLessonForm(prev => ({ ...prev, isPrivate: e.target.checked }))
+                    }
+                    className="rounded text-primary-600 focus:ring-primary-500"
+                    disabled={savingLesson}
+                  />
+                  <label htmlFor="isPrivateLesson" className="text-sm text-gray-700">
+                    Đặt làm bài học riêng tư (chỉ hiển thị cho học sinh trong lớp của bạn)
                   </label>
                 </div>
               </div>
@@ -2020,6 +2047,21 @@ const AdminPage: React.FC = () => {
                   />
                   <label htmlFor="testAnalyzeWithAI" className="text-sm text-gray-700">
                     Phân tích AI để tự gán độ khó cho bài kiểm tra
+                  </label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="isPrivateTest"
+                    type="checkbox"
+                    checked={testForm.isPrivate ?? false}
+                    onChange={(e) =>
+                      setTestForm(prev => ({ ...prev, isPrivate: e.target.checked }))
+                    }
+                    className="rounded text-primary-600 focus:ring-primary-500"
+                    disabled={savingTest}
+                  />
+                  <label htmlFor="isPrivateTest" className="text-sm text-gray-700">
+                    Đặt làm bài kiểm tra riêng tư (chỉ hiển thị cho học sinh trong lớp của bạn)
                   </label>
                 </div>
               </div>

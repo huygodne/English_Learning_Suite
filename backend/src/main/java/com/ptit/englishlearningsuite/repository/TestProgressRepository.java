@@ -20,4 +20,6 @@ public interface TestProgressRepository extends JpaRepository<TestProgress, Long
     
     @Query("SELECT tp FROM TestProgress tp WHERE tp.completedAt >= :startDate AND tp.completedAt < :endDate")
     List<TestProgress> findByCompletedAtBetween(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+    
+    List<TestProgress> findAllByTest(Test test);
 }

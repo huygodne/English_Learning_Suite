@@ -7,4 +7,6 @@ public class TestSummaryDTO {
     private Long id;
     private String name;
     private int level;
+    private Boolean isPrivate;
+    private String teacherName;
 }

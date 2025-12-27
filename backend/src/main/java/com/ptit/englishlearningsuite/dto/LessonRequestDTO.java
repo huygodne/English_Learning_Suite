@@ -22,6 +22,12 @@ public class LessonRequestDTO {
      */
     private Boolean analyzeWithAI;
 
+    /**
+     * Nếu true: bài học chỉ hiển thị cho học sinh trong các lớp của giáo viên tạo bài học.
+     * Nếu false hoặc null: bài học công khai cho tất cả người dùng.
+     */
+    private Boolean isPrivate;
+
     @Data
     public static class ConversationRequestDTO {
         private String title;

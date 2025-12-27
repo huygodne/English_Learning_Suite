@@ -117,4 +117,40 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token không hợp lệ");
         }
     }
+
+    /**
+     * Endpoint debug để kiểm tra authentication và authorities
+     */
+    @GetMapping("/debug/auth")
+    public ResponseEntity<?> debugAuth() {
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            
+            java.util.Map<String, Object> debugInfo = new java.util.HashMap<>();
+            
+            if (authentication == null) {
+                debugInfo.put("authenticated", false);
+                debugInfo.put("message", "No authentication found");
+                return ResponseEntity.ok(debugInfo);
+            }
+            
+            debugInfo.put("authenticated", authentication.isAuthenticated());
+            debugInfo.put("username", authentication.getName());
+            debugInfo.put("authorities", authentication.getAuthorities().stream()
+                    .map(a -> a.getAuthority())
+                    .collect(java.util.stream.Collectors.toList()));
+            
+            // Lấy thông tin từ database
+            Account account = accountService.findByUsername(authentication.getName());
+            if (account != null) {
+                debugInfo.put("databaseRole", account.getRole());
+                debugInfo.put("accountId", account.getId());
+            }
+            
+            return ResponseEntity.ok(debugInfo);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error: " + e.getMessage());
+        }
+    }
 }

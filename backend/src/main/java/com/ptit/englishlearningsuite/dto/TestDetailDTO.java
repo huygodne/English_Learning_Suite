@@ -10,5 +10,7 @@ public class TestDetailDTO {
     private String name;
     private int level;
     private String audioUrl;
+    private Boolean isPrivate;
+    private String teacherName;
     private List<QuestionDTO> questions;
 }

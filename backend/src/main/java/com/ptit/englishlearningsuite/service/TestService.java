@@ -6,6 +6,7 @@ import com.ptit.englishlearningsuite.repository.AccountRepository;
 import com.ptit.englishlearningsuite.repository.QuestionRepository;
 import com.ptit.englishlearningsuite.repository.TestProgressRepository;
 import com.ptit.englishlearningsuite.repository.TestRepository;
+import com.ptit.englishlearningsuite.util.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -40,7 +41,31 @@ public class TestService {
     private com.ptit.englishlearningsuite.service.RecommendationService recommendationService;
 
     public List<TestSummaryDTO> getAllTests() {
-        return testRepository.findAll().stream()
+        // Lấy thông tin người dùng đang đăng nhập (nếu có)
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Long accountId = null;
+        
+        if (authentication != null && authentication.isAuthenticated()) {
+            String username = authentication.getName();
+            Account account = accountRepository.findByUsername(username).orElse(null);
+            if (account != null) {
+                accountId = account.getId();
+            }
+        }
+        
+        // Nếu có người dùng đăng nhập, lọc theo quyền truy cập
+        // Nếu không, chỉ lấy bài thi công khai
+        List<Test> tests;
+        if (accountId != null) {
+            tests = testRepository.findAccessibleTests(accountId);
+        } else {
+            // Người dùng chưa đăng nhập, chỉ lấy bài thi công khai
+            tests = testRepository.findAll().stream()
+                    .filter(test -> test.getIsPrivate() == null || !test.getIsPrivate())
+                    .collect(Collectors.toList());
+        }
+        
+        return tests.stream()
                 .map(this::convertToSummaryDto)
                 .collect(Collectors.toList());
     }
@@ -148,6 +173,10 @@ public class TestService {
         dto.setName(test.getName());
         dto.setLevel(test.getLevel());
         dto.setAudioUrl(test.getAudioUrl());
+        dto.setIsPrivate(test.getIsPrivate());
+        if (test.getTeacher() != null) {
+            dto.setTeacherName(test.getTeacher().getFullName());
+        }
         dto.setQuestions(test.getQuestions().stream()
                 .filter(question -> SUPPORTED_QUESTION_TYPES.contains(question.getQuestionType()))
                 .sorted(Comparator.comparing(Question::getId))
@@ -181,17 +210,57 @@ public class TestService {
         dto.setId(test.getId());
         dto.setName(test.getName());
         dto.setLevel(test.getLevel());
+        dto.setIsPrivate(test.getIsPrivate());
+        if (test.getTeacher() != null) {
+            dto.setTeacherName(test.getTeacher().getFullName());
+        }
         return dto;
     }
 
     @Transactional
     public Test createTest(TestRequestDTO req) {
+        // Lấy thông tin người dùng đang đăng nhập bằng SecurityUtils
+        Account currentAccount = null;
+        try {
+            currentAccount = SecurityUtils.getAuthenticatedAccount();
+        } catch (RuntimeException e) {
+            // Không có người dùng đăng nhập (không nên xảy ra vì có @PreAuthorize)
+            // Nhưng để an toàn, xử lý trường hợp này
+        }
+
         Test test = new Test();
         test.setName(req.getName());
         test.setLevel(req.getLevel());
         test.setAudioUrl(req.getAudioUrl());
 
+        // Logic phân biệt Admin và Teacher
+        if (currentAccount != null) {
+            String role = currentAccount.getRole() != null ? currentAccount.getRole().toUpperCase().trim() : "USER";
+            if ("TEACHER".equals(role)) {
+                // Giáo viên: teacher_id = ID của giáo viên, is_private = TRUE (bắt buộc)
+                test.setTeacher(currentAccount);
+                test.setIsPrivate(true);
+            } else if ("ADMIN".equals(role)) {
+                // Admin: teacher_id = NULL (hệ thống), is_private = từ request hoặc FALSE mặc định
+                test.setTeacher(null);
+                test.setIsPrivate(req.getIsPrivate() != null ? req.getIsPrivate() : false);
+            } else {
+                // Người dùng thường (không nên xảy ra vì có @PreAuthorize)
+                test.setIsPrivate(false);
+            }
+        } else {
+            // Không có thông tin người dùng, mặc định là công khai (hệ thống)
+            test.setTeacher(null);
+            test.setIsPrivate(false);
+        }
+
         Test savedTest = testRepository.save(test);
+        
+        // Debug logging
+        System.out.println("createTest - Saved test: ID=" + savedTest.getId() + 
+            ", Name=" + savedTest.getName() + 
+            ", isPrivate=" + savedTest.getIsPrivate() + 
+            ", Teacher=" + (savedTest.getTeacher() != null ? savedTest.getTeacher().getId() + " (" + savedTest.getTeacher().getUsername() + ")" : "NULL"));
 
         if (req.getQuestions() != null) {
             for (TestRequestDTO.QuestionRequestDTO qDto : req.getQuestions()) {

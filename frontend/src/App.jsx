@@ -1,11 +1,12 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ChatbotProvider } from './contexts/ChatbotContext';
 import { QuickPanelProvider, useQuickPanel } from './contexts/QuickPanelContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import FloatingChatbot from './components/FloatingChatbot';
 import HomePage from './pages/HomePage';
+import TeacherHomePage from './pages/TeacherHomePage';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import LessonsPage from './pages/LessonsPage';
@@ -17,22 +18,38 @@ import TestDetailPage from './pages/TestDetailPage';
 import LibraryPage from './pages/LibraryPage';
 import RecommendedLessons from './pages/RecommendedLessons';
 import HamburgerDrawer from './pages/home/components/HamburgerDrawer';
+import TeacherDashboard from './pages/teacher/TeacherDashboard';
+import TeacherLayout from './layouts/TeacherLayout';
+import MyClassroomsPage from './pages/MyClassroomsPage';
 
 const AppContent = () => {
   const location = useLocation();
   const hideFloatingChatbot = ['/login', '/register'].includes(location.pathname);
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, isTeacher } = useAuth();
   const { isOpen: quickPanelOpen, close: closeQuickPanel } = useQuickPanel();
 
   const hideQuickPanelRoutes = ['/login', '/register'];
   const showQuickPanel = isAuthenticated && !hideQuickPanelRoutes.includes(location.pathname);
+
+  // Component để xử lý trang chủ
+  const HomeRoute = () => {
+    if (isAuthenticated && isTeacher) {
+      // Teacher (bao gồm cả ADMIN) sẽ hiển thị TeacherHomePage với HomeHeader và TeacherDashboard
+      return (
+        <ProtectedRoute requireTeacher={true}>
+          <TeacherHomePage />
+        </ProtectedRoute>
+      );
+    }
+    return <HomePage />;
+  };
 
   return (
     <div className="App">
       <Routes>
         <Route
           path="/"
-          element={isAuthenticated && isAdmin ? <AdminPage /> : <HomePage />}
+          element={<HomeRoute />}
         />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -64,6 +81,34 @@ const AppContent = () => {
           } 
         />
         <Route path="/recommendations" element={<RecommendedLessons />} />
+        <Route 
+          path="/my-classrooms" 
+          element={
+            <ProtectedRoute>
+              <MyClassroomsPage />
+            </ProtectedRoute>
+          } 
+        />
+        {/* Teacher Routes */}
+        <Route 
+          path="/teacher" 
+          element={
+            <ProtectedRoute requireTeacher={true}>
+              <TeacherLayout />
+            </ProtectedRoute>
+          } 
+        >
+          <Route path="dashboard" element={<Navigate to="/" replace />} />
+        </Route>
+        {/* Admin Routes - Block Teachers */}
+        <Route 
+          path="/admin/*" 
+          element={
+            <ProtectedRoute requireAdmin={true}>
+              <AdminPage />
+            </ProtectedRoute>
+          } 
+        />
       </Routes>
       {/* Floating Chatbot - hiển thị khi không ở trang ngoài */}
       {!hideFloatingChatbot && <FloatingChatbot />}
