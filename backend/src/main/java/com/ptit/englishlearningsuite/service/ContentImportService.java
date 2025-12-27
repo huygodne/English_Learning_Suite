@@ -1,6 +1,6 @@
 package com.ptit.englishlearningsuite.service;
 
-import com.fasterxml.jackson.databind.JsonNode; // Import thêm
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ptit.englishlearningsuite.dto.AIImportLessonDTO;
 import com.ptit.englishlearningsuite.dto.AIImportTestDTO;
@@ -43,40 +43,33 @@ public class ContentImportService {
         INPUT TEXT:
         %s
         
-        --- STEP 1: VALIDATION (CRITICAL) ---
-        Check the input text for the following conditions:
-        1. Is this content related to English learning? (If it's about cooking, coding, or unrelated topics -> REJECT).
-        2. Is this a TEST/EXAM? (If the text contains mostly "Question 1: A. B. C. D." or "Choose the correct answer" -> REJECT).
+        --- INSTRUCTION ---
+        Analyze the text and extract English lesson content.
         
-        IF REJECTED, RETURN EXACTLY THIS JSON:
-        { "error": "WRONG_CONTENT_TYPE", "message": "Nội dung không phù hợp hoặc bạn đang upload nhầm Đề thi vào mục Bài học." }
+        CRITICAL VALIDATION RULES:
+        1. If the text looks like a multiple-choice EXAM (contains "Question 1", "Choose A, B, C"), return: { "validationError": "FILE_TYPE_MISMATCH", "message": "Có vẻ bạn đang upload ĐỀ THI vào mục BÀI HỌC." }
+        2. If the text is NOT related to English learning (e.g., Cooking recipe, Math), return: { "validationError": "INVALID_CONTENT", "message": "Nội dung không liên quan đến tiếng Anh." }
         
-        --- STEP 2: EXTRACTION (Only if Validation passed) ---
-        Extract content strictly. DO NOT summarize. Use the original text from the PDF as much as possible.
-        
-        Fields to extract:
-        - name: The title of the lesson.
-        - lessonNumber: Infer from text (e.g., "Unit 5" -> 5).
-        - level: Estimate difficulty 1-5.
-        - description: Summarize the topic in Vietnamese.
-        - vocabularies: Extract words. If meaning/phonetic is missing, generate them.
-        - grammars: 
-            * ruleName: The name of the grammar point.
-            * structure: The formula (e.g., S + V-ed).
-            * explanationEnglish: Keep original text.
-            * explanationVietnamese: Translate explanation if needed.
-        - conversations: Extract dialogues exactly as written.
-        
-        OUTPUT FORMAT (Strict JSON):
+        If valid, EXTRACT JSON:
         {
-          "name": "string",
-          "lessonNumber": int,
-          "level": int,
-          "description": "string",
-          "vocabularies": [ ... ],
-          "grammars": [ ... ],
-          "conversations": [ ... ]
+          "name": "Extract Lesson Title",
+          "lessonNumber": 1, 
+          "level": 1,
+          "description": "Summarize in Vietnamese",
+          "vocabularies": [
+             { "wordEnglish": "...", "vietnameseMeaning": "...", "partOfSpeech": "noun/verb...", "phoneticSpelling": "/.../" }
+          ],
+          "grammars": [
+             { "ruleName": "...", "structure": "...", "explanationEnglish": "...", "explanationVietnamese": "..." }
+          ],
+          "conversations": [
+             { "title": "...", "sentences": [ { "characterName": "A", "textEnglish": "...", "textVietnamese": "..." } ] }
+          ]
         }
+        
+        IMPORTANT: 
+        - If you find vocabulary but no grammar, leave "grammars": []. 
+        - Do not hallucinate. Only extract what is in the text.
         """;
 
     // --- 2. PROMPT CHO BÀI KIỂM TRA (TEST) ---
@@ -86,24 +79,16 @@ public class ContentImportService {
         INPUT TEXT:
         %s
         
-        --- STEP 1: VALIDATION (CRITICAL) ---
-        Check the input text for the following conditions:
-        1. Is this content related to English learning?
-        2. Is this a LESSON/THEORY? (If the text is mostly vocabulary lists, grammar explanations, reading passages WITHOUT questions -> REJECT).
+        --- INSTRUCTION ---
+        Extract multiple-choice questions from the text.
         
-        IF REJECTED, RETURN EXACTLY THIS JSON:
-        { "error": "WRONG_CONTENT_TYPE", "message": "Nội dung không phù hợp hoặc bạn đang upload nhầm Bài học lý thuyết vào mục Đề thi." }
+        CRITICAL VALIDATION RULES:
+        1. If the text looks like a THEORY LESSON (vocab list, grammar rule, NO questions), return: { "validationError": "FILE_TYPE_MISMATCH", "message": "Có vẻ bạn đang upload BÀI HỌC LÝ THUYẾT vào mục ĐỀ THI." }
         
-        --- STEP 2: EXTRACTION ---
-        Extract all multiple-choice questions.
-        - CRITICAL: Identify the CORRECT answer.
-        - If "Answer Key" exists, use it.
-        - If NO Answer Key, YOU MUST SOLVE IT and mark `isCorrect: true` for the best answer.
-        
-        OUTPUT FORMAT (Strict JSON):
+        If valid, EXTRACT JSON:
         {
-          "name": "string",
-          "level": int,
+          "name": "Extract Test Title",
+          "level": 1,
           "questions": [
             {
               "questionText": "...",
@@ -114,13 +99,22 @@ public class ContentImportService {
             }
           ]
         }
+        
+        IMPORTANT:
+        - You MUST identify the correct answer. If not marked in text, SOLVE IT yourself.
         """;
 
     // --- PUBLIC METHODS ---
 
     public AIImportLessonDTO importLessonFromPdf(MultipartFile file) throws IOException {
         String pdfText = extractTextFromPdf(file);
+        // Giới hạn ký tự để tránh lỗi Quota của Gemini (khoảng 10-15 trang PDF)
         if (pdfText.length() > 30000) pdfText = pdfText.substring(0, 30000);
+
+        // Nếu file quá ngắn (PDF trắng hoặc ảnh)
+        if (pdfText.trim().length() < 50) {
+            throw new IllegalArgumentException("File PDF không có nội dung văn bản (có thể là file scan ảnh). Vui lòng dùng file PDF văn bản.");
+        }
 
         String jsonResponse = callGemini(String.format(LESSON_IMPORT_PROMPT, pdfText));
         return parseJson(jsonResponse, AIImportLessonDTO.class);
@@ -130,6 +124,10 @@ public class ContentImportService {
         String pdfText = extractTextFromPdf(file);
         if (pdfText.length() > 30000) pdfText = pdfText.substring(0, 30000);
 
+        if (pdfText.trim().length() < 50) {
+            throw new IllegalArgumentException("File PDF không có nội dung văn bản.");
+        }
+
         String jsonResponse = callGemini(String.format(TEST_IMPORT_PROMPT, pdfText));
         return parseJson(jsonResponse, AIImportTestDTO.class);
     }
@@ -138,8 +136,14 @@ public class ContentImportService {
 
     private String extractTextFromPdf(MultipartFile file) throws IOException {
         try (PDDocument document = PDDocument.load(file.getInputStream())) {
+            if (document.isEncrypted()) {
+                throw new IOException("File PDF bị mã hóa (có mật khẩu). Vui lòng gỡ mật khẩu.");
+            }
             PDFTextStripper stripper = new PDFTextStripper();
             return stripper.getText(document);
+        } catch (IOException e) {
+            log.error("Error reading PDF", e);
+            throw new IOException("Lỗi đọc file PDF: " + e.getMessage());
         }
     }
 
@@ -155,6 +159,10 @@ public class ContentImportService {
         content.put("role", "user");
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("contents", Collections.singletonList(content));
+        // Thêm config để ép AI trả về JSON chuẩn hơn
+        Map<String, Object> generationConfig = new HashMap<>();
+        generationConfig.put("temperature", 0.2); // Giảm sáng tạo để tăng độ chính xác
+        requestBody.put("generationConfig", generationConfig);
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
@@ -163,13 +171,15 @@ public class ContentImportService {
             return extractJsonFromResponse(response);
         } catch (Exception e) {
             log.error("Gemini API Call Failed", e);
-            throw new RuntimeException("Lỗi kết nối AI: " + e.getMessage());
+            throw new RuntimeException("Không thể kết nối tới AI Server. Vui lòng thử lại sau.");
         }
     }
 
     private String extractJsonFromResponse(Map response) {
         try {
             List candidates = (List) response.get("candidates");
+            if (candidates == null || candidates.isEmpty()) return "{}";
+
             Map content = (Map) ((Map) candidates.get(0)).get("content");
             List parts = (List) content.get("parts");
             String rawText = (String) ((Map) parts.get(0)).get("text");
@@ -182,9 +192,15 @@ public class ContentImportService {
     private String extractJsonObject(String text) {
         if (text == null) return "{}";
         String cleaned = text.trim();
-        if (cleaned.startsWith("```json")) cleaned = cleaned.substring(7);
-        else if (cleaned.startsWith("```")) cleaned = cleaned.substring(3);
-        if (cleaned.endsWith("```")) cleaned = cleaned.substring(0, cleaned.length() - 3);
+        // Xử lý Markdown code block
+        if (cleaned.startsWith("```json")) {
+            cleaned = cleaned.substring(7);
+        } else if (cleaned.startsWith("```")) {
+            cleaned = cleaned.substring(3);
+        }
+        if (cleaned.endsWith("```")) {
+            cleaned = cleaned.substring(0, cleaned.length() - 3);
+        }
 
         int firstBrace = cleaned.indexOf('{');
         int lastBrace = cleaned.lastIndexOf('}');
@@ -194,28 +210,45 @@ public class ContentImportService {
         return cleaned.trim();
     }
 
-    // --- LOGIC PARSE MỚI: CHECK LỖI TỪ AI ---
+    // --- LOGIC PARSE & VALIDATION ---
     private <T> T parseJson(String json, Class<T> clazz) {
         try {
-            // Bước 1: Đọc dưới dạng JsonNode để kiểm tra lỗi trước
             JsonNode rootNode = objectMapper.readTree(json);
 
-            // Bước 2: Kiểm tra xem AI có trả về lỗi validation không
-            if (rootNode.has("error")) {
-                String message = rootNode.has("message")
-                        ? rootNode.get("message").asText()
-                        : "Nội dung file không hợp lệ.";
-                throw new IllegalArgumentException(message); // Ném lỗi này ra Controller
+            // 1. Check lỗi Logic từ AI (File Type Mismatch)
+            if (rootNode.has("validationError")) {
+                String msg = rootNode.has("message") ? rootNode.get("message").asText() : "Nội dung không hợp lệ";
+                throw new IllegalArgumentException(msg); // Ném ra để Controller bắt
             }
 
-            // Bước 3: Nếu không lỗi, map vào DTO bình thường
-            return objectMapper.treeToValue(rootNode, clazz);
+            // 2. Map vào DTO
+            T result = objectMapper.treeToValue(rootNode, clazz);
+
+            // 3. Check xem DTO có dữ liệu thực không (Tránh trường hợp trả về object rỗng)
+            if (result instanceof AIImportLessonDTO) {
+                AIImportLessonDTO dto = (AIImportLessonDTO) result;
+                boolean hasVocab = dto.getVocabularies() != null && !dto.getVocabularies().isEmpty();
+                boolean hasGrammar = dto.getGrammars() != null && !dto.getGrammars().isEmpty();
+                boolean hasConv = dto.getConversations() != null && !dto.getConversations().isEmpty();
+
+                if (!hasVocab && !hasGrammar && !hasConv) {
+                    throw new IllegalArgumentException("AI không tìm thấy nội dung bài học nào trong file này. Hãy kiểm tra lại file PDF.");
+                }
+            } else if (result instanceof AIImportTestDTO) {
+                AIImportTestDTO dto = (AIImportTestDTO) result;
+                if (dto.getQuestions() == null || dto.getQuestions().isEmpty()) {
+                    throw new IllegalArgumentException("AI không tìm thấy câu hỏi trắc nghiệm nào. Hãy đảm bảo file có định dạng câu hỏi rõ ràng.");
+                }
+            }
+
+            return result;
 
         } catch (IllegalArgumentException e) {
-            throw e; // Ném tiếp lỗi validation
+            throw e; // Lỗi validation thì ném tiếp
         } catch (Exception e) {
             log.error("Failed to parse JSON: {}", json);
-            throw new RuntimeException("Lỗi đọc dữ liệu từ AI. Hãy thử file PDF rõ nét hơn.");
+            // Fallback: Đôi khi AI trả về JSON lỗi nhẹ, thử clean lại
+            throw new RuntimeException("Cấu trúc file PDF quá phức tạp hoặc AI không đọc được. Vui lòng thử file đơn giản hơn.");
         }
     }
 }
