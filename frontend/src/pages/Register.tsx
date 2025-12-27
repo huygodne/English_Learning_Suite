@@ -9,6 +9,7 @@ const Register: React.FC = () => {
     username: '',
     password: '',
     fullName: '',
+    email: '',
     phoneNumber: '',
     role: 'USER'
   });
@@ -46,7 +47,7 @@ const Register: React.FC = () => {
       } else if (!formData.username && !formData.fullName) {
         setMascotMood('idle');
       }
-    } else if (name === 'username' || name === 'fullName' || name === 'phoneNumber') {
+    } else if (name === 'username' || name === 'fullName' || name === 'phoneNumber' || name === 'email') {
       if (value.length > 0) {
         setMascotMood('typing');
         // Cover eyes if password field has value
@@ -691,6 +692,21 @@ const Register: React.FC = () => {
                   className="w-full px-4 py-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/50 focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all duration-300 hover:bg-white/15 focus:bg-white/15"
                   placeholder="Nhập họ và tên"
                   value={formData.fullName}
+                  onChange={handleChange}
+                />
+              </div>
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-white mb-2">
+                  Email
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  className="w-full px-4 py-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/50 focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all duration-300 hover:bg-white/15 focus:bg-white/15"
+                  placeholder="Nhập email của bạn"
+                  value={formData.email}
                   onChange={handleChange}
                 />
               </div>

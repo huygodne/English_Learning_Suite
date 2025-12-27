@@ -112,6 +112,19 @@ export const authService = {
     const response = await apiClient.get('/auth/me');
     return response.data;
   },
+
+  forgotPassword: async (email: string) => {
+    // Backend dùng @RequestParam nên ta truyền qua query param
+    return apiClient.post(`/auth/forgot-password?email=${encodeURIComponent(email)}`);
+  },
+
+  // 2. Đặt lại mật khẩu mới
+  resetPassword: async (token: string, newPassword: string) => {
+    return apiClient.post('/auth/reset-password', {
+      token,
+      newPassword
+    });
+  }
 };
 
 // Lesson Services

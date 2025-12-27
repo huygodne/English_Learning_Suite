@@ -3,6 +3,7 @@ package com.ptit.englishlearningsuite.controller;
 import com.ptit.englishlearningsuite.dto.AccountDTO;
 import com.ptit.englishlearningsuite.dto.LoginRequest;
 import com.ptit.englishlearningsuite.dto.LoginResponse;
+import com.ptit.englishlearningsuite.dto.ResetPasswordRequestDTO;
 import com.ptit.englishlearningsuite.entity.Account;
 import com.ptit.englishlearningsuite.service.AccountService;
 import com.ptit.englishlearningsuite.service.CustomUserDetailsService;
@@ -115,6 +116,27 @@ public class AuthController {
             return ResponseEntity.ok(accountDto);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token không hợp lệ");
+        }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestParam String email) {
+        try {
+            accountService.processForgotPassword(email);
+            return ResponseEntity.ok("Vui lòng kiểm tra email để lấy link đặt lại mật khẩu.");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    // API 2: Đặt mật khẩu mới (Frontend gửi token + pass mới)
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequestDTO request) {
+        try {
+            accountService.resetPassword(request.getToken(), request.getNewPassword());
+            return ResponseEntity.ok("Đổi mật khẩu thành công! Bạn có thể đăng nhập ngay.");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 }

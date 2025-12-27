@@ -3,7 +3,9 @@ package com.ptit.englishlearningsuite.service;
 import com.ptit.englishlearningsuite.dto.AccountDTO;
 import com.ptit.englishlearningsuite.dto.AdminAccountRequest;
 import com.ptit.englishlearningsuite.entity.Account;
+import com.ptit.englishlearningsuite.entity.PasswordResetToken;
 import com.ptit.englishlearningsuite.repository.AccountRepository;
+import com.ptit.englishlearningsuite.repository.PasswordResetTokenRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,12 @@ public class AccountService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private PasswordResetTokenRepository tokenRepository;
+
+    @Autowired
+    private EmailService emailService;
 
     public AccountDTO registerAccount(Account account) {
         if (accountRepository.findByUsername(account.getUsername()).isPresent()) {
@@ -115,5 +123,44 @@ public class AccountService {
             return "USER";
         }
         return role.trim().toUpperCase();
+    }
+
+    public void processForgotPassword(String email) {
+        // Tìm user bằng email
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với email: " + email));
+
+        // Tạo token ngẫu nhiên (UUID)
+        String token = java.util.UUID.randomUUID().toString();
+
+        // Lưu token vào DB
+        PasswordResetToken myToken = new PasswordResetToken(token, account);
+        tokenRepository.save(myToken);
+
+        // Tạo link (trỏ về Frontend React)
+        String resetUrl = "http://localhost:5173/reset-password?token=" + token;
+
+        // Gửi mail
+        emailService.sendResetPasswordEmail(account.getEmail(), resetUrl);
+    }
+
+    // 2. XỬ LÝ ĐẶT LẠI MẬT KHẨU
+    public void resetPassword(String token, String newPassword) {
+        // Tìm token trong DB
+        PasswordResetToken resetToken = tokenRepository.findByToken(token)
+                .orElseThrow(() -> new RuntimeException("Link không hợp lệ hoặc token sai."));
+
+        // Check hạn sử dụng
+        if (resetToken.isExpired()) {
+            throw new RuntimeException("Link đã hết hạn. Vui lòng gửi lại yêu cầu mới.");
+        }
+
+        // Đổi mật khẩu cho User
+        Account account = resetToken.getAccount();
+        account.setPassword(passwordEncoder.encode(newPassword));
+        accountRepository.save(account);
+
+        // Xóa token sau khi dùng xong để bảo mật
+        tokenRepository.delete(resetToken);
     }
 }

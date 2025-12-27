@@ -723,6 +723,15 @@ const Login: React.FC = () => {
                 </Link>
               </p>
             </div>
+
+            <div className="flex items-center justify-end mt-2 mb-4 text-center">
+                          <Link
+                            to="/forgot-password"
+                            className="text-sm font-medium text-blue-300 hover:text-blue-100 transition-colors duration-300"
+                          >
+                            Quên mật khẩu?
+                          </Link>
+                        </div>
             </form>
           </div>
         </div>
