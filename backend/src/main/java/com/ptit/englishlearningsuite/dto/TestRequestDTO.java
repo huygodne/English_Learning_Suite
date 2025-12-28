@@ -17,6 +17,12 @@ public class TestRequestDTO {
      */
     private Boolean analyzeWithAI;
 
+    /**
+     * Nếu true: bài kiểm tra chỉ hiển thị cho học sinh trong các lớp của giáo viên tạo bài kiểm tra.
+     * Nếu false hoặc null: bài kiểm tra công khai cho tất cả người dùng.
+     */
+    private Boolean isPrivate;
+
     @Data
     public static class QuestionRequestDTO {
         private String questionText;

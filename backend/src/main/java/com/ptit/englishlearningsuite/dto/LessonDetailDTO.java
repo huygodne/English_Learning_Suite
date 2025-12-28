@@ -12,6 +12,8 @@ public class LessonDetailDTO {
     private int level;
     private String name;
     private String audioUrl;
+    private Boolean isPrivate;
+    private String teacherName;
     private Set<VocabularyDTO> vocabularies;
     private Set<GrammarDTO> grammars;
     private Set<ConversationDTO> conversations;

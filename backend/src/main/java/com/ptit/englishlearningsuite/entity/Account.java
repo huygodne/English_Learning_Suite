@@ -11,7 +11,7 @@ import java.util.Set;
 @Getter
 @Setter
 @ToString
-@EqualsAndHashCode(exclude = {"lessonProgresses", "testProgresses"})
+@EqualsAndHashCode(exclude = {"lessonProgresses", "testProgresses", "ownedClassrooms", "classMemberships"})
 public class Account {
 
     @Id
@@ -46,6 +46,20 @@ public class Account {
 
     @Column(nullable = false)
     private String role;
+
+    /**
+     * Danh sách các lớp học do giáo viên này sở hữu
+     */
+    @OneToMany(mappedBy = "teacher", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private Set<Classroom> ownedClassrooms;
+
+    /**
+     * Danh sách các lớp học mà người dùng này tham gia (với vai trò là học sinh)
+     */
+    @OneToMany(mappedBy = "account", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private Set<ClassMember> classMemberships;
 
     @Column(name = "elo_rating")
     private Integer eloRating = 1000;

@@ -1,10 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../../contexts/AuthContext';
 import TodayGoalCard from '../../../components/TodayGoalCard';
 import DashboardLessonsList from '../../../components/DashboardLessonsList';
 import DashboardTestsList from '../../../components/DashboardTestsList';
 import EnhancedLeaderboard from '../../../components/EnhancedLeaderboard';
+import JoinClassroom from '../../../components/JoinClassroom';
 import { LessonSummary, TestSummary, UserLessonProgress, UserTestProgress, UserProgressSummary } from '../../../types';
 
 type DashboardSectionProps = {
@@ -18,6 +20,7 @@ type DashboardSectionProps = {
   lessonProgress?: UserLessonProgress[];
   testProgress?: UserTestProgress[];
   onNavigateToLessons: () => void;
+  onReloadLessons?: () => void;
 };
 
 const DashboardSection: React.FC<DashboardSectionProps> = ({
@@ -30,8 +33,10 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
   summaryLoading,
   lessonProgress = [],
   testProgress = [],
-  onNavigateToLessons
+  onNavigateToLessons,
+  onReloadLessons
 }) => {
+  const { isTeacher } = useAuth();
   // Tìm bài học tiếp theo chưa hoàn thành
   const completedLessonIds = React.useMemo(() => {
     return new Set(lessonProgress.filter(p => p.isCompleted).map(p => p.lessonId));
@@ -133,6 +138,17 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Join Classroom Section - Only for USER role */}
+      {!isTeacher && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6"
+        >
+          <JoinClassroom onJoinSuccess={onReloadLessons} />
+        </motion.div>
+      )}
 
       {/* Main layout: 12-column grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">

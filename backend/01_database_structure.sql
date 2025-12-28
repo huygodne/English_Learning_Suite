@@ -34,6 +34,8 @@ CREATE TABLE `lessons` (
   `name` VARCHAR(500) NOT NULL,
   `audio_url` VARCHAR(500) DEFAULT NULL,
   `is_active` BOOLEAN DEFAULT TRUE,
+  `is_private` BOOLEAN DEFAULT FALSE,
+  `teacher_id` BIGINT DEFAULT NULL,
   `difficulty_rating` INT DEFAULT 1500,
   `grammar_weight` DOUBLE DEFAULT 0.33,
   `vocab_weight` DOUBLE DEFAULT 0.33,
@@ -41,10 +43,13 @@ CREATE TABLE `lessons` (
   `total_attempts` BIGINT DEFAULT 0 NOT NULL,
   `total_correct_answers` BIGINT DEFAULT 0 NOT NULL,
   PRIMARY KEY (`id`),
+  FOREIGN KEY (`teacher_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL,
   INDEX `idx_level` (`level`),
   INDEX `idx_lesson_number` (`lesson_number`),
   INDEX `idx_difficulty_rating` (`difficulty_rating`),
   INDEX `idx_is_active` (`is_active`),
+  INDEX `idx_is_private` (`is_private`),
+  INDEX `idx_teacher_id` (`teacher_id`),
   INDEX `idx_total_attempts` (`total_attempts`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -105,23 +110,31 @@ CREATE TABLE `tests` (
   `name` VARCHAR(500) NOT NULL,
   `level` INT NOT NULL,
   `audio_url` VARCHAR(500) DEFAULT NULL,
+  `is_private` BOOLEAN DEFAULT FALSE,
+  `teacher_id` BIGINT DEFAULT NULL,
   `difficulty_rating` INT DEFAULT 1500,
   PRIMARY KEY (`id`),
+  FOREIGN KEY (`teacher_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL,
   INDEX `idx_level` (`level`),
-  INDEX `idx_difficulty_rating` (`difficulty_rating`)
+  INDEX `idx_difficulty_rating` (`difficulty_rating`),
+  INDEX `idx_is_private` (`is_private`),
+  INDEX `idx_teacher_id` (`teacher_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- BẢNG 8: QUESTIONS (Câu hỏi)
 CREATE TABLE `questions` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `test_id` BIGINT DEFAULT NULL,
+  `lesson_id` BIGINT DEFAULT NULL,
   `question_text` TEXT NOT NULL,
   `question_type` VARCHAR(100) NOT NULL,
   `image_url` VARCHAR(500) DEFAULT NULL,
   `explanation` TEXT DEFAULT NULL,
   PRIMARY KEY (`id`),
   FOREIGN KEY (`test_id`) REFERENCES `tests` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`lesson_id`) REFERENCES `lessons` (`id`) ON DELETE CASCADE,
   INDEX `idx_test_id` (`test_id`),
+  INDEX `idx_lesson_id` (`lesson_id`),
   INDEX `idx_question_type` (`question_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -143,6 +156,7 @@ CREATE TABLE `lesson_progress` (
   `account_id` BIGINT NOT NULL,
   `lesson_id` BIGINT NOT NULL,
   `score` INT DEFAULT 0,
+  `speaking_score` INT DEFAULT NULL,
   `is_completed` BOOLEAN DEFAULT FALSE,
   `time_spent_seconds` INT DEFAULT NULL,
   `completed_at` DATETIME DEFAULT NULL,
@@ -231,6 +245,36 @@ CREATE TABLE `pronunciation_samples` (
   PRIMARY KEY (`id`),
   INDEX `idx_category` (`category`),
   INDEX `idx_term` (`term`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- BẢNG 16: CLASSES (Lớp học)
+CREATE TABLE `classes` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `class_name` VARCHAR(255) NOT NULL,
+  `class_code` VARCHAR(6) NOT NULL UNIQUE,
+  `teacher_id` BIGINT NOT NULL,
+  `created_at` DATETIME DEFAULT NULL,
+  `announcement` TEXT DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  FOREIGN KEY (`teacher_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
+  INDEX `idx_class_code` (`class_code`),
+  INDEX `idx_teacher_id` (`teacher_id`),
+  INDEX `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- BẢNG 17: CLASS_MEMBERS (Thành viên lớp học)
+CREATE TABLE `class_members` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `class_id` BIGINT NOT NULL,
+  `account_id` BIGINT NOT NULL,
+  `joined_at` DATETIME DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
+  UNIQUE KEY `unique_class_account` (`class_id`, `account_id`),
+  INDEX `idx_class_id` (`class_id`),
+  INDEX `idx_account_id` (`account_id`),
+  INDEX `idx_joined_at` (`joined_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- HOÀN TẤT TẠO CẤU TRÚC

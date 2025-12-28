@@ -81,48 +81,48 @@ const HomePage: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [lastScrollY]);
 
-  useEffect(() => {
+  const fetchDashboardData = React.useCallback(async () => {
     if (!isAuthenticated || !user?.id) return;
 
-    const fetchDashboardData = async () => {
-      setLessonsLoading(true);
-      setTestsLoading(true);
-      setSummaryLoading(true);
+    setLessonsLoading(true);
+    setTestsLoading(true);
+    setSummaryLoading(true);
 
-      try {
-        const [lessonsData, testsData, summaryData, lessonProgressData, testProgressData] = await Promise.all([
-          lessonService.getAllLessons().catch(() => []),
-          testService.getAllTests().catch(() => []),
-          userProgressService.getSummary(user.id).catch(() => null),
-          userProgressService.getLessonProgress(user.id).catch(() => []),
-          userProgressService.getTestProgress(user.id).catch(() => [])
-        ]);
+    try {
+      const [lessonsData, testsData, summaryData, lessonProgressData, testProgressData] = await Promise.all([
+        lessonService.getAllLessons().catch(() => []),
+        testService.getAllTests().catch(() => []),
+        userProgressService.getSummary(user.id).catch(() => null),
+        userProgressService.getLessonProgress(user.id).catch(() => []),
+        userProgressService.getTestProgress(user.id).catch(() => [])
+      ]);
 
-        setLessons([...lessonsData].sort((a, b) => a.level - b.level));
-        setTests([...testsData].sort((a, b) => a.level - b.level));
-        if (summaryData) {
-          setSummary(summaryData);
-        } else {
-          setSummary(null);
-        }
-        setLessonProgress(lessonProgressData ?? []);
-        setTestProgress(testProgressData ?? []);
-      } catch (error) {
-        console.error('Error fetching dashboard data:', error);
-        setLessons([]);
-        setTests([]);
+      setLessons([...lessonsData].sort((a, b) => a.level - b.level));
+      setTests([...testsData].sort((a, b) => a.level - b.level));
+      if (summaryData) {
+        setSummary(summaryData);
+      } else {
         setSummary(null);
-        setLessonProgress([]);
-        setTestProgress([]);
-      } finally {
-        setLessonsLoading(false);
-        setTestsLoading(false);
-        setSummaryLoading(false);
       }
-    };
-
-    fetchDashboardData();
+      setLessonProgress(lessonProgressData ?? []);
+      setTestProgress(testProgressData ?? []);
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+      setLessons([]);
+      setTests([]);
+      setSummary(null);
+      setLessonProgress([]);
+      setTestProgress([]);
+    } finally {
+      setLessonsLoading(false);
+      setTestsLoading(false);
+      setSummaryLoading(false);
+    }
   }, [isAuthenticated, user?.id]);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
 
   const sectionRefs = {
     heroRef,
@@ -159,6 +159,7 @@ const HomePage: React.FC = () => {
             lessonProgress={lessonProgress}
             testProgress={testProgress}
             onNavigateToLessons={() => navigate('/lessons')}
+            onReloadLessons={fetchDashboardData}
           />
         )}
       </AnimatePresence>

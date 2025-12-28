@@ -30,6 +30,8 @@ export interface LessonSummary {
   lessonNumber: number;
   level: number;
   name: string;
+  isPrivate?: boolean;
+  teacherName?: string;
 }
 
 export interface LessonDetail {
@@ -167,6 +169,51 @@ export interface UserTestProgress {
   timeSpentSeconds?: number;
 }
 
+export interface LessonProgressDetail {
+  id: number;
+  accountId: number;
+  username: string;
+  fullName: string;
+  lessonId: number;
+  lessonName: string;
+  score: number;
+  isCompleted: boolean;
+  timeSpentSeconds?: number;
+  completedAt?: string;
+  eloRating: number;
+}
+
+export interface TestProgressDetail {
+  id: number;
+  accountId: number;
+  username: string;
+  fullName: string;
+  testId: number;
+  testName: string;
+  score: number;
+  timeSpentSeconds?: number;
+  completedAt?: string;
+  eloRating: number;
+}
+
+export interface ClassroomAnalytics {
+  advancedStudents: StudentAnalytics[];
+  averageStudents: StudentAnalytics[];
+  needSupportStudents: StudentAnalytics[];
+  totalStudents: number;
+  mostMissedQuestions: any[];
+}
+
+export interface StudentAnalytics {
+  accountId: number;
+  username: string;
+  fullName: string;
+  eloRating: number;
+  lessonsCompleted: number;
+  testsCompleted: number;
+  averageScore: number;
+}
+
 export interface VocabularyProgress {
   vocabularyId: number;
   remembered: boolean;
@@ -246,6 +293,7 @@ export interface User {
 }
 
 export interface AuthContextType {
+  isTeacher?: boolean;
   user: User | null;
   token: string | null;
   login: (username: string, password: string) => Promise<User>;
@@ -312,6 +360,10 @@ export interface LessonRequestDTO {
    * và tự điền difficulty_rating + weights.
    */
   analyzeWithAI?: boolean;
+  /**
+   * Nếu true: bài học sẽ là riêng tư, chỉ hiển thị cho học sinh trong lớp của giáo viên
+   */
+  isPrivate?: boolean;
 }
 
 export interface AnswerOptionRequest {
@@ -335,6 +387,10 @@ export interface TestRequestDTO {
    * Nếu true: backend sẽ dùng AI/rule-based để gán difficulty_rating cho bài kiểm tra.
    */
   analyzeWithAI?: boolean;
+  /**
+   * Nếu true: bài kiểm tra sẽ là riêng tư, chỉ hiển thị cho học sinh trong lớp của giáo viên
+   */
+  isPrivate?: boolean;
 }
 
 // Statistics Types

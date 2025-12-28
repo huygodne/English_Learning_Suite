@@ -30,7 +30,10 @@ import {
   RecommendedLesson,
   SimulateLessonResultRequest,
   AnswerSubmissionRequest,
-  AnswerSubmissionResponse
+  AnswerSubmissionResponse,
+  LessonProgressDetail,
+  TestProgressDetail,
+  ClassroomAnalytics
 } from '../types';
 
 // Cấu hình axios base URL
@@ -70,9 +73,10 @@ apiClient.interceptors.response.use(
       data: error.response?.data
     });
 
-    if (error.response?.status === 401 || error.response?.status === 403) {
+    // Chỉ xử lý 401 (Unauthorized) - token không hợp lệ hoặc hết hạn
+    // 403 (Forbidden) có thể là do không có quyền truy cập cụ thể, không nhất thiết phải logout
+    if (error.response?.status === 401) {
       // 401: Unauthorized - token không hợp lệ hoặc hết hạn
-      // 403: Forbidden - không có quyền truy cập (thường do chưa đăng nhập)
       
       // Không redirect nếu đang gọi recommendations API (cho phép truy cập công khai)
       const isRecommendationsAPI = error.config?.url?.includes('/recommendations');
@@ -91,6 +95,18 @@ apiClient.interceptors.response.use(
           !currentPath.includes('/recommendations')) {
         window.location.href = '/login';
       }
+    }
+    
+    // 403: Forbidden - chỉ log, không logout
+    // Có thể là do không có quyền truy cập cụ thể (ví dụ: teacher không phải chủ lớp)
+    // Nhưng user vẫn đã đăng nhập hợp lệ
+    if (error.response?.status === 403) {
+      console.warn('403 Forbidden - Access denied:', {
+        url: error.config?.url,
+        message: error.response?.data
+      });
+      // Không logout, chỉ reject error để component xử lý
+      return Promise.reject(error);
     }
     return Promise.reject(error);
   }
@@ -358,6 +374,133 @@ export const importService = {
   }
 };
 
+// Classroom Services
+export interface ClassroomDTO {
+  id: number;
+  className: string;
+  classCode: string;
+  teacherId: number;
+  teacherFullName: string;
+  createdAt: string;
+  memberCount: number;
+  announcement?: string;
+}
+
+export interface ClassMemberDTO {
+  accountId: number;
+  fullName: string;
+  username: string;
+  joinedAt: string;
+  eloRating: number;
+}
+
+export interface ClassStatisticsDTO {
+  classId: number;
+  className: string;
+  classCode: string;
+  totalStudents: number;
+  totalLessonsCompleted: number;
+  totalTestsCompleted: number;
+  averageScore: number;
+  students: StudentStatisticsDTO[];
+}
+
+export interface StudentStatisticsDTO {
+  accountId: number;
+  username: string;
+  fullName: string;
+  lessonsCompleted: number;
+  testsCompleted: number;
+  averageScore: number;
+  eloRating: number;
+}
+
+export const classroomService = {
+  createClassroom: async (name: string): Promise<ClassroomDTO> => {
+    const response = await apiClient.post('/classes/create', { name });
+    return response.data;
+  },
+
+  joinClassroom: async (classCode: string): Promise<ClassroomDTO> => {
+    const response = await apiClient.post('/classes/join', { classCode });
+    return response.data;
+  },
+
+  getMyClassrooms: async (): Promise<ClassroomDTO[]> => {
+    const response = await apiClient.get('/teacher/my-classes');
+    return response.data;
+  },
+
+  getMyJoinedClassrooms: async (): Promise<ClassroomDTO[]> => {
+    const response = await apiClient.get('/classes/my-classrooms');
+    return response.data;
+  },
+
+  leaveClassroom: async (classId: number): Promise<void> => {
+    await apiClient.delete(`/classes/${classId}/leave`);
+  },
+
+  getClassroomMembers: async (classId: number): Promise<ClassMemberDTO[]> => {
+    const response = await apiClient.get(`/teacher/classes/${classId}/members`);
+    return response.data;
+  },
+
+  getClassroomStatistics: async (classId: number): Promise<ClassStatisticsDTO> => {
+    try {
+      const response = await apiClient.get(`/teacher/classes/${classId}/statistics`);
+      // Kiểm tra nếu response.data là string (lỗi từ backend)
+      if (typeof response.data === 'string') {
+        throw new Error(response.data);
+      }
+      return response.data;
+    } catch (error: any) {
+      // Nếu là lỗi từ axios, throw lại với thông tin chi tiết
+      if (error.response) {
+        const errorMessage = typeof error.response.data === 'string' 
+          ? error.response.data 
+          : error.response.data?.message || 'Unknown error';
+        throw new Error(errorMessage);
+      }
+      throw error;
+    }
+  },
+
+  removeMember: async (classId: number, accountId: number): Promise<void> => {
+    await apiClient.delete(`/classes/${classId}/members/${accountId}`);
+  },
+
+  getClassroomContent: async (classId: number): Promise<{ lessons: LessonSummary[]; tests: TestSummary[] }> => {
+    const response = await apiClient.get(`/classes/${classId}/content`);
+    return response.data;
+  },
+
+  getClassroomLeaderboard: async (classId: number): Promise<ClassMemberDTO[]> => {
+    const response = await apiClient.get(`/classes/${classId}/leaderboard`);
+    return response.data;
+  },
+
+  getTeacherClassroomContent: async (classId: number): Promise<{ lessons: LessonSummary[]; tests: TestSummary[] }> => {
+    const response = await apiClient.get(`/teacher/classes/${classId}/content`);
+    return response.data;
+  },
+
+  getLessonProgress: async (classId: number, lessonId: number): Promise<LessonProgressDetail[]> => {
+    const response = await apiClient.get(`/teacher/classes/${classId}/lessons/${lessonId}/progress`);
+    return response.data;
+  },
+
+  getTestProgress: async (classId: number, testId: number): Promise<TestProgressDetail[]> => {
+    const response = await apiClient.get(`/teacher/classes/${classId}/tests/${testId}/progress`);
+    return response.data;
+  },
+
+  getClassroomAnalytics: async (classId: number): Promise<ClassroomAnalytics> => {
+    const response = await apiClient.get(`/teacher/classes/${classId}/analytics`);
+    return response.data;
+  },
+};
+
+// Speaking Services
 export const speakingService = {
   saveResult: async (lessonId: number, conversationId: number, score: number) => {
     return apiClient.post('/progress/lessons/speaking', {

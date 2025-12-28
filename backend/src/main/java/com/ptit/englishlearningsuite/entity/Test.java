@@ -1,5 +1,6 @@
 package com.ptit.englishlearningsuite.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -12,7 +13,7 @@ import java.util.Set;
 @Getter
 @Setter
 @ToString
-@EqualsAndHashCode(exclude = "questions")
+@EqualsAndHashCode(exclude = {"questions", "teacher"})
 public class Test {
 
     @Id
@@ -25,6 +26,17 @@ public class Test {
     
     @Column(name = "difficulty_rating")
     private Integer difficultyRating = 1500;
+
+    @Column(name = "is_private")
+    private Boolean isPrivate = false;
+    
+    /**
+     * Giáo viên sở hữu bài thi này (null nếu là bài thi công khai)
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "teacher_id")
+    @JsonIgnore
+    private Account teacher;
 
     @OneToMany(mappedBy = "test", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Question> questions;
