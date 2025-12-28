@@ -33,8 +33,14 @@ const AppContent = () => {
 
   // Component để xử lý trang chủ
   const HomeRoute = () => {
-    if (isAuthenticated && isTeacher) {
-      // Teacher (bao gồm cả ADMIN) sẽ hiển thị TeacherHomePage với HomeHeader và TeacherDashboard
+    if (isAuthenticated && isAdmin) {
+      // Admin sẽ được chuyển đến trang admin
+      return <Navigate to="/admin" replace />;
+    }
+    // Chỉ hiển thị TeacherHomePage cho teacher (không phải admin)
+    // Vì isTeacher bao gồm cả admin, nên cần kiểm tra thêm !isAdmin
+    if (isAuthenticated && isTeacher && !isAdmin) {
+      // Teacher sẽ hiển thị TeacherHomePage với HomeHeader và TeacherDashboard
       return (
         <ProtectedRoute requireTeacher={true}>
           <TeacherHomePage />

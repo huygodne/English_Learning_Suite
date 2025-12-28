@@ -7,10 +7,10 @@ import TestEditor from '../../components/TestEditor';
 
 interface Classroom {
   id: number;
-  name: string;
+  className: string;
   classCode: string;
   teacherId: number;
-  teacherName: string;
+  teacherFullName: string;
   createdAt: string;
   memberCount: number;
 }
@@ -312,7 +312,7 @@ const TeacherDashboard: React.FC = () => {
                 key={classroom.id}
                 className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow"
               >
-                <h3 className="text-xl font-semibold text-slate-800 mb-3">{classroom.name}</h3>
+                <h3 className="text-xl font-semibold text-slate-800 mb-3">{classroom.className}</h3>
                 
                 <div className="space-y-2 mb-4">
                   <div className="flex items-center gap-2">
@@ -358,7 +358,7 @@ const TeacherDashboard: React.FC = () => {
 
       {/* Create Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
           <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
             <h2 className="text-2xl font-bold text-slate-800 mb-6">Tạo lớp học mới</h2>
             <form onSubmit={handleCreateClassroom}>
@@ -402,10 +402,11 @@ const TeacherDashboard: React.FC = () => {
 
       {/* Details Modal */}
       {selectedClassroom && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl p-8 max-w-5xl w-full mx-4 my-8 max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-slate-800">{selectedClassroom.name}</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-start justify-center z-[60] overflow-y-auto pt-28 pb-8">
+          <div className="bg-white rounded-3xl max-w-4xl w-full mx-4 mt-2 max-h-[75vh] shadow-2xl overflow-hidden flex flex-col">
+            <div className="overflow-y-auto flex-1 p-5">
+            <div className="flex justify-between items-center mb-5">
+              <h2 className="text-xl font-bold text-slate-800">{selectedClassroom.className}</h2>
               <button
                 onClick={() => {
                   setSelectedClassroom(null);
@@ -452,7 +453,7 @@ const TeacherDashboard: React.FC = () => {
             ) : (
               <>
                 {/* Class Info */}
-                <div className="mb-6 p-4 bg-slate-50 rounded-xl">
+                <div className="mb-5 p-4 bg-slate-50 rounded-xl">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
                       <span className="text-sm font-semibold text-slate-600">Mã lớp:</span>
@@ -505,8 +506,8 @@ const TeacherDashboard: React.FC = () => {
                 </div>
 
                 {/* Classroom Content - Lessons and Tests */}
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold text-slate-800 mb-4">Bài học và Bài kiểm tra</h3>
+                <div className="mb-5">
+                  <h3 className="text-base font-semibold text-slate-800 mb-3">Bài học và Bài kiểm tra</h3>
                   {loadingContent ? (
                     <div className="text-center py-8">
                       <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 mx-auto mb-2"></div>
@@ -653,7 +654,7 @@ const TeacherDashboard: React.FC = () => {
 
                 {/* Students Table */}
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-800 mb-4">Danh sách học sinh</h3>
+                  <h3 className="text-base font-semibold text-slate-800 mb-3">Danh sách học sinh</h3>
                   {loadingMembers ? (
                     <div className="text-center py-8">
                       <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 mx-auto mb-2"></div>
@@ -943,52 +944,57 @@ const TeacherDashboard: React.FC = () => {
                 </div>
               </>
             )}
+            </div>
           </div>
         </div>
       )}
 
       {/* Create/Edit Lesson Modal */}
       {showCreateLessonModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 overflow-y-auto p-4">
-          <div className="max-w-5xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-start justify-center z-[60] overflow-y-auto pt-28 pb-8">
+          <div className="w-full max-w-5xl mx-4">
             <LessonEditor
               mode="TEACHER"
               editingId={editingLessonId}
               onSave={async () => {
+                // Đóng modal ngay lập tức
                 setShowCreateLessonModal(false);
                 setEditingLessonId(null);
-                // Reload classroom content if a classroom is selected
+                // Reload classroom content nếu có (không block việc đóng modal)
                 if (selectedClassroom) {
-                  setLoadingContent(true);
-                  try {
-                    // Đợi để đảm bảo backend đã commit transaction
-                    await new Promise(resolve => setTimeout(resolve, 1000));
-                    // Reload nhiều lần để đảm bảo
-                    for (let i = 0; i < 3; i++) {
-                      try {
-                        const content = await classroomService.getTeacherClassroomContent(selectedClassroom.id);
-                        if (content && (content.lessons?.length > 0 || content.tests?.length > 0 || i === 2)) {
-                          setClassroomLessons(content?.lessons || []);
-                          setClassroomTests(content?.tests || []);
-                          console.log('Reloaded classroom content:', {
-                            lessons: content?.lessons?.length || 0,
-                            tests: content?.tests?.length || 0
-                          });
-                          break;
+                  // Chạy reload trong background, không đợi kết quả
+                  (async () => {
+                    try {
+                      setLoadingContent(true);
+                      // Đợi để đảm bảo backend đã commit transaction
+                      await new Promise(resolve => setTimeout(resolve, 1000));
+                      // Reload nhiều lần để đảm bảo
+                      for (let i = 0; i < 3; i++) {
+                        try {
+                          const content = await classroomService.getTeacherClassroomContent(selectedClassroom.id);
+                          if (content && (content.lessons?.length > 0 || content.tests?.length > 0 || i === 2)) {
+                            setClassroomLessons(content?.lessons || []);
+                            setClassroomTests(content?.tests || []);
+                            console.log('Reloaded classroom content:', {
+                              lessons: content?.lessons?.length || 0,
+                              tests: content?.tests?.length || 0
+                            });
+                            break;
+                          }
+                          if (i < 2) {
+                            await new Promise(resolve => setTimeout(resolve, 500));
+                          }
+                        } catch (err) {
+                          console.error(`Error reloading classroom content (attempt ${i + 1}):`, err);
+                          // Không throw error, chỉ log
                         }
-                        if (i < 2) {
-                          await new Promise(resolve => setTimeout(resolve, 500));
-                        }
-                      } catch (err) {
-                        console.error(`Error reloading classroom content (attempt ${i + 1}):`, err);
-                        if (i === 2) throw err;
                       }
+                    } catch (err) {
+                      console.error('Error reloading classroom content:', err);
+                    } finally {
+                      setLoadingContent(false);
                     }
-                  } catch (err) {
-                    console.error('Error reloading classroom content:', err);
-                  } finally {
-                    setLoadingContent(false);
-                  }
+                  })();
                 }
               }}
               onCancel={() => {
@@ -1002,46 +1008,50 @@ const TeacherDashboard: React.FC = () => {
 
       {/* Create/Edit Test Modal */}
       {showCreateTestModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 overflow-y-auto p-4">
-          <div className="max-w-5xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-start justify-center z-[60] overflow-y-auto pt-28 pb-8">
+          <div className="w-full max-w-5xl mx-4">
             <TestEditor
               mode="TEACHER"
               editingId={editingTestId}
               onSave={async () => {
+                // Đóng modal ngay lập tức
                 setShowCreateTestModal(false);
                 setEditingTestId(null);
-                // Reload classroom content if a classroom is selected
+                // Reload classroom content nếu có (không block việc đóng modal)
                 if (selectedClassroom) {
-                  setLoadingContent(true);
-                  try {
-                    // Đợi để đảm bảo backend đã commit transaction
-                    await new Promise(resolve => setTimeout(resolve, 1000));
-                    // Reload nhiều lần để đảm bảo
-                    for (let i = 0; i < 3; i++) {
-                      try {
-                        const content = await classroomService.getTeacherClassroomContent(selectedClassroom.id);
-                        if (content && (content.lessons?.length > 0 || content.tests?.length > 0 || i === 2)) {
-                          setClassroomLessons(content?.lessons || []);
-                          setClassroomTests(content?.tests || []);
-                          console.log('Reloaded classroom content:', {
-                            lessons: content?.lessons?.length || 0,
-                            tests: content?.tests?.length || 0
-                          });
-                          break;
+                  // Chạy reload trong background, không đợi kết quả
+                  (async () => {
+                    try {
+                      setLoadingContent(true);
+                      // Đợi để đảm bảo backend đã commit transaction
+                      await new Promise(resolve => setTimeout(resolve, 1000));
+                      // Reload nhiều lần để đảm bảo
+                      for (let i = 0; i < 3; i++) {
+                        try {
+                          const content = await classroomService.getTeacherClassroomContent(selectedClassroom.id);
+                          if (content && (content.lessons?.length > 0 || content.tests?.length > 0 || i === 2)) {
+                            setClassroomLessons(content?.lessons || []);
+                            setClassroomTests(content?.tests || []);
+                            console.log('Reloaded classroom content:', {
+                              lessons: content?.lessons?.length || 0,
+                              tests: content?.tests?.length || 0
+                            });
+                            break;
+                          }
+                          if (i < 2) {
+                            await new Promise(resolve => setTimeout(resolve, 500));
+                          }
+                        } catch (err) {
+                          console.error(`Error reloading classroom content (attempt ${i + 1}):`, err);
+                          // Không throw error, chỉ log
                         }
-                        if (i < 2) {
-                          await new Promise(resolve => setTimeout(resolve, 500));
-                        }
-                      } catch (err) {
-                        console.error(`Error reloading classroom content (attempt ${i + 1}):`, err);
-                        if (i === 2) throw err;
                       }
+                    } catch (err) {
+                      console.error('Error reloading classroom content:', err);
+                    } finally {
+                      setLoadingContent(false);
                     }
-                  } catch (err) {
-                    console.error('Error reloading classroom content:', err);
-                  } finally {
-                    setLoadingContent(false);
-                  }
+                  })();
                 }
               }}
               onCancel={() => {

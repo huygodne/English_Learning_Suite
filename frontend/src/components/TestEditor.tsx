@@ -156,6 +156,7 @@ const TestEditor: React.FC<TestEditorProps> = ({
     }
     try {
       setSavingTest(true);
+      setTestFormError('');
       const payload = {
         ...testForm,
         audioUrl: '',
@@ -166,17 +167,27 @@ const TestEditor: React.FC<TestEditorProps> = ({
       } else {
         await testService.createTest(payload);
       }
-      if (onSave) onSave();
+      // Gọi onSave trước để đóng modal ngay, không đợi reload content
+      if (onSave) {
+        try {
+          await onSave();
+        } catch (saveErr) {
+          // Lỗi trong onSave (như reload content) không nên chặn việc đóng modal
+          console.error('Error in onSave callback:', saveErr);
+        }
+      }
     } catch (err: any) {
-      setTestFormError(err?.response?.data?.message || 'Không thể lưu bài kiểm tra');
-    } finally {
+      console.error('Error saving test:', err);
+      const errorMessage = err?.response?.data?.message || err?.message || 'Không thể lưu bài kiểm tra';
+      setTestFormError(errorMessage);
       setSavingTest(false);
     }
   };
 
   return (
     <>
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl p-6 my-8 max-h-[90vh] overflow-y-auto">
+      <div className={`bg-white rounded-3xl shadow-xl w-full ${onCancel ? 'max-w-5xl max-h-[75vh]' : 'max-w-4xl my-8 max-h-[90vh]'} overflow-hidden flex flex-col`}>
+        <div className="overflow-y-auto flex-1 p-6">
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-xl font-semibold text-gray-900">
             {editingId ? 'Cập nhật bài kiểm tra' : 'Thêm bài kiểm tra mới'}
@@ -506,6 +517,7 @@ const TestEditor: React.FC<TestEditorProps> = ({
           </div>
         </div>
       )}
+        </div>
       </div>
     </>
   );

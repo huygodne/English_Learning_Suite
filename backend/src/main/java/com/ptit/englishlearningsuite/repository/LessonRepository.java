@@ -36,4 +36,18 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
      */
     @Query("SELECT l FROM Lesson l WHERE l.teacher.id = :teacherId")
     List<Lesson> findAllLessonsByTeacher(@Param("teacherId") Long teacherId);
+    
+    /**
+     * Tìm bài học theo ID và load tất cả vocabularies, grammars, conversations, practiceQuestions
+     * Sử dụng JOIN FETCH để tránh LazyInitializationException
+     */
+    @Query("SELECT DISTINCT l FROM Lesson l " +
+           "LEFT JOIN FETCH l.vocabularies " +
+           "LEFT JOIN FETCH l.grammars " +
+           "LEFT JOIN FETCH l.conversations c " +
+           "LEFT JOIN FETCH c.sentences " +
+           "LEFT JOIN FETCH l.practiceQuestions pq " +
+           "LEFT JOIN FETCH pq.answerOptions " +
+           "WHERE l.id = :id")
+    java.util.Optional<Lesson> findByIdWithDetails(@Param("id") Long id);
 }

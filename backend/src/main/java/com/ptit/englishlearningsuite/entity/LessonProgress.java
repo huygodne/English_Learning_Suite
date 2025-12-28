@@ -27,7 +27,12 @@ public class LessonProgress {
     @JoinColumn(name = "lesson_id", nullable = false)
     private Lesson lesson;
 
-    private int score; // Điểm từ vựng
+    @Column(name = "score")
+    private int score;
+
+    @Column(name = "speaking_score")
+    private Integer speakingScore;
+
     private boolean isCompleted;
 
     private Integer timeSpentSeconds;

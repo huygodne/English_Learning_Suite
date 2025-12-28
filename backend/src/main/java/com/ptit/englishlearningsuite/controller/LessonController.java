@@ -41,7 +41,15 @@ public class LessonController {
             LessonDetailDTO lessonDto = lessonService.getLessonById(id);
             return ResponseEntity.ok(lessonDto);
         } catch (RuntimeException e) {
+            // Log error for debugging
+            System.err.println("Error fetching lesson details for ID " + id + ": " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            // Catch any other exceptions (e.g., SQLException, DataAccessException)
+            System.err.println("Unexpected error fetching lesson details for ID " + id + ": " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 

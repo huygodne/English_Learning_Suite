@@ -189,7 +189,7 @@ const MyClassroomsPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
       <SiteHeader active="my-classrooms" />
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 pt-6">
         {/* Classroom Selector */}
         {classrooms.length > 1 && (
           <div className="mb-6">
@@ -219,10 +219,10 @@ const MyClassroomsPage: React.FC = () => {
             <div className="lg:col-span-2 space-y-6">
               {/* Header Banner */}
               <div className="bg-gradient-to-r from-primary-600 to-indigo-600 rounded-2xl p-6 shadow-xl text-white">
-                <h1 className="text-2xl font-bold mb-2">
+                <h1 className="text-2xl font-bold mb-2 break-words">
                   {selectedClassroom.className}
                 </h1>
-                <p className="text-primary-100">
+                <p className="text-primary-100 break-words">
                   Giáo viên: {selectedClassroom.teacherFullName || 'N/A'}
                 </p>
               </div>
@@ -307,12 +307,12 @@ const MyClassroomsPage: React.FC = () => {
                           className="bg-white/90 backdrop-blur-xl border-2 border-amber-200 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer"
                           onClick={() => navigate(`/tests/${test.id}`)}
                         >
-                          <div className="flex items-start justify-between mb-4">
-                            <h3 className="text-lg font-semibold text-slate-800 flex-1">
+                          <div className="flex items-start justify-between mb-4 gap-2">
+                            <h3 className="text-lg font-semibold text-slate-800 flex-1 break-words min-w-0">
                               {test.name}
                             </h3>
                             {isCompleted && (
-                              <span className="px-2 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold">
+                              <span className="px-2 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold flex-shrink-0">
                                 ✓ Đã làm
                               </span>
                             )}
@@ -398,7 +398,7 @@ const MyClassroomsPage: React.FC = () => {
                     <span>📢</span>
                     <span>Lời nhắn từ giáo viên</span>
                   </h3>
-                  <p className="text-slate-700 whitespace-pre-wrap">
+                  <p className="text-slate-700 whitespace-pre-wrap break-words">
                     {selectedClassroom.announcement}
                   </p>
                 </div>
@@ -444,14 +444,14 @@ const MyClassroomsPage: React.FC = () => {
                           }`}>
                             {index + 1}
                           </div>
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0 overflow-hidden">
                             <p className={`font-semibold truncate ${
                               isCurrentUser ? 'text-primary-700' : 'text-slate-800'
                             }`}>
                               {member.fullName || member.username}
                               {isCurrentUser && ' (Bạn)'}
                             </p>
-                            <p className="text-xs text-slate-600">
+                            <p className="text-xs text-slate-600 truncate">
                               Elo: {member.eloRating || 1500}
                             </p>
                           </div>

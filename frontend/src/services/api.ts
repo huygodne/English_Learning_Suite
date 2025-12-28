@@ -484,6 +484,17 @@ export const classroomService = {
   getClassroomAnalytics: async (classId: number): Promise<ClassroomAnalytics> => {
     const response = await apiClient.get(`/teacher/classes/${classId}/analytics`);
     return response.data;
+  },
+};
+
+// Speaking Services
+export const speakingService = {
+  saveResult: async (lessonId: number, conversationId: number, score: number) => {
+    return apiClient.post('/progress/lessons/speaking', {
+      lessonId,
+      conversationId,
+      score
+    });
   }
 };
 

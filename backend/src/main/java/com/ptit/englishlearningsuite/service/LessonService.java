@@ -74,8 +74,10 @@ public class LessonService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public LessonDetailDTO getLessonById(Long id) {
-        Lesson lesson = lessonRepository.findById(id)
+        // Sử dụng query với JOIN FETCH để load tất cả dữ liệu liên quan trong một lần query
+        Lesson lesson = lessonRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + id));
         return convertToDetailDto(lesson);
     }

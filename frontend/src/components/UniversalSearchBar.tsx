@@ -114,7 +114,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
 
   return (
     <>
-      <div ref={searchRef} className={`relative ${className}`}>
+      <div ref={searchRef} className={`relative w-full ${className}`}>
         <form onSubmit={handleSearchSubmit} className="relative">
           <input
             ref={inputRef}
@@ -122,8 +122,8 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setIsFocused(true)}
-            placeholder="Tìm kiếm bài học, kiểm tra hoặc dịch..."
-            className="w-full max-w-md px-4 py-2 pl-10 pr-10 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-sm"
+            placeholder="Tìm kiếm..."
+            className="w-full px-4 py-2 pl-10 pr-10 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-sm"
           />
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"
