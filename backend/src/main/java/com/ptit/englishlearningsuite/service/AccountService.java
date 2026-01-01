@@ -11,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,45 +32,49 @@ public class AccountService {
     @Autowired
     private EmailService emailService;
 
-    // --- BỔ SUNG HÀM LẤY USER ĐANG LOGIN (QUAN TRỌNG) ---
-    public Account getCurrentAccount() {
-        // 1. Lấy thông tin xác thực từ Context của Spring Security
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    // ... (Giữ nguyên các hàm getCurrentAccount, login, createAccountByAdmin, updateAccountByAdmin, deleteAccountByAdmin, findByUsername, convertToDto, normalizeRole) ...
 
-        // 2. Kiểm tra xem có đăng nhập chưa
+    public Account getCurrentAccount() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
             throw new RuntimeException("Người dùng chưa đăng nhập!");
         }
-
-        // 3. Lấy username (Spring Security mặc định trả về username qua hàm getName())
         String currentUsername = authentication.getName();
-
-        // 4. Tìm Account trong DB dựa trên username đó
         return accountRepository.findByUsername(currentUsername)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản: " + currentUsername));
     }
-    // -----------------------------------------------------
 
     public AccountDTO registerAccount(Account account) {
         if (accountRepository.findByUsername(account.getUsername()).isPresent()) {
-            throw new IllegalStateException("Username '" + account.getUsername() + "' already exists.");
+            throw new IllegalStateException("Tên đăng nhập '" + account.getUsername() + "' đã tồn tại.");
+        }
+        if (accountRepository.existsByEmail(account.getEmail())) {
+            throw new IllegalStateException("Email '" + account.getEmail() + "' đã được sử dụng.");
+        }
+        String phone = account.getPhoneNumber();
+        if (phone != null && !phone.isEmpty()) {
+            if (!phone.matches("\\d+")) {
+                throw new IllegalStateException("Số điện thoại không hợp lệ.");
+            }
+            if (phone.length() < 10 || phone.length() > 11) {
+                throw new IllegalStateException("Số điện thoại không hợp lệ (phải từ 10-11 số).");
+            }
         }
         String encodedPassword = passwordEncoder.encode(account.getPassword());
         account.setPassword(encodedPassword);
         account.setRole("USER");
-
         Account savedAccount = accountRepository.save(account);
         return convertToDto(savedAccount);
     }
 
     public AccountDTO login(String username, String rawPassword) {
         Account account = accountRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found or password incorrect."));
+                .orElseThrow(() -> new RuntimeException("Sai tên đăng nhập hoặc mật khẩu."));
 
         if (passwordEncoder.matches(rawPassword, account.getPassword())) {
             return convertToDto(account);
         } else {
-            throw new RuntimeException("User not found or password incorrect.");
+            throw new RuntimeException("Sai tên đăng nhập hoặc mật khẩu.");
         }
     }
 
@@ -81,15 +86,15 @@ public class AccountService {
 
     public AccountDTO createAccountByAdmin(AdminAccountRequest request) {
         if (request.getUsername() == null || request.getUsername().isBlank()) {
-            throw new IllegalArgumentException("Username is required");
+            throw new IllegalArgumentException("Tên đăng nhập không được bỏ trống.");
         }
         if (request.getPassword() == null || request.getPassword().isBlank()) {
-            throw new IllegalArgumentException("Password is required");
+            throw new IllegalArgumentException("Mật khẩu không được bỏ trống.");
         }
 
         Optional<Account> existing = accountRepository.findByUsername(request.getUsername());
         if (existing.isPresent()) {
-            throw new IllegalStateException("Username '" + request.getUsername() + "' already exists.");
+            throw new IllegalStateException("Tên đăng nhập '" + request.getUsername() + "' đã tồn tại.");
         }
 
         Account account = new Account();
@@ -103,7 +108,7 @@ public class AccountService {
 
     public AccountDTO updateAccountByAdmin(Long id, AdminAccountRequest request) {
         Account account = accountRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Account not found with id " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản với id: " + id));
 
         if (request.getFullName() != null) {
             account.setFullName(request.getFullName());
@@ -120,14 +125,13 @@ public class AccountService {
 
     public void deleteAccountByAdmin(Long id) {
         if (!accountRepository.existsById(id)) {
-            throw new IllegalArgumentException("Account not found with id " + id);
+            throw new IllegalArgumentException("Không tìm thấy tài khoản với id: " + id);
         }
         accountRepository.deleteById(id);
     }
 
     public Account findByUsername(String username) {
-        return accountRepository.findByUsername(username)
-                .orElse(null);
+        return accountRepository.findByUsername(username).orElse(null);
     }
 
     private AccountDTO convertToDto(Account account) {
@@ -146,42 +150,55 @@ public class AccountService {
         return role.trim().toUpperCase();
     }
 
+    @Transactional
     public void processForgotPassword(String email) {
-        // Tìm user bằng email
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với email: " + email));
 
-        // Tạo token ngẫu nhiên (UUID)
-        String token = java.util.UUID.randomUUID().toString();
+        Optional<PasswordResetToken> oldTokenOpt = tokenRepository.findByAccount(account);
 
-        // Lưu token vào DB
+        if (oldTokenOpt.isPresent()) {
+            PasswordResetToken oldToken = oldTokenOpt.get();
+
+            java.time.LocalDateTime expiryDate = oldToken.getExpiryDate();
+
+            java.time.LocalDateTime createdDate = expiryDate.minusMinutes(15);
+
+            java.time.LocalDateTime now = java.time.LocalDateTime.now();
+
+            long secondsPassed = java.time.temporal.ChronoUnit.SECONDS.between(createdDate, now);
+
+            if (secondsPassed < 60) {
+                long secondsLeft = 60 - secondsPassed;
+                if (secondsLeft < 0) secondsLeft = 0;
+                throw new RuntimeException("Bạn gửi yêu cầu quá nhanh. Vui lòng thử lại sau " + secondsLeft + " giây.");
+            }
+
+            tokenRepository.delete(oldToken);
+            tokenRepository.flush();
+        }
+
+        String token = java.util.UUID.randomUUID().toString();
         PasswordResetToken myToken = new PasswordResetToken(token, account);
         tokenRepository.save(myToken);
 
-        // Tạo link (trỏ về Frontend React)
         String resetUrl = "http://localhost:5173/reset-password?token=" + token;
 
-        // Gửi mail
         emailService.sendResetPasswordEmail(account.getEmail(), resetUrl);
     }
 
-    // 2. XỬ LÝ ĐẶT LẠI MẬT KHẨU
     public void resetPassword(String token, String newPassword) {
-        // Tìm token trong DB
         PasswordResetToken resetToken = tokenRepository.findByToken(token)
                 .orElseThrow(() -> new RuntimeException("Link không hợp lệ hoặc token sai."));
 
-        // Check hạn sử dụng
         if (resetToken.isExpired()) {
             throw new RuntimeException("Link đã hết hạn. Vui lòng gửi lại yêu cầu mới.");
         }
 
-        // Đổi mật khẩu cho User
         Account account = resetToken.getAccount();
         account.setPassword(passwordEncoder.encode(newPassword));
         accountRepository.save(account);
 
-        // Xóa token sau khi dùng xong để bảo mật
         tokenRepository.delete(resetToken);
     }
 }

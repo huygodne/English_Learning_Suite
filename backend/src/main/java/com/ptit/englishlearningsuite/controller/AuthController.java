@@ -42,16 +42,12 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> loginUser(@RequestBody LoginRequest loginRequest) {
         try {
-            // Xác thực thông tin đăng nhập
             accountService.login(loginRequest.getUsername(), loginRequest.getPassword());
 
-            // Lấy thông tin UserDetails để tạo token
             final UserDetails userDetails = userDetailsService.loadUserByUsername(loginRequest.getUsername());
 
-            // Tạo token
             final String jwt = jwtUtil.generateToken(userDetails);
 
-            // Trả về token cho client
             LoginResponse response = new LoginResponse();
             response.setJwt(jwt);
             return ResponseEntity.ok(response);
@@ -87,10 +83,6 @@ public class AuthController {
         }
     }
 
-    /**
-     * Endpoint để kiểm tra token còn hợp lệ không
-     * Frontend có thể gọi endpoint này khi refresh trang để kiểm tra token
-     */
     @GetMapping("/verify")
     public ResponseEntity<?> verifyToken() {
         try {
@@ -106,7 +98,6 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
             }
 
-            // Token hợp lệ, trả về thông tin user
             AccountDTO accountDto = new AccountDTO();
             accountDto.setId(account.getId());
             accountDto.setUsername(account.getUsername());
@@ -129,7 +120,6 @@ public class AuthController {
         }
     }
 
-    // API 2: Đặt mật khẩu mới (Frontend gửi token + pass mới)
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequestDTO request) {
         try {
@@ -140,9 +130,6 @@ public class AuthController {
         }
     }
 
-    /**
-     * Endpoint debug để kiểm tra authentication và authorities
-     */
     @GetMapping("/debug/auth")
     public ResponseEntity<?> debugAuth() {
         try {
@@ -162,7 +149,6 @@ public class AuthController {
                     .map(a -> a.getAuthority())
                     .collect(java.util.stream.Collectors.toList()));
 
-            // Lấy thông tin từ database
             Account account = accountService.findByUsername(authentication.getName());
             if (account != null) {
                 debugInfo.put("databaseRole", account.getRole());

@@ -936,12 +936,12 @@ const TeacherDashboard: React.FC = () => {
                     Đóng
                   </button>
                 </div>
-                <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                {/*<div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
                   <p className="text-sm text-blue-800">
-                    <strong>Lưu ý:</strong> Khi tạo bài học hoặc bài kiểm tra, hãy bật toggle "Chế độ nội bộ lớp" 
+                    <strong>Lưu ý:</strong> Khi tạo bài học hoặc bài kiểm tra, hãy bật toggle "Chế độ nội bộ lớp"
                     để bài học chỉ hiển thị cho học sinh trong các lớp của bạn.
                   </p>
-                </div>
+                </div>*/}
               </>
             )}
             </div>

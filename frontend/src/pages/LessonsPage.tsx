@@ -20,10 +20,8 @@ const LessonsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   
-  // Tính toán các bài học hiển thị dựa trên trang hiện tại
   const totalPages = Math.ceil(allLessons.length / itemsPerPage);
   
-  // Sử dụng useMemo để đảm bảo tính toán lại khi currentPage hoặc allLessons thay đổi
   const displayedLessons = useMemo(() => {
     if (!allLessons || allLessons.length === 0) {
       return [];
@@ -40,10 +38,8 @@ const LessonsPage: React.FC = () => {
     const fetchLessons = async () => {
       try {
         const data = await lessonService.getAllLessons();
-        // Sort theo level (dễ -> khó)
-        const sorted = [...data].sort((a, b) => a.level - b.level);
+        const sorted = [...data].sort((a, b) => a.id - b.id);
         setAllLessons(sorted);
-        // Reset về trang 1 khi tải lại danh sách
         setCurrentPage(1);
       } catch (err: any) {
         console.error('Error fetching lessons:', err);
@@ -55,12 +51,10 @@ const LessonsPage: React.FC = () => {
     fetchLessons();
   }, []);
 
-  // Cuộn lên đầu trang khi chuyển trang
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [currentPage]);
 
-  // Redirect to first lesson with activity param if activity is specified
   useEffect(() => {
     if (activityParam && allLessons.length > 0 && !loading) {
       const firstLesson = allLessons[0];
@@ -114,7 +108,6 @@ const LessonsPage: React.FC = () => {
   return (
     <div className="min-h-screen relative overflow-hidden">
       <ScenicBackground variant="meadow" />
-      {/* Header */}
       <SiteHeader active="lessons" className="relative z-10" />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative z-10">

@@ -639,7 +639,7 @@ const Register: React.FC = () => {
             <div className="space-y-5">
               <div>
                 <label htmlFor="username" className="block text-sm font-medium text-white mb-2">
-                  Tên đăng nhập
+                  Tên đăng nhập <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   id="username"
@@ -655,7 +655,7 @@ const Register: React.FC = () => {
               
               <div>
                 <label htmlFor="password" className="block text-sm font-medium text-white mb-2">
-                  Mật khẩu
+                  Mật khẩu <span className="text-red-500 ml-1">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -682,7 +682,7 @@ const Register: React.FC = () => {
               
               <div>
                 <label htmlFor="fullName" className="block text-sm font-medium text-white mb-2">
-                  Họ và tên
+                  Họ và tên <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   id="fullName"
@@ -697,7 +697,7 @@ const Register: React.FC = () => {
               </div>
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-white mb-2">
-                  Email
+                  Email <span className="text-red-500 ml-1">*</span>
                 </label>
                 <input
                   id="email"

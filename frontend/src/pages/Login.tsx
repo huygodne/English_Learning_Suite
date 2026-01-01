@@ -729,6 +729,15 @@ const Login: React.FC = () => {
               </button>
             </div>
 
+            <div className="flex justify-center mt-2 mb-4">
+              <Link
+                to="/forgot-password"
+                className="text-sm font-medium text-blue-300 hover:text-blue-100 transition-colors duration-300"
+              >
+                Quên mật khẩu?
+              </Link>
+            </div>
+
             <div className="text-center">
               <p className="text-sm text-white/70">
                 Chưa có tài khoản?{' '}
@@ -738,14 +747,7 @@ const Login: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center justify-end mt-2 mb-4 text-center">
-                          <Link
-                            to="/forgot-password"
-                            className="text-sm font-medium text-blue-300 hover:text-blue-100 transition-colors duration-300"
-                          >
-                            Quên mật khẩu?
-                          </Link>
-                        </div>
+
             </form>
           </div>
         </div>

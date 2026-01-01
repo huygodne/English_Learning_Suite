@@ -925,9 +925,9 @@ const AdminPage: React.FC = () => {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         ID
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Số bài
-                      </th>
+                      {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Số bài
+                          </th> */}
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Tên bài học
                       </th>
@@ -945,9 +945,9 @@ const AdminPage: React.FC = () => {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {lesson.id}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {lesson.lessonNumber}
-                        </td>
+                        {/* <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                {lesson.lessonNumber}
+                              </td> */}
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {lesson.name}
                         </td>
@@ -1626,7 +1626,7 @@ const AdminPage: React.FC = () => {
                     required
                   />
                 </div>
-                <div>
+                {/*<div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Số bài học *</label>
                   <input
                     type="number"
@@ -1636,7 +1636,7 @@ const AdminPage: React.FC = () => {
                     disabled={savingLesson}
                     required
                   />
-                </div>
+                </div>*/}
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -1668,7 +1668,7 @@ const AdminPage: React.FC = () => {
                     Phân tích AI để tự gán độ khó & trọng số kỹ năng
                   </label>
                 </div>
-                <div className="flex items-center gap-2">
+                {/*<div className="flex items-center gap-2">
                   <input
                     id="isPrivateLesson"
                     type="checkbox"
@@ -1682,7 +1682,7 @@ const AdminPage: React.FC = () => {
                   <label htmlFor="isPrivateLesson" className="text-sm text-gray-700">
                     Đặt làm bài học riêng tư (chỉ hiển thị cho học sinh trong lớp của bạn)
                   </label>
-                </div>
+                </div>*/}
               </div>
 
               {/* Vocabularies Section */}
@@ -1758,7 +1758,7 @@ const AdminPage: React.FC = () => {
                           }}
                           className="px-3 py-1 text-sm rounded border border-slate-200"
                         />
-                        <input
+                        {/*<input
                           type="text"
                           placeholder="URL ảnh"
                           value={vocab.imageUrl || ''}
@@ -1768,7 +1768,7 @@ const AdminPage: React.FC = () => {
                             setLessonForm(prev => ({ ...prev, vocabularies: newVocabs }));
                           }}
                           className="px-3 py-1 text-sm rounded border border-slate-200"
-                        />
+                        />*/}
                       </div>
                     </div>
                   ))}
@@ -2049,7 +2049,7 @@ const AdminPage: React.FC = () => {
                     Phân tích AI để tự gán độ khó cho bài kiểm tra
                   </label>
                 </div>
-                <div className="flex items-center gap-2">
+                {/*<div className="flex items-center gap-2">
                   <input
                     id="isPrivateTest"
                     type="checkbox"
@@ -2063,7 +2063,7 @@ const AdminPage: React.FC = () => {
                   <label htmlFor="isPrivateTest" className="text-sm text-gray-700">
                     Đặt làm bài kiểm tra riêng tư (chỉ hiển thị cho học sinh trong lớp của bạn)
                   </label>
-                </div>
+                </div>*/}
               </div>
 
               {/* Questions Section */}

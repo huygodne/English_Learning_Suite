@@ -119,7 +119,7 @@ const LessonList: React.FC<LessonListProps> = ({ lessons = [], progressByLesson 
             {/* Header with badges */}
             <div className="flex items-center justify-between mb-4 flex-shrink-0">
               <span className="bg-blue-100 text-blue-700 text-sm font-semibold px-3 py-1.5 rounded-full whitespace-nowrap">
-                Bài {lessonNumber}
+                Bài {lesson.id}
               </span>
               <span className={`text-sm font-semibold px-3 py-1.5 rounded-full whitespace-nowrap ${level.classes}`}>
                 {level.label}
