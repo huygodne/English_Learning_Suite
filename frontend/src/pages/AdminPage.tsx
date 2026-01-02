@@ -61,6 +61,7 @@ const AdminPage: React.FC = () => {
     fullName: '',
     password: '',
     role: 'USER' as 'ADMIN' | 'USER' | 'TEACHER',
+    email: '',
   });
 
   // Lessons management
@@ -329,7 +330,8 @@ const AdminPage: React.FC = () => {
       username: '',
       fullName: '',
       password: '',
-      role: 'USER'
+      role: 'USER',
+      email: ''
     });
     setUserFormError('');
     setIsUserModalOpen(true);
@@ -341,7 +343,8 @@ const AdminPage: React.FC = () => {
       username: account.username,
       fullName: account.fullName,
       password: '',
-      role: account.role as 'ADMIN' | 'USER' | 'TEACHER'
+      role: account.role as 'ADMIN' | 'USER' | 'TEACHER',
+      email: account.email || ''
     });
     setUserFormError('');
     setIsUserModalOpen(true);
@@ -356,6 +359,11 @@ const AdminPage: React.FC = () => {
   const handleUserFormSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setUserFormError('');
+
+    if (!userForm.email.trim()) {
+           setUserFormError('Vui lòng nhập email');
+           return;
+        }
     if (!userForm.username.trim() || !userForm.fullName.trim()) {
       setUserFormError('Vui lòng nhập đầy đủ tên đăng nhập và họ tên');
       return;
@@ -370,6 +378,7 @@ const AdminPage: React.FC = () => {
         const payload: Partial<AdminAccountPayload> = {
           username: userForm.username.trim(),
           fullName: userForm.fullName.trim(),
+          email: userForm.email.trim(),
           role: userForm.role,
         };
         if (userForm.password.trim()) {
@@ -381,6 +390,7 @@ const AdminPage: React.FC = () => {
           username: userForm.username.trim(),
           fullName: userForm.fullName.trim(),
           password: userForm.password.trim(),
+          email: userForm.email.trim(),
           role: userForm.role,
         });
       }
@@ -1530,7 +1540,7 @@ const AdminPage: React.FC = () => {
             )}
             <form className="space-y-4" onSubmit={handleUserFormSubmit}>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Tên đăng nhập</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Tên đăng nhập *</label>
                 <input
                   type="text"
                   value={userForm.username}
@@ -1540,7 +1550,7 @@ const AdminPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Họ và tên</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Họ và tên *</label>
                 <input
                   type="text"
                   value={userForm.fullName}
@@ -1562,7 +1572,18 @@ const AdminPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Vai trò</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+                <input
+                  type="email"
+                  value={userForm.email}
+                  onChange={(e) => setUserForm((prev) => ({ ...prev, email: e.target.value }))}
+                  className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary-300 focus:border-transparent"
+                  disabled={savingUser}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Vai trò *</label>
                 <select
                   value={userForm.role}
                   onChange={(e) => setUserForm((prev) => ({ ...prev, role: e.target.value as 'ADMIN' | 'USER' | 'TEACHER' }))}
