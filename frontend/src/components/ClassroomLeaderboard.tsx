@@ -75,7 +75,7 @@ const ClassroomLeaderboard: React.FC<ClassroomLeaderboardProps> = ({
 
   return (
     <motion.div
-      className="rounded-2xl p-6 bg-white border border-slate-200 shadow-lg"
+      className="rounded-3xl p-6 bg-gradient-to-br from-white to-slate-50 border-2 border-slate-200 shadow-xl"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
@@ -87,52 +87,45 @@ const ClassroomLeaderboard: React.FC<ClassroomLeaderboardProps> = ({
           {title}
         </h3>
         
-        {/* Filter buttons */}
-        <div className="flex gap-2 bg-slate-100 rounded-lg p-1">
+        {/* Filter buttons - Thiết kế mới đẹp hơn */}
+        <div className="flex gap-2 bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl p-1.5 shadow-inner">
           <button
             onClick={() => setSortBy('elo')}
-            className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${
+            className={`px-5 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
               sortBy === 'elo'
-                ? 'bg-white text-primary-700 shadow-sm'
-                : 'text-slate-600 hover:text-primary-600'
+                ? 'bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg transform scale-105'
+                : 'text-slate-600 hover:text-primary-600 hover:bg-white/50'
             }`}
           >
-            <span className="flex items-center gap-1">
-              <span>⭐</span>
+            <span className="flex items-center gap-2">
+              <span className="text-base">⭐</span>
               <span>ELO</span>
             </span>
           </button>
           <button
             onClick={() => setSortBy('xp')}
-            className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${
+            className={`px-5 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
               sortBy === 'xp'
-                ? 'bg-white text-primary-700 shadow-sm'
-                : 'text-slate-600 hover:text-primary-600'
+                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-lg transform scale-105'
+                : 'text-slate-600 hover:text-amber-600 hover:bg-white/50'
             }`}
           >
-            <span className="flex items-center gap-1">
-              <span>✨</span>
+            <span className="flex items-center gap-2">
+              <span className="text-base">✨</span>
               <span>XP</span>
             </span>
           </button>
         </div>
       </div>
 
-      {/* Tooltip giải thích */}
-      <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-        <p className="text-xs text-blue-700">
-          <strong>ELO</strong> phản ánh năng lực thực tế dựa trên kết quả làm bài. 
-          <strong>XP</strong> phản ánh sự chăm chỉ và thói quen học tập.
-        </p>
-      </div>
-
       {/* Leaderboard list */}
       {leaderboard.length === 0 ? (
-        <div className="text-center py-8 text-slate-500">
-          Chưa có dữ liệu xếp hạng
+        <div className="text-center py-12">
+          <div className="text-4xl mb-3">📊</div>
+          <p className="text-slate-500 font-medium">Chưa có dữ liệu xếp hạng</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {leaderboard.map((entry, index) => {
             const rank = index + 1;
             const isCurrentUser = entry.accountId === user?.id;
@@ -140,48 +133,48 @@ const ClassroomLeaderboard: React.FC<ClassroomLeaderboardProps> = ({
             return (
               <motion.div
                 key={entry.accountId}
-                className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${
+                className={`flex items-center gap-5 p-5 rounded-2xl border-2 transition-all duration-200 ${
                   isCurrentUser
-                    ? 'bg-gradient-to-r from-primary-50 to-secondary-50 border-primary-300 shadow-md'
-                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100 hover:shadow-md'
+                    ? 'bg-gradient-to-r from-primary-50 via-primary-50/80 to-white border-primary-400 shadow-lg'
+                    : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-lg'
                 }`}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05, duration: 0.3 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.03, duration: 0.3 }}
+                whileHover={{ scale: 1.02 }}
               >
-                {/* Rank */}
-                <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${getRankColor(rank)}`}>
+                {/* Rank - Thiết kế mới */}
+                <div className={`flex-shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-xl shadow-md ${getRankColor(rank)}`}>
                   {getRankIcon(rank)}
                 </div>
 
                 {/* User info - Đơn giản: chỉ tên */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className={`text-lg font-semibold truncate ${
+                  <div className="flex items-center gap-3">
+                    <p className={`text-xl font-bold truncate ${
                       isCurrentUser ? 'text-primary-700' : 'text-slate-900'
                     }`}>
                       {entry.fullName || entry.username}
                     </p>
                     {isCurrentUser && (
-                      <span className="text-xs font-semibold text-primary-600 bg-primary-100 px-2 py-0.5 rounded-full">
+                      <span className="text-xs font-bold text-white bg-gradient-to-r from-primary-500 to-primary-600 px-3 py-1 rounded-full shadow-sm">
                         Bạn
                       </span>
                     )}
                   </div>
-                  
                 </div>
 
-                {/* Main metric badge - Hiển thị ELO hoặc XP tùy theo tab */}
-                <div className="flex-shrink-0 text-right">
+                {/* Main metric badge - Thiết kế mới đẹp hơn */}
+                <div className="flex-shrink-0">
                   {sortBy === 'elo' ? (
-                    <div className="bg-primary-100 text-primary-700 px-4 py-2 rounded-lg">
-                      <div className="text-xs font-medium text-primary-600 mb-1">ELO</div>
-                      <div className="text-2xl font-bold">{entry.eloRating || 1500}</div>
+                    <div className="bg-gradient-to-br from-primary-500 to-primary-600 text-white px-6 py-3 rounded-xl shadow-lg">
+                      <div className="text-xs font-semibold opacity-90 mb-1 tracking-wide">ELO</div>
+                      <div className="text-3xl font-black">{entry.eloRating || 1500}</div>
                     </div>
                   ) : (
-                    <div className="bg-amber-100 text-amber-700 px-4 py-2 rounded-lg">
-                      <div className="text-xs font-medium text-amber-600 mb-1">XP</div>
-                      <div className="text-2xl font-bold">{(entry.totalXp || 0).toLocaleString()}</div>
+                    <div className="bg-gradient-to-br from-amber-500 to-amber-600 text-white px-6 py-3 rounded-xl shadow-lg">
+                      <div className="text-xs font-semibold opacity-90 mb-1 tracking-wide">XP</div>
+                      <div className="text-3xl font-black">{(entry.totalXp || 0).toLocaleString()}</div>
                     </div>
                   )}
                 </div>

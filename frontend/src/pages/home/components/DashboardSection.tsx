@@ -2,7 +2,6 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
-import TodayGoalCard from '../../../components/TodayGoalCard';
 import DashboardLessonsList from '../../../components/DashboardLessonsList';
 import DashboardTestsList from '../../../components/DashboardTestsList';
 import EnhancedLeaderboard from '../../../components/EnhancedLeaderboard';
@@ -261,19 +260,6 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
             </div>
           )}
 
-          {/* Review section: chỉ một ô mục tiêu hôm nay dẫn tới bài học */}
-          <div className="grid grid-cols-1 gap-5">
-            <TodayGoalCard
-              className="h-full"
-              srsTasks={{
-                // Tạm thời dùng số liệu xuất phát từ tổng bài học: số bài còn lại chưa hoàn thành
-                vocabularyToReview: 0,
-                newLessons: Math.max(0, (summary?.totalLessons ?? 0) - completedLessons)
-              }}
-              suggestedLessons={lessons}
-              onStartReview={onNavigateToLessons}
-            />
-          </div>
         </motion.div>
 
         {/* Right column: leaderboard + lịch streak bên dưới */}

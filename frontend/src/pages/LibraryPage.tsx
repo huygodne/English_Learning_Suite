@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { lessonService } from '../services/api';
 import { LessonSummary, LessonDetail, Vocabulary, Grammar } from '../types';
 import ScenicBackground from '../components/ScenicBackground';
 import SiteHeader from '../components/SiteHeader';
 import Breadcrumb from '../components/Breadcrumb';
+import Pagination from '../components/Pagination';
 
 interface LibraryItem {
   id: number;
@@ -23,6 +24,10 @@ const LibraryPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'vocabulary' | 'grammar'>('all');
   const [selectedItem, setSelectedItem] = useState<LibraryItem | null>(null);
+  const [selectedLetter, setSelectedLetter] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  const letterRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     const fetchAllData = async () => {
@@ -95,27 +100,101 @@ const LibraryPage: React.FC = () => {
     speechSynthesis.speak(utterance);
   };
 
-  const filteredItems = libraryItems.filter(item => {
-    const matchesSearch = 
-      item.english.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.vietnamese.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesFilter = filterType === 'all' || item.type === filterType;
-    
-    return matchesSearch && matchesFilter;
-  });
+  // Helper function to clean phonetic: remove leading/trailing slashes if present
+  const cleanPhonetic = (phonetic: string | undefined): string => {
+    if (!phonetic) return '';
+    return phonetic.trim().replace(/^\/+|\/+$/g, '');
+  };
+
+  const filteredItems = useMemo(() => {
+    return libraryItems.filter(item => {
+      const matchesSearch = 
+        item.english.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.vietnamese.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesFilter = filterType === 'all' || item.type === filterType;
+      
+      return matchesSearch && matchesFilter;
+    });
+  }, [libraryItems, searchTerm, filterType]);
 
   // Group items by first letter for dictionary-style display
-  const groupedItems = filteredItems.reduce((acc, item) => {
-    const firstLetter = item.english.charAt(0).toUpperCase();
-    if (!acc[firstLetter]) {
-      acc[firstLetter] = [];
-    }
-    acc[firstLetter].push(item);
-    return acc;
-  }, {} as Record<string, LibraryItem[]>);
+  const groupedItems = useMemo(() => {
+    return filteredItems.reduce((acc, item) => {
+      const firstLetter = item.english.charAt(0).toUpperCase();
+      if (!acc[firstLetter]) {
+        acc[firstLetter] = [];
+      }
+      acc[firstLetter].push(item);
+      return acc;
+    }, {} as Record<string, LibraryItem[]>);
+  }, [filteredItems]);
 
-  const sortedLetters = Object.keys(groupedItems).sort();
+  const sortedLetters = useMemo(() => {
+    return Object.keys(groupedItems).sort();
+  }, [groupedItems]);
+
+  // Get all letters A-Z for navigation
+  const allLetters = useMemo(() => {
+    return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  }, []);
+
+  // Pagination: Chỉ hiển thị các chữ cái trong trang hiện tại
+  const totalPages = Math.ceil(sortedLetters.length / itemsPerPage);
+  const displayedLetters = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    return sortedLetters.slice(startIndex, endIndex);
+  }, [sortedLetters, currentPage, itemsPerPage]);
+
+  // Reset page when search or filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+    setSelectedLetter(null);
+  }, [searchTerm, filterType]);
+
+  // Scroll to letter section
+  const scrollToLetter = (letter: string, immediate = false) => {
+    setSelectedLetter(letter);
+    const scroll = () => {
+      const element = letterRefs.current[letter];
+      if (element) {
+        const offset = 120; // Offset để không bị che bởi sticky header
+        const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
+        const offsetPosition = elementPosition - offset;
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        });
+      }
+    };
+    
+    if (immediate) {
+      scroll();
+    } else {
+      // Delay để đảm bảo component đã render
+      setTimeout(scroll, 200);
+    }
+  };
+
+  // Auto scroll when page changes and selectedLetter is set
+  useEffect(() => {
+    if (selectedLetter && displayedLetters.includes(selectedLetter)) {
+      const timer = setTimeout(() => {
+        const element = letterRefs.current[selectedLetter];
+        if (element) {
+          const offset = 120;
+          const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
+          const offsetPosition = elementPosition - offset;
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth'
+          });
+        }
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [currentPage, selectedLetter, displayedLetters]); // Re-scroll when page changes
 
   if (loading) {
     return (
@@ -223,6 +302,58 @@ const LibraryPage: React.FC = () => {
           </div>
         </motion.div>
 
+        {/* Quick Navigation A-Z */}
+        {filteredItems.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="bg-white/80 backdrop-blur-sm rounded-2xl p-4 mb-6 shadow-lg border border-white/20 sticky top-4 z-20"
+          >
+            <div className="flex items-center gap-2 flex-wrap justify-center">
+              <span className="text-sm font-semibold text-slate-600 mr-2">Chuyển đến:</span>
+              {allLetters.map((letter) => {
+                const hasData = sortedLetters.includes(letter);
+                const isInCurrentPage = displayedLetters.includes(letter);
+                return (
+                  <button
+                    key={letter}
+                    onClick={() => {
+                      if (hasData) {
+                        // Tìm trang chứa chữ cái này
+                        const letterIndex = sortedLetters.indexOf(letter);
+                        const pageForLetter = Math.floor(letterIndex / itemsPerPage) + 1;
+                        
+                        if (pageForLetter !== currentPage) {
+                          // Chuyển trang trước, scroll sẽ được xử lý bởi useEffect
+                          setCurrentPage(pageForLetter);
+                          setSelectedLetter(letter);
+                        } else {
+                          // Nếu đã ở đúng trang, chỉ cần scroll
+                          scrollToLetter(letter, true);
+                        }
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${
+                      hasData
+                        ? isInCurrentPage && selectedLetter === letter
+                          ? 'bg-blue-600 text-white shadow-md scale-110'
+                          : isInCurrentPage
+                          ? 'bg-blue-100 text-blue-700 hover:bg-blue-200 hover:scale-105'
+                          : 'bg-blue-50 text-blue-600 hover:bg-blue-100 hover:scale-105 border border-blue-200'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-50'
+                    }`}
+                    disabled={!hasData}
+                    title={hasData ? `Chuyển đến ${letter}` : `Không có dữ liệu cho ${letter}`}
+                  >
+                    {letter}
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+
         {/* Dictionary Content */}
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 md:p-8 shadow-lg border border-white/20">
           {filteredItems.length === 0 ? (
@@ -230,17 +361,26 @@ const LibraryPage: React.FC = () => {
               <p className="text-lg text-slate-600">Không tìm thấy kết quả nào</p>
             </div>
           ) : (
-            <div className="space-y-8">
-              {sortedLetters.map((letter) => (
-                <motion.div
-                  key={letter}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="border-b border-slate-200 pb-6 last:border-b-0"
-                >
-                  <h2 className="text-3xl font-bold text-blue-600 mb-4 sticky top-0 bg-white/80 backdrop-blur-sm py-2 z-10">
-                    {letter}
-                  </h2>
+            <>
+              <div className="space-y-8">
+                {displayedLetters.map((letter) => (
+                  <motion.div
+                    key={letter}
+                    ref={(el) => {
+                      letterRefs.current[letter] = el;
+                    }}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className={`border-b border-slate-200 pb-6 last:border-b-0 scroll-mt-24 ${
+                      selectedLetter === letter ? 'ring-2 ring-blue-500 rounded-xl p-4 -m-4' : ''
+                    }`}
+                  >
+                    <h2 className="text-3xl font-bold text-blue-600 mb-4 sticky top-20 bg-white/90 backdrop-blur-sm py-2 z-10 rounded-lg px-2">
+                      {letter}
+                      <span className="ml-3 text-base font-normal text-slate-500">
+                        ({groupedItems[letter].length} {groupedItems[letter].length === 1 ? 'mục' : 'mục'})
+                      </span>
+                    </h2>
                   <div className="grid gap-4">
                     {groupedItems[letter].map((item) => (
                       <motion.div
@@ -257,7 +397,7 @@ const LibraryPage: React.FC = () => {
                               </h3>
                               {item.type === 'vocabulary' && item.phonetic && (
                                 <span className="text-sm text-slate-500 italic">
-                                  /{item.phonetic}/
+                                  /{cleanPhonetic(item.phonetic)}/
                                 </span>
                               )}
                               <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
@@ -294,8 +434,32 @@ const LibraryPage: React.FC = () => {
                     ))}
                   </div>
                 </motion.div>
-              ))}
-            </div>
+                ))}
+              </div>
+
+              {/* Phân trang */}
+              {sortedLetters.length > itemsPerPage && (
+                <div className="mt-8">
+                  <div className="text-center mb-4">
+                    <p className="text-sm text-slate-600">
+                      Trang {currentPage} / {totalPages} - Hiển thị {displayedLetters.length} chữ cái trong tổng số {sortedLetters.length} chữ cái
+                    </p>
+                  </div>
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={(page) => {
+                      setCurrentPage(page);
+                      setSelectedLetter(null);
+                      // Scroll to top when page changes
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    itemsPerPage={itemsPerPage}
+                    totalItems={sortedLetters.length}
+                  />
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -324,7 +488,7 @@ const LibraryPage: React.FC = () => {
                   </h2>
                   {selectedItem.phonetic && (
                     <p className="text-lg text-slate-500 italic mb-2">
-                      /{selectedItem.phonetic}/
+                      /{cleanPhonetic(selectedItem.phonetic)}/
                     </p>
                   )}
                   <span className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${

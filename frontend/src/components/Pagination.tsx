@@ -66,7 +66,7 @@ const Pagination: React.FC<PaginationProps> = ({
       {/* Thông tin hiển thị */}
       {totalItems && (
         <div className="text-sm text-gray-600 font-medium">
-          Hiển thị {startItem} - {endItem} trong tổng số {totalItems} {itemsPerPage === 12 ? 'bài học' : 'bài kiểm tra'}
+          Hiển thị {startItem} - {endItem} trong tổng số {totalItems} {itemsPerPage === 12 ? 'bài học' : itemsPerPage === 20 ? 'mục' : 'bài kiểm tra'}
         </div>
       )}
 
