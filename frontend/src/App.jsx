@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'r
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ChatbotProvider } from './contexts/ChatbotContext';
 import { QuickPanelProvider, useQuickPanel } from './contexts/QuickPanelContext';
+import { ToastProvider } from './contexts/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import FloatingChatbot from './components/FloatingChatbot';
 import HomePage from './pages/HomePage';
@@ -135,9 +136,11 @@ function App() {
     <AuthProvider>
       <ChatbotProvider>
         <QuickPanelProvider>
-          <Router>
-            <AppContent />
-          </Router>
+          <ToastProvider>
+            <Router>
+              <AppContent />
+            </Router>
+          </ToastProvider>
         </QuickPanelProvider>
       </ChatbotProvider>
     </AuthProvider>

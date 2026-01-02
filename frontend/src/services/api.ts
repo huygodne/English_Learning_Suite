@@ -394,6 +394,23 @@ export interface ClassMemberDTO {
   eloRating: number;
 }
 
+export interface ClassroomLeaderboardDTO {
+  accountId: number;
+  fullName: string;
+  username: string;
+  joinedAt?: string;
+  eloRating: number;
+  totalXp?: number;
+  currentLevel?: number;
+  completedLessons?: number;
+  completedTests?: number;
+  averageTestScore?: number;
+  currentStreak?: number;
+  longestStreak?: number;
+  lessonTimeSpentSeconds?: number;
+  testTimeSpentSeconds?: number;
+}
+
 export interface ClassStatisticsDTO {
   classId: number;
   className: string;
@@ -474,8 +491,14 @@ export const classroomService = {
     return response.data;
   },
 
-  getClassroomLeaderboard: async (classId: number): Promise<ClassMemberDTO[]> => {
-    const response = await apiClient.get(`/classes/${classId}/leaderboard`);
+  getClassroomLeaderboard: async (
+    classId: number, 
+    sortBy: 'elo' | 'xp' = 'elo', 
+    limit: number = 10
+  ): Promise<ClassroomLeaderboardDTO[]> => {
+    const response = await apiClient.get(`/classes/${classId}/leaderboard`, {
+      params: { sortBy, limit }
+    });
     return response.data;
   },
 

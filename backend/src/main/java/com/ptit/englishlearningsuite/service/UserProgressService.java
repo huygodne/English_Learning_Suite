@@ -98,12 +98,21 @@ public class UserProgressService {
                 .mapToLong(Integer::longValue)
                 .sum();
 
-        double averageScore = testProgresses.stream()
+        double averageScore = testProgresses.isEmpty() ? 0.0 : testProgresses.stream()
                 .mapToInt(TestProgress::getScore)
                 .average()
-                .orElse(0);
+                .orElse(0.0);
 
-        LocalDateStreak streak = computeStreak(lessonProgresses);
+        // Tính streak từ cả lesson và test
+        LocalDateStreak streak = computeStreak(lessonProgresses, testProgresses);
+
+        // Tính XP theo công thức thống nhất: completedLessons * 120 + averageTestScore * 4
+        long totalXp = completedLessons * 120L + Math.round(averageScore * 4);
+        
+        // Tính level: mỗi level cần 1000 XP
+        int currentLevel = (int) (totalXp / 1000) + 1;
+        int xpInCurrentLevel = (int) (totalXp % 1000);
+        int xpToNextLevel = 1000 - xpInCurrentLevel;
 
         UserProgressSummaryDTO summaryDTO = new UserProgressSummaryDTO();
         summaryDTO.setAccountId(accountId);
@@ -126,16 +135,36 @@ public class UserProgressService {
                 .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .orElse(null));
+        // Thêm XP và Level
+        summaryDTO.setTotalXp(totalXp);
+        summaryDTO.setCurrentLevel(currentLevel);
+        summaryDTO.setXpInCurrentLevel(xpInCurrentLevel);
+        summaryDTO.setXpToNextLevel(xpToNextLevel);
         return summaryDTO;
     }
 
-    private LocalDateStreak computeStreak(List<LessonProgress> progresses) {
-        Set<LocalDate> completionDates = progresses.stream()
+    /**
+     * Tính streak từ cả lesson và test progress
+     * Streak được tính dựa trên các ngày có hoàn thành ít nhất 1 bài học hoặc 1 test
+     */
+    private LocalDateStreak computeStreak(List<LessonProgress> lessonProgresses, List<TestProgress> testProgresses) {
+        // Lấy tất cả các ngày hoàn thành từ lesson
+        Set<LocalDate> completionDates = lessonProgresses.stream()
                 .filter(LessonProgress::isCompleted)
                 .map(LessonProgress::getCompletedAt)
                 .filter(Objects::nonNull)
                 .map(LocalDate::from)
                 .collect(Collectors.toSet());
+
+        // Thêm các ngày hoàn thành từ test
+        Set<LocalDate> testCompletionDates = testProgresses.stream()
+                .map(TestProgress::getCompletedAt)
+                .filter(Objects::nonNull)
+                .map(LocalDate::from)
+                .collect(Collectors.toSet());
+        
+        // Gộp cả hai set (chỉ cần có ít nhất 1 hoạt động trong ngày là được tính)
+        completionDates.addAll(testCompletionDates);
 
         int longest = 0;
         int currentRun = 0;
@@ -145,6 +174,7 @@ public class UserProgressService {
                 .sorted()
                 .collect(Collectors.toList());
 
+        // Tính longest streak
         for (LocalDate date : sortedDates) {
             if (previousDate == null || previousDate.plusDays(1).equals(date)) {
                 currentRun++;
@@ -155,6 +185,7 @@ public class UserProgressService {
             previousDate = date;
         }
 
+        // Tính current streak
         int currentStreak = 0;
         if (!completionDates.isEmpty()) {
             LocalDate today = LocalDate.now();

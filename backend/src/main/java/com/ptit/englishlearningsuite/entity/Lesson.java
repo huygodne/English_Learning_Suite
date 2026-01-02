@@ -15,7 +15,7 @@ import java.util.Set;
 @Getter
 @Setter
 @ToString
-@EqualsAndHashCode(exclude = {"vocabularies", "grammars", "conversations", "practiceQuestions", "teacher"}) // Loại trừ các thuộc tính gây lặp
+@EqualsAndHashCode(exclude = {"vocabularies", "grammars", "conversations", "practiceQuestions", "teacher", "classroom"}) // Loại trừ các thuộc tính gây lặp
 public class Lesson {
 
     @Id
@@ -40,6 +40,14 @@ public class Lesson {
     @JoinColumn(name = "teacher_id")
     @JsonIgnore
     private Account teacher;
+    
+    /**
+     * Lớp học mà bài học này thuộc về (null nếu là bài học công khai hoặc không gán lớp cụ thể)
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "classroom_id")
+    @JsonIgnore
+    private Classroom classroom;
     
     // =================================================================
     // HYBRID RECOMMENDATION SYSTEM FIELDS

@@ -70,16 +70,20 @@ const ProfilePage: React.FC = () => {
 
   const completedLessons = summary?.completedLessons ?? lessonProgress.filter(l => l.isCompleted).length;
   const totalLessons = summary?.totalLessons ?? (allLessons.length || lessonProgress.length);
-  const averageTestScore = testProgress.length > 0
+  const averageTestScore = summary?.averageTestScore ?? (testProgress.length > 0
     ? testProgress.reduce((sum, t) => sum + t.score, 0) / testProgress.length
-    : 0;
+    : 0);
   const bestScore = testProgress.length > 0 ? Math.max(...testProgress.map((t) => t.score)) : 0;
-  const totalXP = completedLessons * 120 + Math.round(averageTestScore * 4);
-  const currentLevel = Math.floor(totalXP / 1000) + 1;
-  const xpInCurrentLevel = totalXP % 1000;
-  const xpToNextLevel = 1000 - xpInCurrentLevel;
-  const streakDays = summary?.currentStreak ?? Math.max(0, completedLessons);
-  const longestStreak = summary?.longestStreak ?? streakDays;
+  
+  // Sử dụng XP và Level từ backend (đã tính theo công thức thống nhất)
+  const totalXP = summary?.totalXp ?? (completedLessons * 120 + Math.round(averageTestScore * 4));
+  const currentLevel = summary?.currentLevel ?? (Math.floor(totalXP / 1000) + 1);
+  const xpInCurrentLevel = summary?.xpInCurrentLevel ?? (totalXP % 1000);
+  const xpToNextLevel = summary?.xpToNextLevel ?? (1000 - xpInCurrentLevel);
+  
+  // Streak từ backend (đã tính từ cả lesson và test)
+  const streakDays = summary?.currentStreak ?? 0;
+  const longestStreak = summary?.longestStreak ?? 0;
   const lessonTimeSpentSeconds = summary?.lessonTimeSpentSeconds ?? 0;
   const testTimeSpentSeconds = summary?.testTimeSpentSeconds ?? 0;
   

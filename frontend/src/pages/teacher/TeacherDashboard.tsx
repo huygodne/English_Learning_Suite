@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
+import { useConfirm } from '../../hooks/useConfirm';
 import { classroomService, ClassMemberDTO, lessonService, testService, LessonSummary, TestSummary, LessonProgressDetail, TestProgressDetail, ClassroomAnalytics } from '../../services/api';
 import LessonEditor from '../../components/LessonEditor';
 import TestEditor from '../../components/TestEditor';
+import ClassroomLeaderboard from '../../components/ClassroomLeaderboard';
 
 interface Classroom {
   id: number;
@@ -65,6 +68,8 @@ const TeacherDashboard: React.FC = () => {
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const { isTeacher } = useAuth();
+  const { showSuccess, showError, showInfo } = useToast();
+  const { confirm, ConfirmComponent } = useConfirm();
 
   useEffect(() => {
     fetchClassrooms();
@@ -108,7 +113,7 @@ const TeacherDashboard: React.FC = () => {
       const errorMessage = err.response?.status === 403
         ? 'Bạn không có quyền tạo lớp học. Vui lòng đảm bảo tài khoản của bạn có quyền TEACHER.'
         : 'Lỗi khi tạo lớp học: ' + (err.message || 'Unknown error');
-      alert(errorMessage);
+      showError(errorMessage);
       console.error('Error creating classroom:', err);
     } finally {
       setCreating(false);
@@ -198,23 +203,31 @@ const TeacherDashboard: React.FC = () => {
     if (statsError && membersError) {
       const statsErrorMessage = statsError.response?.data || statsError.message || 'Unknown error';
       const membersErrorMessage = membersError.response?.data || membersError.message || 'Unknown error';
-      alert('Không thể tải thông tin lớp học:\n- Thống kê: ' + statsErrorMessage + '\n- Danh sách thành viên: ' + membersErrorMessage);
+      showError(`Không thể tải thông tin lớp học. Thống kê: ${statsErrorMessage}. Danh sách thành viên: ${membersErrorMessage}`);
     } else if (statsError) {
       const errorMessage = statsError.response?.data || statsError.message || 'Unknown error';
-      alert('Không thể tải thống kê lớp học: ' + errorMessage + '\n\nDanh sách thành viên đã được tải thành công.');
+      showError(`Không thể tải thống kê lớp học: ${errorMessage}. Danh sách thành viên đã được tải thành công.`);
     } else if (membersError) {
       const errorMessage = membersError.response?.data || membersError.message || 'Unknown error';
-      alert('Không thể tải danh sách thành viên: ' + errorMessage + '\n\nThống kê đã được tải thành công.');
+      showError(`Không thể tải danh sách thành viên: ${errorMessage}. Thống kê đã được tải thành công.`);
     }
   };
 
   const handleRemoveMember = async (classroomId: number, accountId: number) => {
     if (!isTeacher) {
-      alert('Bạn không có quyền thực hiện thao tác này');
+      showError('Bạn không có quyền thực hiện thao tác này');
       return;
     }
 
-    if (!window.confirm('Bạn có chắc chắn muốn loại bỏ học sinh này khỏi lớp học?')) {
+    const confirmed = await confirm({
+      title: 'Xác nhận loại bỏ học sinh',
+      message: 'Bạn có chắc chắn muốn loại bỏ học sinh này khỏi lớp học?',
+      confirmText: 'Loại bỏ',
+      cancelText: 'Hủy',
+      type: 'warning',
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -225,9 +238,9 @@ const TeacherDashboard: React.FC = () => {
       setClassMembers(members);
       // Reload classrooms to update member count
       await fetchClassrooms();
-      alert('Đã loại bỏ học sinh khỏi lớp học thành công');
+      showSuccess('Đã loại bỏ học sinh khỏi lớp học thành công');
     } catch (err: any) {
-      alert('Không thể loại bỏ học sinh: ' + (err.message || 'Unknown error'));
+      showError('Không thể loại bỏ học sinh: ' + (err.message || 'Unknown error'));
       console.error('Error removing member:', err);
     }
   };
@@ -235,16 +248,9 @@ const TeacherDashboard: React.FC = () => {
   const copyClassCode = async (classCode: string) => {
     try {
       await navigator.clipboard.writeText(classCode);
-      // Show toast notification instead of alert
-      const toast = document.createElement('div');
-      toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
-      toast.textContent = `Đã sao chép mã lớp: ${classCode}`;
-      document.body.appendChild(toast);
-      setTimeout(() => {
-        toast.remove();
-      }, 3000);
+      showSuccess(`Đã sao chép mã lớp: ${classCode}`);
     } catch (err) {
-      alert('Không thể sao chép mã lớp. Vui lòng sao chép thủ công: ' + classCode);
+      showError('Không thể sao chép mã lớp. Vui lòng sao chép thủ công: ' + classCode);
     }
   };
 
@@ -273,7 +279,9 @@ const TeacherDashboard: React.FC = () => {
   }
 
   return (
-    <div className="p-8">
+    <>
+      <ConfirmComponent />
+      <div className="p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-slate-800">Quản lý lớp học</h1>
@@ -402,8 +410,8 @@ const TeacherDashboard: React.FC = () => {
 
       {/* Details Modal */}
       {selectedClassroom && (
-        <div className="fixed inset-0 bg-black/50 flex items-start justify-center z-[60] overflow-y-auto pt-28 pb-8">
-          <div className="bg-white rounded-3xl max-w-4xl w-full mx-4 mt-2 max-h-[75vh] shadow-2xl overflow-hidden flex flex-col">
+        <div className="fixed inset-0 bg-black/50 flex items-start justify-center z-[60] overflow-y-auto pt-20 pb-8">
+          <div className="bg-white rounded-3xl max-w-6xl w-full mx-4 mt-2 max-h-[90vh] shadow-2xl overflow-hidden flex flex-col">
             <div className="overflow-y-auto flex-1 p-5">
             <div className="flex justify-between items-center mb-5">
               <h2 className="text-xl font-bold text-slate-800">{selectedClassroom.className}</h2>
@@ -505,6 +513,15 @@ const TeacherDashboard: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Classroom Leaderboard */}
+                <div className="mb-5">
+                  <ClassroomLeaderboard 
+                    classId={selectedClassroom.id} 
+                    title="Bảng Xếp Hạng Lớp Học"
+                    limit={10}
+                  />
+                </div>
+
                 {/* Classroom Content - Lessons and Tests */}
                 <div className="mb-5">
                   <h3 className="text-base font-semibold text-slate-800 mb-3">Bài học và Bài kiểm tra</h3>
@@ -561,13 +578,20 @@ const TeacherDashboard: React.FC = () => {
                                   </button>
                                   <button
                                     onClick={async () => {
-                                      if (window.confirm(`Bạn có chắc chắn muốn xóa bài học "${lesson.name}"?`)) {
+                                      const confirmed = await confirm({
+                                        title: 'Xác nhận xóa bài học',
+                                        message: `Bạn có chắc chắn muốn xóa bài học "${lesson.name}"?`,
+                                        confirmText: 'Xóa',
+                                        cancelText: 'Hủy',
+                                        type: 'danger',
+                                      });
+                                      if (confirmed) {
                                         try {
                                           await lessonService.deleteLesson(lesson.id);
                                           setClassroomLessons(classroomLessons.filter(l => l.id !== lesson.id));
-                                          alert('Đã xóa bài học thành công');
+                                          showSuccess('Đã xóa bài học thành công');
                                         } catch (err: any) {
-                                          alert('Không thể xóa bài học: ' + (err.response?.data || err.message));
+                                          showError('Không thể xóa bài học: ' + (err.response?.data || err.message));
                                         }
                                       }
                                     }}
@@ -607,7 +631,7 @@ const TeacherDashboard: React.FC = () => {
                                           setTestProgress(progress);
                                           setLessonProgress([]);
                                         } catch (err: any) {
-                                          alert('Không thể tải progress: ' + (err.response?.data || err.message));
+                                          showError('Không thể tải progress: ' + (err.response?.data || err.message));
                                         } finally {
                                           setLoadingProgress(false);
                                         }
@@ -628,13 +652,20 @@ const TeacherDashboard: React.FC = () => {
                                   </button>
                                   <button
                                     onClick={async () => {
-                                      if (window.confirm(`Bạn có chắc chắn muốn xóa bài kiểm tra "${test.name}"?`)) {
+                                      const confirmed = await confirm({
+                                        title: 'Xác nhận xóa bài kiểm tra',
+                                        message: `Bạn có chắc chắn muốn xóa bài kiểm tra "${test.name}"?`,
+                                        confirmText: 'Xóa',
+                                        cancelText: 'Hủy',
+                                        type: 'danger',
+                                      });
+                                      if (confirmed) {
                                         try {
                                           await testService.deleteTest(test.id);
                                           setClassroomTests(classroomTests.filter(t => t.id !== test.id));
-                                          alert('Đã xóa bài kiểm tra thành công');
+                                          showSuccess('Đã xóa bài kiểm tra thành công');
                                         } catch (err: any) {
-                                          alert('Không thể xóa bài kiểm tra: ' + (err.response?.data || err.message));
+                                          showError('Không thể xóa bài kiểm tra: ' + (err.response?.data || err.message));
                                         }
                                       }
                                     }}
@@ -956,6 +987,7 @@ const TeacherDashboard: React.FC = () => {
             <LessonEditor
               mode="TEACHER"
               editingId={editingLessonId}
+              classroomId={selectedClassroom?.id || null}
               onSave={async () => {
                 // Đóng modal ngay lập tức
                 setShowCreateLessonModal(false);
@@ -1013,6 +1045,7 @@ const TeacherDashboard: React.FC = () => {
             <TestEditor
               mode="TEACHER"
               editingId={editingTestId}
+              classroomId={selectedClassroom?.id || null}
               onSave={async () => {
                 // Đóng modal ngay lập tức
                 setShowCreateTestModal(false);
@@ -1063,6 +1096,7 @@ const TeacherDashboard: React.FC = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
 

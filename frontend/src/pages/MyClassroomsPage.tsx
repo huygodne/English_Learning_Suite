@@ -13,6 +13,7 @@ import {
 } from '../services/api';
 import SiteHeader from '../components/SiteHeader';
 import LessonList from '../components/LessonList';
+import ClassroomLeaderboard from '../components/ClassroomLeaderboard';
 import JoinClassroom from '../components/JoinClassroom';
 
 const MyClassroomsPage: React.FC = () => {
@@ -22,7 +23,7 @@ const MyClassroomsPage: React.FC = () => {
   const [selectedClassroom, setSelectedClassroom] = useState<ClassroomDTO | null>(null);
   const [classroomLessons, setClassroomLessons] = useState<LessonSummary[]>([]);
   const [classroomTests, setClassroomTests] = useState<TestSummary[]>([]);
-  const [leaderboard, setLeaderboard] = useState<ClassMemberDTO[]>([]);
+  // Leaderboard được quản lý bởi component ClassroomLeaderboard
   const [lessonProgress, setLessonProgress] = useState<UserLessonProgress[]>([]);
   const [testProgress, setTestProgress] = useState<UserTestProgress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,17 +65,16 @@ const MyClassroomsPage: React.FC = () => {
     if (!selectedClassroom || !user?.id) return;
 
     try {
-      // Fetch classroom content, leaderboard, and progress in parallel
-      const [contentData, leaderboardData, lessonProgressData, testProgressData] = await Promise.all([
+      // Fetch classroom content and progress in parallel
+      // Leaderboard được fetch bởi component ClassroomLeaderboard
+      const [contentData, lessonProgressData, testProgressData] = await Promise.all([
         classroomService.getClassroomContent(selectedClassroom.id),
-        classroomService.getClassroomLeaderboard(selectedClassroom.id),
         userProgressService.getLessonProgress(user.id),
         userProgressService.getTestProgress(user.id)
       ]);
 
       setClassroomLessons(contentData.lessons);
       setClassroomTests(contentData.tests);
-      setLeaderboard(leaderboardData);
       setLessonProgress(lessonProgressData);
       setTestProgress(testProgressData);
     } catch (err: any) {
@@ -129,7 +129,6 @@ const MyClassroomsPage: React.FC = () => {
         setSelectedClassroom(null);
         setClassroomLessons([]);
         setClassroomTests([]);
-        setLeaderboard([]);
       }
       alert('Đã rời khỏi lớp học thành công');
     } catch (err: any) {
@@ -142,12 +141,7 @@ const MyClassroomsPage: React.FC = () => {
     fetchClassrooms();
   };
 
-  // Get user's rank in leaderboard
-  const getUserRank = (): number => {
-    if (!user?.id) return 0;
-    const index = leaderboard.findIndex(m => m.accountId === user.id);
-    return index >= 0 ? index + 1 : 0;
-  };
+  // getUserRank không cần nữa vì component ClassroomLeaderboard tự xử lý
 
   if (loading) {
     return (
@@ -417,59 +411,14 @@ const MyClassroomsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Class Leaderboard */}
-              <div className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-6 shadow-lg">
-                <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                  <span>🏆</span>
-                  <span>Bảng xếp hạng lớp</span>
-                </h3>
-                {leaderboard.length > 0 ? (
-                  <div className="space-y-3">
-                    {leaderboard.map((member, index) => {
-                      const isCurrentUser = member.accountId === user?.id;
-                      return (
-                        <div
-                          key={member.accountId}
-                          className={`flex items-center gap-3 p-3 rounded-xl ${
-                            isCurrentUser
-                              ? 'bg-primary-50 border-2 border-primary-300'
-                              : 'bg-slate-50 border border-slate-200'
-                          }`}
-                        >
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
-                            index === 0 ? 'bg-yellow-400 text-yellow-900' :
-                            index === 1 ? 'bg-slate-300 text-slate-700' :
-                            index === 2 ? 'bg-amber-600 text-white' :
-                            'bg-slate-200 text-slate-600'
-                          }`}>
-                            {index + 1}
-                          </div>
-                          <div className="flex-1 min-w-0 overflow-hidden">
-                            <p className={`font-semibold truncate ${
-                              isCurrentUser ? 'text-primary-700' : 'text-slate-800'
-                            }`}>
-                              {member.fullName || member.username}
-                              {isCurrentUser && ' (Bạn)'}
-                            </p>
-                            <p className="text-xs text-slate-600 truncate">
-                              Elo: {member.eloRating || 1500}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                    {getUserRank() === 0 && (
-                      <p className="text-sm text-slate-500 text-center pt-2">
-                        Bạn chưa có trong top 10
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-500 text-center py-4">
-                    Chưa có dữ liệu xếp hạng
-                  </p>
-                )}
-              </div>
+              {/* Class Leaderboard - Sử dụng component mới với đầy đủ thông tin */}
+              {selectedClassroom && (
+                <ClassroomLeaderboard 
+                  classId={selectedClassroom.id} 
+                  title="Bảng Xếp Hạng Lớp"
+                  limit={10}
+                />
+              )}
 
               {/* Leave Classroom Button */}
               <button

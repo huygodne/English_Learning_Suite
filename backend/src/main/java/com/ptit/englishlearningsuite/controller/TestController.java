@@ -61,19 +61,39 @@ public class TestController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> createTest(@RequestBody TestRequestDTO request) {
-        Test test = testService.createTest(request);
+        try {
+            Test test = testService.createTest(request);
 
-        if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
-            try {
-                TestAnalysisResult analysis = testAIService.analyzeTest(test);
-                testAIService.applyAnalysisResult(test, analysis);
-            } catch (Exception e) {
-                // Không làm fail request, chỉ log lỗi
-                System.err.println("Test AI analysis failed for test " + test.getId() + ": " + e.getMessage());
+            if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
+                try {
+                    TestAnalysisResult analysis = testAIService.analyzeTest(test);
+                    testAIService.applyAnalysisResult(test, analysis);
+                } catch (Exception e) {
+                    // Không làm fail request, chỉ log lỗi
+                    System.err.println("Test AI analysis failed for test " + test.getId() + ": " + e.getMessage());
+                }
             }
-        }
 
-        return ResponseEntity.ok(testService.getTestById(test.getId()));
+            // Trả về test detail, nếu có lỗi thì trả về summary thay vì fail
+            try {
+                return ResponseEntity.ok(testService.getTestById(test.getId()));
+            } catch (Exception e) {
+                // Nếu không lấy được detail (có thể do quyền), trả về summary
+                System.err.println("Warning: Could not get test details, returning summary instead: " + e.getMessage());
+                TestSummaryDTO summary = testService.getAllTests().stream()
+                        .filter(t -> t.getId().equals(test.getId()))
+                        .findFirst()
+                        .orElse(null);
+                if (summary != null) {
+                    return ResponseEntity.ok(summary);
+                }
+                // Nếu vẫn không tìm thấy, trả về thông tin cơ bản
+                return ResponseEntity.ok(Collections.singletonMap("id", test.getId()));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error creating test: " + e.getMessage());
+        }
     }
 
     @PutMapping("/{id}")

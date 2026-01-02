@@ -18,6 +18,11 @@ public class UserProgressSummaryDTO {
     private long testTimeSpentSeconds;
     private LocalDateTime lastLessonCompletedAt;
     private LocalDateTime lastTestCompletedAt;
+    // XP và Level
+    private long totalXp;
+    private int currentLevel;
+    private int xpInCurrentLevel;
+    private int xpToNextLevel;
 }
 
 

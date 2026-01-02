@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 interface ToastProps {
   message: string;
-  type?: 'success' | 'error' | 'info';
+  type?: 'success' | 'error' | 'info' | 'warning';
   onClose: () => void;
   duration?: number;
 }
@@ -21,12 +21,14 @@ const Toast: React.FC<ToastProps> = ({ message, type = 'info', onClose, duration
     success: 'bg-green-500',
     error: 'bg-red-500',
     info: 'bg-blue-500',
+    warning: 'bg-orange-500',
   }[type];
 
   const icon = {
     success: '✓',
     error: '✗',
     info: 'ℹ',
+    warning: '⚠',
   }[type];
 
   return (

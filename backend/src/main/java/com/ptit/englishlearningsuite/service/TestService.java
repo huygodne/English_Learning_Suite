@@ -3,6 +3,7 @@ package com.ptit.englishlearningsuite.service;
 import com.ptit.englishlearningsuite.dto.*;
 import com.ptit.englishlearningsuite.entity.*;
 import com.ptit.englishlearningsuite.repository.AccountRepository;
+import com.ptit.englishlearningsuite.repository.ClassroomRepository;
 import com.ptit.englishlearningsuite.repository.QuestionRepository;
 import com.ptit.englishlearningsuite.repository.TestProgressRepository;
 import com.ptit.englishlearningsuite.repository.TestRepository;
@@ -30,6 +31,9 @@ public class TestService {
 
     @Autowired
     private QuestionRepository questionRepository;
+    
+    @Autowired
+    private ClassroomRepository classroomRepository;
 
     @Autowired
     private AccountRepository accountRepository; // Thêm AccountRepository
@@ -253,6 +257,20 @@ public class TestService {
             test.setTeacher(null);
             test.setIsPrivate(false);
         }
+        
+        // Gán classroom_id nếu có trong request
+        if (req.getClassroomId() != null) {
+            Classroom classroom = classroomRepository.findById(req.getClassroomId())
+                    .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
+            // Kiểm tra quyền: chỉ giáo viên của lớp mới có thể gán bài kiểm tra cho lớp đó
+            if (currentAccount != null && classroom.getTeacher() != null) {
+                if (!classroom.getTeacher().getId().equals(currentAccount.getId()) && 
+                    !"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
+                    throw new RuntimeException("You don't have permission to assign tests to this classroom");
+                }
+            }
+            test.setClassroom(classroom);
+        }
 
         Test savedTest = testRepository.save(test);
         
@@ -308,6 +326,24 @@ public class TestService {
         test.setLevel(req.getLevel());
         if (req.getAudioUrl() != null && !req.getAudioUrl().isEmpty()) {
             test.setAudioUrl(req.getAudioUrl());
+        }
+        
+        // Cập nhật classroom_id nếu có trong request
+        if (req.getClassroomId() != null) {
+            Classroom classroom = classroomRepository.findById(req.getClassroomId())
+                    .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
+            Account currentAccount = SecurityUtils.getAuthenticatedAccount();
+            // Kiểm tra quyền: chỉ giáo viên của lớp mới có thể gán bài kiểm tra cho lớp đó
+            if (currentAccount != null && classroom.getTeacher() != null) {
+                if (!classroom.getTeacher().getId().equals(currentAccount.getId()) && 
+                    !"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
+                    throw new RuntimeException("You don't have permission to assign tests to this classroom");
+                }
+            }
+            test.setClassroom(classroom);
+        } else {
+            // Nếu không có classroomId trong request, giữ nguyên giá trị hiện tại (không xóa)
+            // Chỉ xóa nếu explicitly set to null (không hỗ trợ trong DTO hiện tại)
         }
 
         // 3. Cập nhật DANH SÁCH CÂU HỎI (Questions)

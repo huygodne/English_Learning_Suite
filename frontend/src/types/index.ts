@@ -235,6 +235,11 @@ export interface UserProgressSummary {
   testTimeSpentSeconds: number;
   lastLessonCompletedAt?: string;
   lastTestCompletedAt?: string;
+  // XP và Level (từ backend)
+  totalXp?: number;
+  currentLevel?: number;
+  xpInCurrentLevel?: number;
+  xpToNextLevel?: number;
 }
 
 export interface TranslationResponse {
@@ -364,6 +369,10 @@ export interface LessonRequestDTO {
    * Nếu true: bài học sẽ là riêng tư, chỉ hiển thị cho học sinh trong lớp của giáo viên
    */
   isPrivate?: boolean;
+  /**
+   * ID của lớp học mà bài học này thuộc về
+   */
+  classroomId?: number;
 }
 
 export interface AnswerOptionRequest {
@@ -391,6 +400,10 @@ export interface TestRequestDTO {
    * Nếu true: bài kiểm tra sẽ là riêng tư, chỉ hiển thị cho học sinh trong lớp của giáo viên
    */
   isPrivate?: boolean;
+  /**
+   * ID của lớp học mà bài kiểm tra này thuộc về
+   */
+  classroomId?: number;
 }
 
 // Statistics Types

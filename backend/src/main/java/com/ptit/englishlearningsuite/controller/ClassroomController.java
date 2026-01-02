@@ -2,8 +2,10 @@ package com.ptit.englishlearningsuite.controller;
 
 import com.ptit.englishlearningsuite.dto.ClassMemberDTO;
 import com.ptit.englishlearningsuite.dto.ClassroomDTO;
+import com.ptit.englishlearningsuite.dto.ClassroomLeaderboardDTO;
 import com.ptit.englishlearningsuite.dto.CreateClassroomRequest;
 import com.ptit.englishlearningsuite.dto.JoinClassroomRequest;
+import com.ptit.englishlearningsuite.service.UserProgressService;
 import com.ptit.englishlearningsuite.entity.Account;
 import com.ptit.englishlearningsuite.entity.ClassMember;
 import com.ptit.englishlearningsuite.entity.Classroom;
@@ -28,8 +30,6 @@ import com.ptit.englishlearningsuite.entity.LessonProgress;
 import com.ptit.englishlearningsuite.entity.TestProgress;
 import com.ptit.englishlearningsuite.entity.Lesson;
 import com.ptit.englishlearningsuite.entity.Test;
-import com.ptit.englishlearningsuite.dto.LessonSummaryDTO;
-import com.ptit.englishlearningsuite.dto.TestSummaryDTO;
 import com.ptit.englishlearningsuite.util.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -70,6 +70,9 @@ public class ClassroomController {
 
     @Autowired
     private LessonRepository lessonRepository;
+    
+    @Autowired
+    private UserProgressService userProgressService;
 
     @Autowired
     private TestRepository testRepository;
@@ -354,6 +357,53 @@ public class ClassroomController {
     }
 
     /**
+     * Loại bỏ học sinh khỏi lớp học - Chỉ cho phép TEACHER (chủ lớp) hoặc ADMIN
+     */
+    @DeleteMapping("/classes/{classId}/members/{accountId}")
+    @PreAuthorize("hasRole('TEACHER') or hasRole('ADMIN')")
+    public ResponseEntity<?> removeMember(@PathVariable Long classId, @PathVariable Long accountId) {
+        try {
+            Account teacher = SecurityUtils.getAuthenticatedAccount();
+            Classroom classroom = classroomRepository.findById(classId)
+                    .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
+
+            // ADMIN có thể xóa thành viên khỏi bất kỳ lớp nào
+            boolean isAdmin = "ADMIN".equalsIgnoreCase(teacher.getRole());
+            
+            // Kiểm tra giáo viên có phải là chủ lớp không (trừ ADMIN)
+            if (!isAdmin) {
+                if (classroom.getTeacher() == null || !classroom.getTeacher().getId().equals(teacher.getId())) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                            .body("Bạn không có quyền loại bỏ thành viên khỏi lớp học này");
+                }
+            }
+
+            // Tìm bản ghi ClassMember
+            ClassMember memberToRemove = classMemberRepository.findByClassroom(classroom).stream()
+                    .filter(m -> m.getAccount() != null && m.getAccount().getId().equals(accountId))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Học sinh không tồn tại trong lớp học này"));
+
+            // Không cho phép xóa giáo viên (chủ lớp)
+            if (memberToRemove.getAccount().getRole() != null && 
+                ("TEACHER".equalsIgnoreCase(memberToRemove.getAccount().getRole()) || 
+                 "ADMIN".equalsIgnoreCase(memberToRemove.getAccount().getRole()))) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("Không thể loại bỏ giáo viên hoặc quản trị viên khỏi lớp học");
+            }
+
+            // Xóa bản ghi
+            classMemberRepository.delete(memberToRemove);
+            
+            return ResponseEntity.ok("Đã loại bỏ học sinh khỏi lớp học thành công");
+        } catch (ClassNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+        }
+    }
+
+    /**
      * Lấy nội dung bài học và bài kiểm tra riêng tư của lớp học
      */
     @GetMapping("/classes/{classId}/content")
@@ -409,32 +459,55 @@ public class ClassroomController {
     }
 
     /**
-     * Lấy bảng xếp hạng nội bộ của lớp học (top 10 học viên theo elo_rating)
+     * Lấy bảng xếp hạng nội bộ của lớp học với đầy đủ thông tin XP và ELO
+     * Hỗ trợ sort theo XP hoặc ELO (mặc định là ELO)
      */
     @GetMapping("/classes/{classId}/leaderboard")
-    @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<?> getClassroomLeaderboard(@PathVariable Long classId) {
+    @PreAuthorize("hasRole('USER') or hasRole('TEACHER') or hasRole('ADMIN')")
+    public ResponseEntity<?> getClassroomLeaderboard(
+            @PathVariable Long classId,
+            @RequestParam(required = false, defaultValue = "elo") String sortBy,
+            @RequestParam(required = false, defaultValue = "10") Integer limit) {
         try {
             Account user = SecurityUtils.getAuthenticatedAccount();
             Classroom classroom = classroomRepository.findById(classId)
                     .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
 
-            // Kiểm tra user có phải là thành viên của lớp không
+            // Kiểm tra quyền: TEACHER/ADMIN hoặc thành viên của lớp
+            boolean isTeacher = "TEACHER".equalsIgnoreCase(user.getRole()) || "ADMIN".equalsIgnoreCase(user.getRole());
             boolean isMember = classMemberRepository.findByClassroom(classroom).stream()
                     .anyMatch(m -> m.getAccount().getId().equals(user.getId()));
             
-            if (!isMember) {
+            // TEACHER/ADMIN có thể xem leaderboard của lớp mình, USER chỉ xem được lớp mình tham gia
+            if (!isTeacher && !isMember) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body("Bạn không phải là thành viên của lớp học này");
             }
 
-            // Lấy tất cả thành viên và sắp xếp theo elo rating
-            List<ClassMemberDTO> leaderboard = classMemberRepository.findByClassroom(classroom).stream()
+            // Lấy tất cả thành viên và tính XP cho mỗi người
+            List<ClassroomLeaderboardDTO> leaderboard = classMemberRepository.findByClassroom(classroom).stream()
                     .filter(m -> m.getAccount() != null && "USER".equalsIgnoreCase(m.getAccount().getRole()))
-                    .map(this::convertMemberToDTO)
-                    .sorted((a, b) -> Integer.compare(b.getEloRating(), a.getEloRating()))
-                    .limit(10)
+                    .map(member -> convertToLeaderboardDTO(member))
                     .collect(Collectors.toList());
+
+            // Sắp xếp theo tiêu chí được chọn
+            if ("xp".equalsIgnoreCase(sortBy)) {
+                leaderboard.sort((a, b) -> Long.compare(
+                    b.getTotalXp() != null ? b.getTotalXp() : 0L,
+                    a.getTotalXp() != null ? a.getTotalXp() : 0L
+                ));
+            } else {
+                // Mặc định sort theo ELO
+                leaderboard.sort((a, b) -> Integer.compare(
+                    b.getEloRating() != null ? b.getEloRating() : 1500,
+                    a.getEloRating() != null ? a.getEloRating() : 1500
+                ));
+            }
+
+            // Giới hạn số lượng
+            if (limit != null && limit > 0) {
+                leaderboard = leaderboard.stream().limit(limit).collect(Collectors.toList());
+            }
 
             return ResponseEntity.ok(leaderboard);
         } catch (ClassNotFoundException e) {
@@ -483,6 +556,71 @@ public class ClassroomController {
     }
 
     /**
+     * Chuyển đổi ClassMember entity sang ClassroomLeaderboardDTO với đầy đủ thông tin XP và ELO
+     */
+    private ClassroomLeaderboardDTO convertToLeaderboardDTO(ClassMember member) {
+        ClassroomLeaderboardDTO dto = new ClassroomLeaderboardDTO();
+        if (member.getAccount() == null) {
+            return dto;
+        }
+
+        Account account = member.getAccount();
+        dto.setAccountId(account.getId());
+        dto.setFullName(account.getFullName());
+        dto.setUsername(account.getUsername());
+        dto.setJoinedAt(member.getJoinedAt());
+        dto.setEloRating(account.getEloRating() != null ? account.getEloRating() : 1500);
+
+        // Lấy progress và tính XP
+        List<LessonProgress> lessonProgresses = lessonProgressRepository.findAllByAccount(account);
+        List<TestProgress> testProgresses = testProgressRepository.findAllByAccount(account);
+
+        int completedLessons = (int) lessonProgresses.stream()
+                .filter(LessonProgress::isCompleted)
+                .count();
+        int completedTests = testProgresses.size();
+
+        double averageTestScore = testProgresses.isEmpty() ? 0.0 : testProgresses.stream()
+                .mapToInt(TestProgress::getScore)
+                .average()
+                .orElse(0.0);
+
+        // Tính XP theo công thức thống nhất
+        long totalXp = completedLessons * 120L + Math.round(averageTestScore * 4);
+        int currentLevel = (int) (totalXp / 1000) + 1;
+
+        // Tính streak (từ cả lesson và test)
+        long lessonTimeSpent = lessonProgresses.stream()
+                .map(LessonProgress::getTimeSpentSeconds)
+                .filter(java.util.Objects::nonNull)
+                .mapToLong(Integer::longValue)
+                .sum();
+        long testTimeSpent = testProgresses.stream()
+                .map(TestProgress::getTimeSpentSeconds)
+                .filter(java.util.Objects::nonNull)
+                .mapToLong(Integer::longValue)
+                .sum();
+
+        // Tính streak sử dụng UserProgressService
+        com.ptit.englishlearningsuite.dto.UserProgressSummaryDTO progressSummary = 
+                userProgressService.getProgressSummary(account.getId());
+        int currentStreak = progressSummary.getCurrentStreak();
+        int longestStreak = progressSummary.getLongestStreak();
+
+        dto.setTotalXp(totalXp);
+        dto.setCurrentLevel(currentLevel);
+        dto.setCompletedLessons(completedLessons);
+        dto.setCompletedTests(completedTests);
+        dto.setAverageTestScore(Math.round(averageTestScore * 100.0) / 100.0);
+        dto.setCurrentStreak(currentStreak);
+        dto.setLongestStreak(longestStreak);
+        dto.setLessonTimeSpentSeconds(lessonTimeSpent);
+        dto.setTestTimeSpentSeconds(testTimeSpent);
+
+        return dto;
+    }
+
+    /**
      * Lấy danh sách bài học và bài kiểm tra của teacher trong lớp học
      */
     @GetMapping("/teacher/classes/{classId}/content")
@@ -514,19 +652,21 @@ public class ClassroomController {
             System.out.println("getTeacherClassroomContent - Authenticated Teacher ID: " + authenticatedTeacherId);
             System.out.println("getTeacherClassroomContent - Classroom Teacher ID: " + (classroom.getTeacher() != null ? classroom.getTeacher().getId() : "NULL"));
             
-            // Sử dụng repository để lấy TẤT CẢ bài học và bài kiểm tra của authenticated teacher
-            // (không chỉ private, để đảm bảo lấy được tất cả bài học/bài kiểm tra của teacher)
+            // Lấy bài học và bài kiểm tra của lớp học này (lọc theo classroom_id)
             List<com.ptit.englishlearningsuite.entity.Lesson> teacherLessonsEntities = 
                     lessonRepository.findAllLessonsByTeacher(authenticatedTeacherId);
             List<com.ptit.englishlearningsuite.entity.Test> teacherTestsEntities = 
                     testRepository.findAllTestsByTeacher(authenticatedTeacherId);
             
-            // Lọc chỉ lấy bài học/bài kiểm tra private (để hiển thị trong lớp học)
+            // Lọc chỉ lấy bài học/bài kiểm tra thuộc về lớp học này (classroom_id = classId)
+            // và là private (để hiển thị trong lớp học)
             teacherLessonsEntities = teacherLessonsEntities.stream()
                     .filter(l -> l.getIsPrivate() != null && l.getIsPrivate())
+                    .filter(l -> l.getClassroom() != null && l.getClassroom().getId().equals(classId))
                     .collect(Collectors.toList());
             teacherTestsEntities = teacherTestsEntities.stream()
                     .filter(t -> t.getIsPrivate() != null && t.getIsPrivate())
+                    .filter(t -> t.getClassroom() != null && t.getClassroom().getId().equals(classId))
                     .collect(Collectors.toList());
             
             System.out.println("getTeacherClassroomContent - Found " + teacherLessonsEntities.size() + " lessons");

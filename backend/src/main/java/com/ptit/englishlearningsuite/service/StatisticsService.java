@@ -207,8 +207,12 @@ public class StatisticsService {
                         dto.setAverageTestScore(0.0);
                     }
 
-                    // Công thức XP đơn giản: mỗi bài học hoàn thành = 10 XP, mỗi bài kiểm tra = 20 XP
-                    long xp = completedLessonsCount * 10L + userTests.size() * 20L;
+                    // Công thức XP thống nhất: completedLessons * 120 + averageTestScore * 4
+                    double avgTestScore = userTests.isEmpty() ? 0.0 : userTests.stream()
+                            .mapToInt(TestProgress::getScore)
+                            .average()
+                            .orElse(0.0);
+                    long xp = completedLessonsCount * 120L + Math.round(avgTestScore * 4);
                     dto.setXp(xp);
 
                     return dto;

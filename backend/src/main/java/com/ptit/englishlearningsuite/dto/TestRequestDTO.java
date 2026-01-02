@@ -22,6 +22,11 @@ public class TestRequestDTO {
      * Nếu false hoặc null: bài kiểm tra công khai cho tất cả người dùng.
      */
     private Boolean isPrivate;
+    
+    /**
+     * ID của lớp học mà bài kiểm tra này thuộc về (null nếu là bài kiểm tra công khai hoặc không gán lớp cụ thể)
+     */
+    private Long classroomId;
 
     @Data
     public static class QuestionRequestDTO {

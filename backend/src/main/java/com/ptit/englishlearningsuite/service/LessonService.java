@@ -43,6 +43,9 @@ public class LessonService {
 
     @Autowired
     private RecommendationService recommendationService;
+    
+    @Autowired
+    private ClassroomRepository classroomRepository;
 
     public List<LessonSummaryDTO> getAllLessons() {
         // Lấy thông tin người dùng đang đăng nhập (nếu có)
@@ -262,6 +265,20 @@ public class LessonService {
             lesson.setIsPrivate(false);
         }
         
+        // Gán classroom_id nếu có trong request
+        if (req.getClassroomId() != null) {
+            Classroom classroom = classroomRepository.findById(req.getClassroomId())
+                    .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
+            // Kiểm tra quyền: chỉ giáo viên của lớp mới có thể gán bài học cho lớp đó
+            if (currentAccount != null && classroom.getTeacher() != null) {
+                if (!classroom.getTeacher().getId().equals(currentAccount.getId()) && 
+                    !"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
+                    throw new RuntimeException("You don't have permission to assign lessons to this classroom");
+                }
+            }
+            lesson.setClassroom(classroom);
+        }
+        
         Lesson savedLesson = lessonRepository.save(lesson);
         
         // Debug logging
@@ -334,6 +351,24 @@ public class LessonService {
         lesson.setLevel(req.getLevel());
         if (req.getAudioUrl() != null && !req.getAudioUrl().isEmpty()) {
             lesson.setAudioUrl(req.getAudioUrl());
+        }
+        
+        // Cập nhật classroom_id nếu có trong request
+        if (req.getClassroomId() != null) {
+            Classroom classroom = classroomRepository.findById(req.getClassroomId())
+                    .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
+            Account currentAccount = SecurityUtils.getAuthenticatedAccount();
+            // Kiểm tra quyền: chỉ giáo viên của lớp mới có thể gán bài học cho lớp đó
+            if (currentAccount != null && classroom.getTeacher() != null) {
+                if (!classroom.getTeacher().getId().equals(currentAccount.getId()) && 
+                    !"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
+                    throw new RuntimeException("You don't have permission to assign lessons to this classroom");
+                }
+            }
+            lesson.setClassroom(classroom);
+        } else {
+            // Nếu không có classroomId trong request, giữ nguyên giá trị hiện tại (không xóa)
+            // Chỉ xóa nếu explicitly set to null (không hỗ trợ trong DTO hiện tại)
         }
 
         if (req.getVocabularies() != null) {

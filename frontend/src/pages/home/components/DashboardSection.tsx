@@ -52,8 +52,9 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
   // Tính toán dữ liệu từ summary (thay cho mock cứng)
   const completedLessons = summary?.completedLessons ?? 0;
   const completedTests = summary?.completedTests ?? 0;
-  // Định nghĩa đơn giản: mỗi bài học = 10 XP, mỗi bài kiểm tra = 20 XP
-  const totalXp = completedLessons * 10 + completedTests * 20;
+  // Sử dụng XP từ backend (công thức thống nhất: completedLessons * 120 + averageTestScore * 4)
+  const averageTestScore = summary?.averageTestScore ?? 0;
+  const totalXp = summary?.totalXp ?? (completedLessons * 120 + Math.round(averageTestScore * 4));
   const currentStreak = summary?.currentStreak ?? 0;
 
   // Tập hợp các ngày có hoạt động (học bài hoặc làm bài kiểm tra)

@@ -102,6 +102,17 @@ public class AccountService {
         account.setFullName(request.getFullName());
         account.setPassword(passwordEncoder.encode(request.getPassword()));
         account.setRole(normalizeRole(request.getRole()));
+        
+        // Generate default email if not provided (required by database constraint)
+        // Format: username@system.local to ensure uniqueness
+        String defaultEmail = request.getUsername().trim().toLowerCase() + "@system.local";
+        // Check if this email already exists (unlikely but possible)
+        int counter = 1;
+        while (accountRepository.existsByEmail(defaultEmail)) {
+            defaultEmail = request.getUsername().trim().toLowerCase() + counter + "@system.local";
+            counter++;
+        }
+        account.setEmail(defaultEmail);
 
         return convertToDto(accountRepository.save(account));
     }

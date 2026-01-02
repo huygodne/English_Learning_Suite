@@ -27,6 +27,11 @@ public class LessonRequestDTO {
      * Nếu false hoặc null: bài học công khai cho tất cả người dùng.
      */
     private Boolean isPrivate;
+    
+    /**
+     * ID của lớp học mà bài học này thuộc về (null nếu là bài học công khai hoặc không gán lớp cụ thể)
+     */
+    private Long classroomId;
 
     @Data
     public static class ConversationRequestDTO {
