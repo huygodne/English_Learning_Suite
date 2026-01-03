@@ -357,7 +357,7 @@ export const importService = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await apiClient.post('/admin/import/lesson', formData, {
+    const response = await apiClient.post('/import/lesson', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;
@@ -367,7 +367,7 @@ export const importService = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await apiClient.post('/admin/import/test', formData, {
+    const response = await apiClient.post('/import/test', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;

@@ -10,8 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/admin/import")
-@PreAuthorize("hasRole('ADMIN')") // Bảo vệ endpoint
+@RequestMapping("/api/import")
 public class ImportController {
 
     @Autowired
