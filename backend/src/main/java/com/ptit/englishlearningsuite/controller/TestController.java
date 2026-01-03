@@ -59,6 +59,7 @@ public class TestController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> createTest(@RequestBody TestRequestDTO request) {
         try {
             Test test = testService.createTest(request);
@@ -96,6 +97,7 @@ public class TestController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> updateTest(@PathVariable Long id, @RequestBody TestRequestDTO request) {
         Test test = testService.updateTest(id, request);
 
@@ -112,14 +114,13 @@ public class TestController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> deleteTest(@PathVariable Long id) {
         try {
             Account currentAccount = SecurityUtils.getAuthenticatedAccount();
             Test test = testRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Test not found"));
             
-            // Admin có thể xóa bất kỳ bài kiểm tra nào
-            // Teacher chỉ có thể xóa bài kiểm tra của chính mình
             if (!"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
                 if (test.getTeacher() == null || !test.getTeacher().getId().equals(currentAccount.getId())) {
                     return ResponseEntity.status(HttpStatus.FORBIDDEN)

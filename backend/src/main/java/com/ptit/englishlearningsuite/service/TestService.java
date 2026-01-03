@@ -45,7 +45,6 @@ public class TestService {
     private com.ptit.englishlearningsuite.service.RecommendationService recommendationService;
 
     public List<TestSummaryDTO> getAllTests() {
-        // Lấy thông tin người dùng đang đăng nhập (nếu có)
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Long accountId = null;
         
@@ -74,7 +73,20 @@ public class TestService {
     public TestDetailDTO getTestById(Long id) {
         Test test = testRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Test not found with id: " + id));
-        return convertToDetailDto(test);
+        boolean showAnswers = false;
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated()) {
+                String role = auth.getAuthorities().stream().findFirst().get().getAuthority();
+                if (role.contains("ROLE_ADMIN") || role.contains("ROLE_TEACHER")) {
+                    showAnswers = true;
+                }
+            }
+        } catch (Exception e) {
+            showAnswers = false;
+        }
+
+        return convertToDetailDto(test, showAnswers);
     }
 
     @Transactional
@@ -154,7 +166,7 @@ public class TestService {
     }
 
 
-    private TestDetailDTO convertToDetailDto(Test test) {
+    private TestDetailDTO convertToDetailDto(Test test, boolean showAnswers) {
         TestDetailDTO dto = new TestDetailDTO();
         dto.setId(test.getId());
         dto.setName(test.getName());
@@ -164,31 +176,40 @@ public class TestService {
         if (test.getTeacher() != null) {
             dto.setTeacherName(test.getTeacher().getFullName());
         }
+
         dto.setQuestions(test.getQuestions().stream()
                 .filter(question -> SUPPORTED_QUESTION_TYPES.contains(question.getQuestionType()))
                 .sorted(Comparator.comparing(Question::getId))
-                .map(this::convertQuestionToDto)
+                .map(q -> convertQuestionToDto(q, showAnswers))
                 .collect(Collectors.toList()));
         return dto;
     }
 
-    private QuestionDTO convertQuestionToDto(Question question) {
+    private QuestionDTO convertQuestionToDto(Question question, boolean showAnswers) {
         QuestionDTO dto = new QuestionDTO();
         dto.setId(question.getId());
         dto.setQuestionText(question.getQuestionText());
         dto.setQuestionType(question.getQuestionType());
         dto.setImageUrl(question.getImageUrl());
+
         dto.setAnswerOptions(question.getAnswerOptions().stream()
                 .sorted(Comparator.comparing(AnswerOption::getId))
-                .map(this::convertAnswerOptionToDto)
+                .map(a -> convertAnswerOptionToDto(a, showAnswers))
                 .collect(Collectors.toList()));
         return dto;
     }
 
-    private AnswerOptionDTO convertAnswerOptionToDto(AnswerOption option) {
+    private AnswerOptionDTO convertAnswerOptionToDto(AnswerOption option, boolean showAnswers) {
         AnswerOptionDTO dto = new AnswerOptionDTO();
         dto.setId(option.getId());
         dto.setOptionText(option.getOptionText());
+
+        if (showAnswers) {
+            dto.setCorrect(option.isCorrect());
+        } else {
+            dto.setCorrect(false);
+        }
+
         return dto;
     }
 

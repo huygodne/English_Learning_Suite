@@ -45,7 +45,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/media/**").hasRole("ADMIN")
                         .requestMatchers("/api/teacher/**").hasAnyRole("TEACHER", "ADMIN")
-                        .requestMatchers("/api/tests/**").hasAnyRole("ADMIN", "TEACHER")
                         .requestMatchers("/api/classes/create").hasAnyRole("TEACHER", "ADMIN")
                         .anyRequest().authenticated()
                 )

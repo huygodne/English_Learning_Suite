@@ -581,8 +581,7 @@ const AdminPage: React.FC = () => {
     try {
       const test = await testService.getTestById(id);
       setEditingTestId(id);
-      // Note: We need to reconstruct with isCorrect flags, but backend doesn't return them
-      // So we'll need to handle this differently - for now, we'll just load the basic structure
+
       setTestForm({
         name: test.name,
         level: test.level,
@@ -592,7 +591,7 @@ const AdminPage: React.FC = () => {
           questionType: q.questionType as any,
           answerOptions: q.answerOptions.map(ao => ({
             optionText: ao.optionText,
-            isCorrect: false // Backend doesn't return this, so we'll need to handle it
+            isCorrect: (ao as any).isCorrect || false
           }))
         })),
         analyzeWithAI: false,
