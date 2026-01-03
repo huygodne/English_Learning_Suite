@@ -36,6 +36,7 @@ import {
   AdminAccountPayload
 } from '../types';
 import ScenicBackground from '../components/ScenicBackground';
+import Pagination from '../components/Pagination';
 
 const AdminPage: React.FC = () => {
   const { user, logout } = useAuth();
@@ -100,6 +101,14 @@ const AdminPage: React.FC = () => {
   const [detailedStatistics, setDetailedStatistics] = useState<DetailedStatisticsDTO | null>(null);
   const [loadingDetailedStatistics, setLoadingDetailedStatistics] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'content'>('overview');
+  const [currentUserPage, setCurrentUserPage] = useState(1);
+  const usersPerPage = 5;
+
+  // Calculate paginated users
+  const totalUserPages = Math.ceil(users.length / usersPerPage);
+  const startIndex = (currentUserPage - 1) * usersPerPage;
+  const endIndex = startIndex + usersPerPage;
+  const paginatedUsers = users.slice(startIndex, endIndex);
 
   const totalUsersCount = dashboard?.totalUsers ?? users.length;
   const adminCount = dashboard?.adminUsers ?? users.filter(u => u.role === 'ADMIN').length;
@@ -413,6 +422,16 @@ const AdminPage: React.FC = () => {
       setError('Không thể xóa người dùng');
     }
   };
+
+  // Adjust pagination when users list changes
+  useEffect(() => {
+    const newTotalPages = Math.ceil(users.length / usersPerPage);
+    if (currentUserPage > newTotalPages && newTotalPages > 0) {
+      setCurrentUserPage(newTotalPages);
+    } else if (users.length > 0 && currentUserPage < 1) {
+      setCurrentUserPage(1);
+    }
+  }, [users.length, usersPerPage]);
 
   // Lesson management functions
   const loadLessons = async () => {
@@ -798,7 +817,7 @@ const AdminPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {users.map((account) => (
+                  {paginatedUsers.map((account) => (
                     <tr key={account.id}>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {account.id}
@@ -838,6 +857,17 @@ const AdminPage: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+              {totalUserPages > 1 && (
+                <div className="mt-6">
+                  <Pagination
+                    currentPage={currentUserPage}
+                    totalPages={totalUserPages}
+                    onPageChange={setCurrentUserPage}
+                    itemsPerPage={usersPerPage}
+                    totalItems={users.length}
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <div className="text-center py-12">
