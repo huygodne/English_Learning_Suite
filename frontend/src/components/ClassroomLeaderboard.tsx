@@ -93,7 +93,7 @@ const ClassroomLeaderboard: React.FC<ClassroomLeaderboardProps> = ({
             onClick={() => setSortBy('elo')}
             className={`px-5 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
               sortBy === 'elo'
-                ? 'bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg transform scale-105'
+                ? 'bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg'
                 : 'text-slate-600 hover:text-primary-600 hover:bg-white/50'
             }`}
           >
@@ -106,7 +106,7 @@ const ClassroomLeaderboard: React.FC<ClassroomLeaderboardProps> = ({
             onClick={() => setSortBy('xp')}
             className={`px-5 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
               sortBy === 'xp'
-                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-lg transform scale-105'
+                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-lg'
                 : 'text-slate-600 hover:text-amber-600 hover:bg-white/50'
             }`}
           >
@@ -133,7 +133,7 @@ const ClassroomLeaderboard: React.FC<ClassroomLeaderboardProps> = ({
             return (
               <motion.div
                 key={entry.accountId}
-                className={`flex items-center gap-5 p-5 rounded-2xl border-2 transition-all duration-200 ${
+                className={`flex items-center gap-5 p-5 rounded-2xl border-2 transition-all duration-200 overflow-hidden ${
                   isCurrentUser
                     ? 'bg-gradient-to-r from-primary-50 via-primary-50/80 to-white border-primary-400 shadow-lg'
                     : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-lg'
@@ -141,7 +141,6 @@ const ClassroomLeaderboard: React.FC<ClassroomLeaderboardProps> = ({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.03, duration: 0.3 }}
-                whileHover={{ scale: 1.02 }}
               >
                 {/* Rank - Thiết kế mới */}
                 <div className={`flex-shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-xl shadow-md ${getRankColor(rank)}`}>
@@ -167,14 +166,14 @@ const ClassroomLeaderboard: React.FC<ClassroomLeaderboardProps> = ({
                 {/* Main metric badge - Thiết kế mới đẹp hơn */}
                 <div className="flex-shrink-0">
                   {sortBy === 'elo' ? (
-                    <div className="bg-gradient-to-br from-primary-500 to-primary-600 text-white px-6 py-3 rounded-xl shadow-lg">
-                      <div className="text-xs font-semibold opacity-90 mb-1 tracking-wide">ELO</div>
-                      <div className="text-3xl font-black">{entry.eloRating || 1500}</div>
+                    <div className="bg-gradient-to-br from-primary-500 to-primary-600 text-white px-4 py-2 rounded-lg shadow-md">
+                      <div className="text-[10px] font-semibold opacity-90 mb-0.5 tracking-wide">ELO</div>
+                      <div className="text-xl font-black">{entry.eloRating || 1500}</div>
                     </div>
                   ) : (
-                    <div className="bg-gradient-to-br from-amber-500 to-amber-600 text-white px-6 py-3 rounded-xl shadow-lg">
-                      <div className="text-xs font-semibold opacity-90 mb-1 tracking-wide">XP</div>
-                      <div className="text-3xl font-black">{(entry.totalXp || 0).toLocaleString()}</div>
+                    <div className="bg-gradient-to-br from-amber-500 to-amber-600 text-white px-4 py-2 rounded-lg shadow-md">
+                      <div className="text-[10px] font-semibold opacity-90 mb-0.5 tracking-wide">XP</div>
+                      <div className="text-xl font-black">{(entry.totalXp || 0).toLocaleString()}</div>
                     </div>
                   )}
                 </div>

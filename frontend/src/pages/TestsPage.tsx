@@ -153,7 +153,7 @@ const TestsPage: React.FC = () => {
         ))}
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
+      <main className="max-w-[1600px] mx-auto px-10 py-12 relative z-10">
         {/* Header with Gradient - Enhanced */}
         <motion.div 
           className="mb-12"

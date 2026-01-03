@@ -268,7 +268,7 @@ const TestDetailPage: React.FC = () => {
       <SiteHeader active="tests" />
 
       {/* Breadcrumb */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      <div className="max-w-[1600px] mx-auto px-10 pt-4">
         <div className="flex items-center justify-between">
           <Breadcrumb
             items={[
@@ -304,7 +304,7 @@ const TestDetailPage: React.FC = () => {
       </div>
 
       {timeWarning && !timeExpired && !showResult && (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        <div className="max-w-[1600px] mx-auto px-10 mt-4">
           <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-2xl text-sm font-semibold">
             ⏰ Còn dưới 1 phút, hãy kiểm tra và nộp bài ngay nhé!
           </div>
@@ -312,14 +312,14 @@ const TestDetailPage: React.FC = () => {
       )}
 
       {timeExpired && !showResult && (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        <div className="max-w-[1600px] mx-auto px-10 mt-4">
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl text-sm font-semibold">
             🕒 Hết giờ! Bài làm của bạn đã được tự động nộp.
           </div>
         </div>
       )}
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
+      <main className="max-w-[1600px] mx-auto px-10 py-12 relative z-10">
         {/* Test Header - Redesigned with different layout */}
         <div className="mb-8">
           <div className="bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 rounded-3xl p-8 text-white shadow-2xl relative overflow-hidden animate-slide-in-up">

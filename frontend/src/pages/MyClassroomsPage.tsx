@@ -162,7 +162,7 @@ const MyClassroomsPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
         <SiteHeader active="my-classrooms" />
-        <div className="container mx-auto px-4 py-12">
+        <div className="max-w-[1600px] mx-auto px-10 py-12">
           <div className="max-w-2xl mx-auto text-center">
             <div className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-12 shadow-xl">
               <div className="text-6xl mb-6">🎓</div>
@@ -183,7 +183,7 @@ const MyClassroomsPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
       <SiteHeader active="my-classrooms" />
-      <div className="container mx-auto px-4 py-8 pt-6">
+      <div className="max-w-[1600px] mx-auto px-10 py-8 pt-6">
         {/* Classroom Selector */}
         {classrooms.length > 1 && (
           <div className="mb-6">

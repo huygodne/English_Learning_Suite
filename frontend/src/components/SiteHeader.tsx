@@ -21,15 +21,15 @@ export const getNavItems = (isAdmin: boolean, isTeacher: boolean): Array<{ key: 
     ];
   }
 
-  // For regular users: show all items including Lớp học
+  // For regular users: show all items including Lớp học (moved right after Trang chủ)
   return [
     { key: 'home', label: 'Trang chủ', to: '/' },
+    { key: 'my-classrooms', label: 'Lớp học', to: '/my-classrooms' },
     { key: 'lessons', label: 'Bài học', to: '/lessons' },
     { key: 'tests', label: 'Kiểm tra', to: '/tests' },
     { key: 'library', label: 'Thư viện', to: '/library' },
     { key: 'recommendations', label: 'AI Gợi ý', to: '/recommendations' },
-    { key: 'profile', label: 'Hồ sơ', to: '/profile' },
-    { key: 'my-classrooms', label: 'Lớp học', to: '/my-classrooms' }
+    { key: 'profile', label: 'Hồ sơ', to: '/profile' }
   ];
 };
 
@@ -52,14 +52,14 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
   const navItemsToShow = isAuthenticated ? getNavItems(isAdmin || false, isTeacher || false) : [];
 
   return (
-    <header className={`relative z-[30] bg-white/75 backdrop-blur-xl border-b border-white/60 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)] ${className}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2 py-4">
-          <div className="flex items-center gap-2 flex-shrink-0">
+    <header className={`relative z-[30] w-full bg-white/75 backdrop-blur-xl border-b border-white/60 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)] ${className}`}>
+      <div className="max-w-[1600px] mx-auto px-10">
+        <div className="flex items-center justify-between py-4">
+          <div className="flex items-center gap-4 flex-shrink-0">
             {isAuthenticated && (
               <button
                 onClick={toggleQuickPanel}
-                className="p-2 rounded-xl border border-transparent hover:border-primary-100 hover:bg-primary-50/60 text-primary-600 transition-all duration-300 flex-shrink-0"
+                className="p-2 rounded-xl border border-transparent hover:border-primary-100 hover:bg-primary-50/60 text-primary-600 transition-all duration-300 flex-shrink-0 cursor-pointer flex items-center justify-center"
                 aria-label="Mở bảng nhanh"
               >
                 <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -67,29 +67,29 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
                 </svg>
               </button>
             )}
-            <Link to="/" className="flex items-center gap-2 flex-shrink-0">
+            <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity">
               <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-secondary-500 text-white font-semibold text-lg flex-shrink-0">
                 EL
               </span>
-              <span className="hidden xl:inline text-base font-bold text-slate-800 whitespace-nowrap">English Learning Suite</span>
-              <span className="xl:hidden text-base font-bold text-slate-800 whitespace-nowrap">ELS</span>
+              <span className="hidden xl:inline text-base font-medium text-slate-800 whitespace-nowrap">English Learning Suite</span>
+              <span className="xl:hidden text-base font-medium text-slate-800 whitespace-nowrap">ELS</span>
             </Link>
           </div>
 
           {/* Menu + search bar are available only after login */}
           {isAuthenticated && (
-            <div className="hidden lg:flex flex-1 items-center justify-center gap-4 min-w-0 mx-4">
-              <nav className="flex items-center gap-2 flex-shrink-0">
+            <div className="hidden lg:flex flex-1 items-center justify-between min-w-0 mx-6">
+              <nav className="flex items-center gap-8 flex-shrink-0">
                 {navItemsToShow.map((item) => {
                   const isActive = active === item.key;
                   return (
                     <Link
                       key={item.key}
                       to={item.to}
-                      className={`px-2.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap transition-all duration-300 ${
+                      className={`px-2.5 py-2 text-base font-medium rounded-xl whitespace-nowrap transition-all duration-300 cursor-pointer flex items-center ${
                         isActive
                           ? 'text-primary-600 bg-primary-50'
-                          : 'text-slate-600 hover:text-primary-600 hover:bg-primary-50'
+                          : 'text-slate-600 hover:text-primary-600 hover:bg-gray-100'
                       }`}
                     >
                       {item.label}
@@ -98,26 +98,26 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
                 })}
               </nav>
 
-              <div className={`flex-shrink-0 ${navItemsToShow.length > 6 ? 'w-32' : 'w-40'}`}>
+              <div className="flex-shrink-0 flex items-center w-56 ml-6">
                 <UniversalSearchBar />
               </div>
             </div>
           )}
 
-          <div className="hidden md:flex items-center gap-3 flex-shrink-0">
+          <div className="hidden md:flex items-center gap-6 flex-shrink-0 ml-6">
             {isAuthenticated ? (
               <button
                 onClick={logout}
-                className="px-3 py-2 text-xs font-semibold text-slate-600 rounded-xl border border-slate-200 hover:border-primary-200 hover:text-primary-600 transition-colors duration-300 whitespace-nowrap"
+                className="px-3 py-2 text-xs font-semibold text-slate-600 rounded-xl border border-slate-200 hover:border-primary-200 hover:text-primary-600 hover:bg-gray-50 transition-all duration-300 whitespace-nowrap cursor-pointer flex items-center"
               >
                 Đăng xuất
               </button>
             ) : (
               <>
-                <Link to="/login" className="nav-link">
+                <Link to="/login" className="nav-link cursor-pointer flex items-center hover:text-primary-600 transition-colors">
                   Đăng nhập
                 </Link>
-                <Link to="/register" className="btn-primary">
+                <Link to="/register" className="btn-primary cursor-pointer flex items-center hover:opacity-90 transition-opacity">
                   Đăng ký
                 </Link>
               </>
@@ -126,7 +126,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
 
           {isAuthenticated && (
             <button
-              className="md:hidden p-2 rounded-xl border border-transparent text-slate-700 hover:text-primary-600 hover:border-primary-200 transition-all duration-300"
+              className="md:hidden p-2 rounded-xl border border-transparent text-slate-700 hover:text-primary-600 hover:border-primary-200 transition-all duration-300 cursor-pointer"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
             >
@@ -152,10 +152,10 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
                   key={item.key}
                   to={item.to}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`block text-base font-semibold rounded-xl px-3 py-2 transition-colors duration-300 ${
+                  className={`block text-base font-medium rounded-xl px-3 py-2 transition-all duration-300 cursor-pointer ${
                     isActive
                       ? 'text-primary-600 bg-primary-50'
-                      : 'text-slate-600 hover:text-primary-600 hover:bg-primary-50'
+                      : 'text-slate-600 hover:text-primary-600 hover:bg-gray-100'
                   }`}
                 >
                   {item.label}
@@ -170,7 +170,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
                     setMobileMenuOpen(false);
                     logout();
                   }}
-                  className="block w-full text-left px-3 py-2 text-base font-semibold text-slate-600 rounded-xl hover:text-primary-600 hover:bg-primary-50 transition-colors duration-300"
+                  className="block w-full text-left px-3 py-2 text-base font-medium text-slate-600 rounded-xl hover:text-primary-600 hover:bg-gray-100 transition-all duration-300 cursor-pointer"
                 >
                   Đăng xuất
                 </button>
@@ -179,14 +179,14 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block text-base font-semibold text-slate-600 rounded-xl px-3 py-2 hover:text-primary-600 hover:bg-primary-50 transition-colors duration-300"
+                    className="block text-base font-medium text-slate-600 rounded-xl px-3 py-2 hover:text-primary-600 hover:bg-gray-100 transition-all duration-300 cursor-pointer"
                   >
                     Đăng nhập
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block text-center btn-primary"
+                    className="block text-center btn-primary cursor-pointer"
                   >
                     Đăng ký
                   </Link>

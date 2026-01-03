@@ -423,7 +423,7 @@ const RecommendedLessons: React.FC = () => {
         </motion.div>
       </div>
 
-      <div className="container mx-auto px-4 py-8 max-w-7xl relative z-10">
+      <div className="max-w-[1600px] mx-auto px-10 py-8 relative z-10">
         {/* Hero Section */}
         <motion.div
           initial={{ opacity: 0, y: -30 }}

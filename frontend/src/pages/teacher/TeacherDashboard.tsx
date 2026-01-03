@@ -6,7 +6,6 @@ import { useConfirm } from '../../hooks/useConfirm';
 import { classroomService, ClassMemberDTO, lessonService, testService, LessonSummary, TestSummary, LessonProgressDetail, TestProgressDetail, ClassroomAnalytics } from '../../services/api';
 import LessonEditor from '../../components/LessonEditor';
 import TestEditor from '../../components/TestEditor';
-import ClassroomLeaderboard from '../../components/ClassroomLeaderboard';
 
 interface Classroom {
   id: number;
@@ -266,7 +265,7 @@ const TeacherDashboard: React.FC = () => {
   if (loading) {
     return (
       <div className="p-8">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-[1600px] mx-auto px-10">
           <div className="flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="text-xl text-slate-600 mb-2">Đang tải...</div>
@@ -511,15 +510,6 @@ const TeacherDashboard: React.FC = () => {
                       {(classStatistics.averageScore ?? 0).toFixed(1)} / 100
                     </p>
                   </div>
-                </div>
-
-                {/* Classroom Leaderboard */}
-                <div className="mb-5">
-                  <ClassroomLeaderboard 
-                    classId={selectedClassroom.id} 
-                    title="Bảng Xếp Hạng Lớp Học"
-                    limit={10}
-                  />
                 </div>
 
                 {/* Classroom Content - Lessons and Tests */}

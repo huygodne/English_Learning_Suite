@@ -123,7 +123,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setIsFocused(true)}
             placeholder="Tìm kiếm..."
-            className="w-full px-4 py-2 pl-10 pr-10 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-sm"
+            className="w-full px-4 py-2 pl-10 pr-10 rounded-xl border-2 border-slate-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-sm cursor-text placeholder:text-gray-500 placeholder:font-medium"
           />
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"
@@ -141,7 +141,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                 setIsFocused(false);
                 inputRef.current?.focus();
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer transition-all"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -166,7 +166,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                           setSearchQuery('');
                           setIsFocused(false);
                         }}
-                        className="w-full text-left px-4 py-4 rounded-lg hover:bg-primary-50 transition-colors border-b border-slate-100 last:border-b-0 active:bg-primary-100"
+                        className="w-full text-left px-4 py-4 rounded-lg hover:bg-primary-50 transition-all border-b border-slate-100 last:border-b-0 active:bg-primary-100 cursor-pointer"
                       >
                         <div className="font-semibold text-base text-slate-900 mb-1">{lesson.name}</div>
                         <div className="text-sm text-slate-500">Cấp độ {lesson.level}</div>
@@ -185,7 +185,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                           setSearchQuery('');
                           setIsFocused(false);
                         }}
-                        className="w-full text-left px-4 py-4 rounded-lg hover:bg-primary-50 transition-colors border-b border-slate-100 last:border-b-0 active:bg-primary-100"
+                        className="w-full text-left px-4 py-4 rounded-lg hover:bg-primary-50 transition-all border-b border-slate-100 last:border-b-0 active:bg-primary-100 cursor-pointer"
                       >
                         <div className="font-semibold text-base text-slate-900 mb-1">{test.name}</div>
                         <div className="text-sm text-slate-500">Cấp độ {test.level}</div>
@@ -203,7 +203,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                     setShowTranslateModal(true);
                     setIsFocused(false);
                   }}
-                  className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-base font-medium"
+                  className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all text-base font-medium cursor-pointer"
                 >
                   Tìm kiếm "{searchQuery}"
                 </button>
@@ -223,7 +223,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setTranslationDirection(prev => prev === 'en-vi' ? 'vi-en' : 'en-vi')}
-                    className="px-3 py-1 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                    className="px-3 py-1 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all cursor-pointer"
                   >
                     {translationDirection === 'en-vi' ? 'EN → VI' : 'VI → EN'}
                   </button>
@@ -233,7 +233,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                       setTranslationText('');
                       setTranslatedText('');
                     }}
-                    className="text-gray-500 hover:text-gray-700"
+                    className="text-gray-500 hover:text-gray-700 cursor-pointer transition-all"
                   >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -259,7 +259,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                 <button
                   onClick={handleTranslate}
                   disabled={translationLoading || !translationText.trim()}
-                  className="w-full px-4 py-3 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                  className="w-full px-4 py-3 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed font-medium cursor-pointer"
                 >
                   {translationLoading ? 'Đang dịch...' : 'Dịch'}
                 </button>

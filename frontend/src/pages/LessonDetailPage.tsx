@@ -284,7 +284,7 @@ const LessonDetailPage: React.FC = () => {
       {/* Header - Use SiteHeader component for consistency */}
       <SiteHeader active="lessons" />
       {/* Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      <div className="max-w-[1600px] mx-auto px-10 pt-4">
         <div className="flex items-center justify-between">
           <Breadcrumb
             items={[
@@ -305,7 +305,7 @@ const LessonDetailPage: React.FC = () => {
         </div>
       </div>
       {/* Action buttons bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1600px] mx-auto px-10">
         <div className="hidden md:flex items-center gap-3 justify-end py-4">
           <button
             onClick={handleSaveProgress}
@@ -324,7 +324,7 @@ const LessonDetailPage: React.FC = () => {
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <main className="max-w-[1600px] mx-auto px-10 py-12">
         <div className="md:hidden flex flex-col sm:flex-row gap-3 mb-6">
           <button
             onClick={handleSaveProgress}

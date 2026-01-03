@@ -230,7 +230,7 @@ const LibraryPage: React.FC = () => {
       <ScenicBackground />
       <SiteHeader active="library" />
       
-      <div className="container mx-auto px-4 py-8 relative z-10">
+      <div className="max-w-[1600px] mx-auto px-10 py-8 relative z-10">
         {/* Breadcrumb */}
         <div className="mb-4">
           <Breadcrumb />

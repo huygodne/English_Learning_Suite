@@ -225,7 +225,7 @@ const ProfilePage: React.FC = () => {
       <SiteHeader active="profile" className="relative z-10" />
 
       {/* Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 relative z-10">
+      <div className="max-w-[1600px] mx-auto px-10 pt-4 relative z-10">
         <Breadcrumb />
       </div>
 
@@ -255,7 +255,7 @@ const ProfilePage: React.FC = () => {
         ))}
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
+      <main className="max-w-[1600px] mx-auto px-10 py-12 relative z-10">
         <RewardPopup
           isOpen={Boolean(activeReward)}
           rewardType={activeReward?.type ?? 'xp'}

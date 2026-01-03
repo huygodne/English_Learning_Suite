@@ -32,7 +32,7 @@ const GuestExperience: React.FC<GuestExperienceProps> = ({
 
   return (
     <>
-      <section ref={heroRef} className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-28">
+      <section ref={heroRef} className="relative max-w-[1600px] mx-auto px-10 pt-24 pb-28">
         <div className="absolute inset-0 -z-10 overflow-hidden rounded-[48px] bg-white/65 shadow-[0_40px_120px_-30px_rgba(79,70,229,0.35)] border border-white/60">
           <div className="aurora-layer" />
           <div className="grid-overlay" />
@@ -172,7 +172,7 @@ const GuestExperience: React.FC<GuestExperienceProps> = ({
       <section ref={featuresRef} className="relative py-24 bg-gradient-day overflow-hidden">
         <div className="absolute inset-0 -z-10 opacity-70 bg-[radial-gradient(60%_120%_at_0%_0%,rgba(255,255,255,0.6),transparent_70%),radial-gradient(60%_120%_at_100%_0%,rgba(255,255,255,0.5),transparent_75%)]" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-slate-900">
+        <div className="max-w-[1600px] mx-auto px-10 text-slate-900">
           <div className="text-center mb-16 sm:mb-20 animate-slide-in-up">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 mb-4 sm:mb-5">
               Nâng tầm hành trình học tập của bạn
@@ -266,7 +266,7 @@ const GuestExperience: React.FC<GuestExperienceProps> = ({
       <section ref={statsRef} className="relative py-20 text-white bg-gradient-sunset overflow-hidden">
         <div className="absolute inset-0 -z-10" style={{ backgroundImage: 'radial-gradient(90% 120% at 50% 0%, rgba(255,255,255,0.25) 0%, transparent 70%)' }} />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        <div className="max-w-[1600px] mx-auto px-10 relative">
           <div className="text-center mb-16 animate-slide-in-up">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4">Cộng đồng học tập không ngừng phát triển</h2>
             <p className="text-lg sm:text-xl text-white/70 max-w-3xl mx-auto">
@@ -300,7 +300,7 @@ const GuestExperience: React.FC<GuestExperienceProps> = ({
       <section ref={howItWorksRef} className="relative py-20 bg-gradient-twilight overflow-hidden">
         <div className="absolute inset-0 -z-10 opacity-[0.35] bg-[radial-gradient(80%_120%_at_0%_0%,rgba(255,255,255,0.9),transparent_70%),radial-gradient(80%_120%_at_100%_100%,rgba(255,255,255,0.8),transparent_70%)]" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-slate-900">
+        <div className="max-w-[1600px] mx-auto px-10 text-slate-900">
           <div className="text-center mb-16 animate-slide-in-up">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 mb-4">Lộ trình học 3 bước rõ ràng</h2>
             <p className="text-lg sm:text-xl text-slate-600 max-w-3xl mx-auto">
@@ -364,7 +364,7 @@ const GuestExperience: React.FC<GuestExperienceProps> = ({
 
       <section ref={testimonialsRef} className="relative py-20 bg-gradient-night text-white overflow-hidden">
         <div className="absolute inset-0 -z-10 opacity-30 bg-[radial-gradient(60%_110%_at_30%_10%,rgba(255,255,255,0.4),transparent_70%),radial-gradient(70%_140%_at_70%_20%,rgba(59,130,246,0.45),transparent_70%)]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto px-10">
           <div className="text-center mb-16 animate-slide-in-up">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4">Học viên nói gì về chúng tôi</h2>
             <p className="text-lg sm:text-xl text-slate-200 max-w-3xl mx-auto">Những câu chuyện truyền cảm hứng từ cộng đồng học viên luôn nỗ lực mỗi ngày.</p>
@@ -448,7 +448,7 @@ const GuestExperience: React.FC<GuestExperienceProps> = ({
       <section ref={ctaRef} className="relative py-20 bg-gradient-dawn text-slate-900 overflow-hidden">
         <div className="absolute inset-0 -z-10" style={{ backgroundImage: 'radial-gradient(90% 120% at 10% 0%, rgba(255,255,255,0.75) 0%, transparent 70%), radial-gradient(80% 100% at 90% 100%, rgba(255,255,255,0.6) 0%, transparent 65%)' }} />
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center animate-slide-in-up">
+        <div className="max-w-[1600px] mx-auto px-10 text-center animate-slide-in-up">
           <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/15 backdrop-blur-lg border border-white/30 mb-8">
             <span className="text-2xl">🚀</span>
             <span className="text-sm uppercase tracking-[0.4em] font-semibold">Sẵn sàng bứt phá</span>
