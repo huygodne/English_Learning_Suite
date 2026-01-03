@@ -23,4 +23,23 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
     
     List<LessonProgress> findAllByLesson(Lesson lesson);
     List<LessonProgress> findAllByLessonAndIsCompleted(Lesson lesson, boolean isCompleted);
+    
+    // Get distinct active user IDs in last 30 days (users with at least 1 completed lesson)
+    @Query("SELECT DISTINCT lp.account.id FROM LessonProgress lp WHERE " +
+           "lp.completedAt >= :startDate AND lp.isCompleted = true")
+    List<Long> findDistinctActiveUserIdsInPeriod(@Param("startDate") LocalDateTime startDate);
+    
+    // Get total study time (seconds) grouped by user in last 30 days
+    // Include records with timeSpentSeconds >= 0 (not just > 0) to capture all completed lessons
+    @Query("SELECT lp.account.id, COALESCE(SUM(lp.timeSpentSeconds), 0) FROM LessonProgress lp " +
+           "WHERE lp.timeSpentSeconds IS NOT NULL " +
+           "AND lp.completedAt >= :startDate AND lp.isCompleted = true " +
+           "GROUP BY lp.account.id")
+    List<Object[]> getTotalStudyTimeByUser(@Param("startDate") LocalDateTime startDate);
+    
+    // Get completed dates by user in last 30 days (we'll count distinct dates in Java)
+    @Query("SELECT lp.account.id, lp.completedAt FROM LessonProgress lp " +
+           "WHERE lp.completedAt >= :startDate AND lp.isCompleted = true " +
+           "ORDER BY lp.account.id, lp.completedAt")
+    List<Object[]> getCompletedDatesByUser(@Param("startDate") LocalDateTime startDate);
 }

@@ -22,4 +22,22 @@ public interface TestProgressRepository extends JpaRepository<TestProgress, Long
     List<TestProgress> findByCompletedAtBetween(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
     List<TestProgress> findAllByTest(Test test);
+    
+    // Get distinct active user IDs in last 30 days (from test progress)
+    @Query("SELECT DISTINCT tp.account.id FROM TestProgress tp WHERE tp.completedAt >= :startDate")
+    List<Long> findDistinctActiveUserIdsInPeriod(@Param("startDate") LocalDateTime startDate);
+    
+    // Get total study time (seconds) grouped by user in last 30 days
+    // Include records with timeSpentSeconds >= 0 (not just > 0) to capture all completed tests
+    @Query("SELECT tp.account.id, COALESCE(SUM(tp.timeSpentSeconds), 0) FROM TestProgress tp " +
+           "WHERE tp.timeSpentSeconds IS NOT NULL " +
+           "AND tp.completedAt >= :startDate " +
+           "GROUP BY tp.account.id")
+    List<Object[]> getTotalStudyTimeByUser(@Param("startDate") LocalDateTime startDate);
+    
+    // Get completed dates by user in last 30 days (we'll count distinct dates in Java)
+    @Query("SELECT tp.account.id, tp.completedAt FROM TestProgress tp " +
+           "WHERE tp.completedAt >= :startDate " +
+           "ORDER BY tp.account.id, tp.completedAt")
+    List<Object[]> getCompletedDatesByUser(@Param("startDate") LocalDateTime startDate);
 }

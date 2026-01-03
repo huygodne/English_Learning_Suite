@@ -12,26 +12,25 @@ interface SiteHeaderProps {
 }
 
 // Helper function to get navigation items based on user role
-export const getNavItems = (isTeacher: boolean): Array<{ key: NavKey; label: string; to: string }> => {
-  const baseItems: Array<{ key: NavKey; label: string; to: string }> = [
+export const getNavItems = (isAdmin: boolean, isTeacher: boolean): Array<{ key: NavKey; label: string; to: string }> => {
+  // For ADMIN and TEACHER: only show Trang chủ and Hồ sơ
+  if (isAdmin || isTeacher) {
+    return [
+      { key: 'home', label: 'Trang chủ', to: '/' },
+      { key: 'profile', label: 'Hồ sơ', to: '/profile' }
+    ];
+  }
+
+  // For regular users: show all items including Lớp học
+  return [
     { key: 'home', label: 'Trang chủ', to: '/' },
     { key: 'lessons', label: 'Bài học', to: '/lessons' },
     { key: 'tests', label: 'Kiểm tra', to: '/tests' },
     { key: 'library', label: 'Thư viện', to: '/library' },
     { key: 'recommendations', label: 'AI Gợi ý', to: '/recommendations' },
-    { key: 'profile', label: 'Hồ sơ', to: '/profile' }
+    { key: 'profile', label: 'Hồ sơ', to: '/profile' },
+    { key: 'my-classrooms', label: 'Lớp học', to: '/my-classrooms' }
   ];
-
-  if (isTeacher) {
-    // For teachers, show all base items including AI Gợi ý, but without "Lớp học"
-    return baseItems;
-  } else {
-    // For regular users, add "Lớp học" menu
-    return [
-      ...baseItems,
-      { key: 'my-classrooms', label: 'Lớp học', to: '/my-classrooms' }
-    ];
-  }
 };
 
 // Default nav items for backward compatibility
@@ -45,12 +44,12 @@ export const navItems: Array<{ key: NavKey; label: string; to: string }> = [
 ];
 
 const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
-  const { isAuthenticated, user, logout, isTeacher } = useAuth();
+  const { isAuthenticated, user, logout, isAdmin, isTeacher } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { toggle: toggleQuickPanel } = useQuickPanel();
   
   // Get navigation items based on user role
-  const navItemsToShow = isAuthenticated ? getNavItems(isTeacher || false) : [];
+  const navItemsToShow = isAuthenticated ? getNavItems(isAdmin || false, isTeacher || false) : [];
 
   return (
     <header className={`relative z-[30] bg-white/75 backdrop-blur-xl border-b border-white/60 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)] ${className}`}>

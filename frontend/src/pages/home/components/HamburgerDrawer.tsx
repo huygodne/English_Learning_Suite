@@ -36,7 +36,7 @@ const QUESTS_STATE_KEY = 'els_quests_state';
 const DARK_MODE_KEY = 'els_dark_mode';
 
 const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({ isOpen, onClose }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin, isTeacher } = useAuth();
 
   const [scratchpad, setScratchpad] = useState('');
   const [quests, setQuests] = useState<DailyQuest[]>(DAILY_QUESTS);
@@ -253,65 +253,68 @@ const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({ isOpen, onClose }) =>
                 <QuickTranslate className="w-full" />
               </div>
 
-              <form onSubmit={handleQuickSearchSubmit} className="space-y-2">
-                <label className="block text-[11px] font-medium text-gray-600">
-                  Tra nhanh trong thư viện
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={quickSearch}
-                    onChange={(e) => setQuickSearch(e.target.value)}
-                    placeholder="Nhập từ hoặc cụm từ..."
-                    className="flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition-colors"
-                  >
-                    Tìm kiếm
-                  </button>
-                </div>
-                <p className="text-[11px] text-gray-500">
-                  Kết quả sẽ hiển thị ngay bên dưới, không rời khỏi trang hiện tại.
-                </p>
+              {/* Hide library search for ADMIN and TEACHER */}
+              {!(isAdmin || isTeacher) && (
+                <form onSubmit={handleQuickSearchSubmit} className="space-y-2">
+                  <label className="block text-[11px] font-medium text-gray-600">
+                    Tra nhanh trong thư viện
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={quickSearch}
+                      onChange={(e) => setQuickSearch(e.target.value)}
+                      placeholder="Nhập từ hoặc cụm từ..."
+                      className="flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition-colors"
+                    >
+                      Tìm kiếm
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-gray-500">
+                    Kết quả sẽ hiển thị ngay bên dưới, không rời khỏi trang hiện tại.
+                  </p>
 
-                <div className="mt-2 space-y-1">
-                  {libraryLoading && (
-                    <p className="text-[11px] text-gray-500">Đang tải dữ liệu thư viện...</p>
-                  )}
-                  {libraryError && (
-                    <p className="text-[11px] text-red-500">{libraryError}</p>
-                  )}
-                  {!libraryLoading && searchResults.length > 0 && (
-                    <ul className="rounded-lg border border-blue-100 bg-blue-50/40 divide-y divide-blue-100 max-h-40 overflow-y-auto">
-                      {searchResults.map((item) => (
-                        <li key={`${item.type}-${item.id}`} className="px-2.5 py-1.5 text-[11px]">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="font-semibold text-slate-800 truncate">
-                                {item.english}
-                              </p>
-                              <p className="text-[10px] text-slate-600 truncate">
-                                {item.vietnamese}
-                              </p>
+                  <div className="mt-2 space-y-1">
+                    {libraryLoading && (
+                      <p className="text-[11px] text-gray-500">Đang tải dữ liệu thư viện...</p>
+                    )}
+                    {libraryError && (
+                      <p className="text-[11px] text-red-500">{libraryError}</p>
+                    )}
+                    {!libraryLoading && searchResults.length > 0 && (
+                      <ul className="rounded-lg border border-blue-100 bg-blue-50/40 divide-y divide-blue-100 max-h-40 overflow-y-auto">
+                        {searchResults.map((item) => (
+                          <li key={`${item.type}-${item.id}`} className="px-2.5 py-1.5 text-[11px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-semibold text-slate-800 truncate">
+                                  {item.english}
+                                </p>
+                                <p className="text-[10px] text-slate-600 truncate">
+                                  {item.vietnamese}
+                                </p>
+                              </div>
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 flex-shrink-0">
+                                {item.type === 'vocabulary' ? 'Từ vựng' : 'Ngữ pháp'}
+                              </span>
                             </div>
-                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 flex-shrink-0">
-                              {item.type === 'vocabulary' ? 'Từ vựng' : 'Ngữ pháp'}
-                            </span>
-                          </div>
-                          <p className="text-[9px] text-slate-400 mt-0.5 truncate">
-                            📖 {item.lessonName}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {!libraryLoading && searchResults.length === 0 && quickSearch.trim() && !libraryError && (
-                    <p className="text-[11px] text-gray-500">Không tìm thấy mục nào phù hợp.</p>
-                  )}
-                </div>
-              </form>
+                            <p className="text-[9px] text-slate-400 mt-0.5 truncate">
+                              📖 {item.lessonName}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {!libraryLoading && searchResults.length === 0 && quickSearch.trim() && !libraryError && (
+                      <p className="text-[11px] text-gray-500">Không tìm thấy mục nào phù hợp.</p>
+                    )}
+                  </div>
+                </form>
+              )}
 
               <div className="rounded-xl border border-purple-100 bg-purple-50/70 px-3 py-2.5 space-y-1.5">
                 <div className="flex items-center justify-between">

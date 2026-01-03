@@ -98,6 +98,7 @@ const AdminPage: React.FC = () => {
   const [loadingStatistics, setLoadingStatistics] = useState(false);
   const [detailedStatistics, setDetailedStatistics] = useState<DetailedStatisticsDTO | null>(null);
   const [loadingDetailedStatistics, setLoadingDetailedStatistics] = useState(false);
+  const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'content'>('overview');
 
   const totalUsersCount = dashboard?.totalUsers ?? users.length;
   const adminCount = dashboard?.adminUsers ?? users.filter(u => u.role === 'ADMIN').length;
@@ -661,10 +662,16 @@ const AdminPage: React.FC = () => {
     if (!statistics) {
       loadStatistics();
     }
-    if (!detailedStatistics) {
+    // Don't auto-load detailed statistics here, let user click Activity tab
+  };
+
+  // Auto-load detailed statistics when Activity tab is selected
+  useEffect(() => {
+    if (activeTab === 'activity' && !detailedStatistics && !loadingDetailedStatistics && statistics) {
       loadDetailedStatistics();
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, statistics]);
 
   const formatTime = (seconds: number): string => {
     const hours = Math.floor(seconds / 3600);
@@ -1096,211 +1103,83 @@ const AdminPage: React.FC = () => {
               </div>
             ) : statistics ? (
               <div className="space-y-6">
-                {/* Tổng quan */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                    <div className="text-sm text-blue-600 font-medium mb-1">Tổng người dùng</div>
-                    <div className="text-2xl font-bold text-blue-900">{statistics.totalUsers}</div>
-                    <div className="text-xs text-blue-600 mt-1">Hoạt động: {statistics.activeUsers}</div>
-                  </div>
-                  <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
-                    <div className="text-sm text-orange-600 font-medium mb-1">Tổng bài học</div>
-                    <div className="text-2xl font-bold text-orange-900">{statistics.totalLessons}</div>
-                    <div className="text-xs text-orange-600 mt-1">Đã hoàn thành: {statistics.totalLessonCompletions}</div>
-                  </div>
-                  <div className="bg-pink-50 rounded-lg p-4 border border-pink-200">
-                    <div className="text-sm text-pink-600 font-medium mb-1">Tổng bài kiểm tra</div>
-                    <div className="text-2xl font-bold text-pink-900">{statistics.totalTests}</div>
-                    <div className="text-xs text-pink-600 mt-1">Đã hoàn thành: {statistics.totalTestCompletions}</div>
-                  </div>
-                  <div className="bg-indigo-50 rounded-lg p-4 border border-indigo-200">
-                    <div className="text-sm text-indigo-600 font-medium mb-1">Kho media</div>
-                    <div className="text-2xl font-bold text-indigo-900">{statistics.totalMediaAssets}</div>
-                  </div>
+                {/* Tabs */}
+                <div className="border-b border-gray-200">
+                  <nav className="-mb-px flex space-x-8" aria-label="Tabs">
+                    <button
+                      onClick={() => setActiveTab('overview')}
+                      className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                        activeTab === 'overview'
+                          ? 'border-blue-500 text-blue-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      Tổng quan
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('activity')}
+                      className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                        activeTab === 'activity'
+                          ? 'border-blue-500 text-blue-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      Hoạt động
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('content')}
+                      className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                        activeTab === 'content'
+                          ? 'border-blue-500 text-blue-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      Nội dung & Người dùng
+                    </button>
+                  </nav>
                 </div>
 
-                {/* Thống kê bài học */}
-                <div className="border rounded-lg p-6 bg-white">
-                  <h3 className="text-xl font-semibold text-gray-900 mb-4">Thống kê bài học</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <div>
-                      <div className="text-sm text-gray-600">Điểm trung bình</div>
-                      <div className="text-2xl font-bold text-gray-900">{statistics.averageLessonScore.toFixed(1)}</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-gray-600">Tổng thời gian học</div>
-                      <div className="text-2xl font-bold text-gray-900">{formatTime(statistics.totalLessonTimeSpent)}</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-gray-600">Hoàn thành theo cấp độ</div>
-                      <div className="mt-2 space-y-1">
-                        {Object.entries(statistics.lessonCompletionsByLevel).map(([level, count]) => (
-                          <div key={level} className="text-sm">
-                            <span className="font-medium">Cấp {level}:</span> <span className="text-gray-600">{count} bài</span>
-                          </div>
-                        ))}
-                        {Object.keys(statistics.lessonCompletionsByLevel).length === 0 && (
-                          <div className="text-sm text-gray-400">Chưa có dữ liệu</div>
-                        )}
+                {/* Tab 1: Tổng quan */}
+                {activeTab === 'overview' && (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="bg-blue-50 rounded-lg p-6 border border-blue-200 shadow-sm">
+                        <div className="text-sm text-blue-600 font-medium mb-2">Tổng người dùng</div>
+                        <div className="text-3xl font-bold text-blue-900">{statistics.totalUsers}</div>
+                        <div className="text-xs text-blue-600 mt-2">Hoạt động: {statistics.activeUsers}</div>
                       </div>
-                    </div>
-                  </div>
-
-                  {statistics.topLessons.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold text-gray-700 mb-2">Top bài học phổ biến</h4>
-                      <div className="overflow-x-auto">
-                        <table className="min-w-full text-sm">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th className="px-4 py-2 text-left">Tên bài học</th>
-                              <th className="px-4 py-2 text-left">Cấp độ</th>
-                              <th className="px-4 py-2 text-center">Số lần hoàn thành</th>
-                              <th className="px-4 py-2 text-center">Điểm TB</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y">
-                            {statistics.topLessons.map((lesson) => (
-                              <tr key={lesson.lessonId}>
-                                <td className="px-4 py-2">{lesson.lessonName}</td>
-                                <td className="px-4 py-2">Cấp {lesson.level}</td>
-                                <td className="px-4 py-2 text-center">{lesson.completionCount}</td>
-                                <td className="px-4 py-2 text-center">{lesson.averageScore.toFixed(1)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                      <div className="bg-orange-50 rounded-lg p-6 border border-orange-200 shadow-sm">
+                        <div className="text-sm text-orange-600 font-medium mb-2">Tổng bài học</div>
+                        <div className="text-3xl font-bold text-orange-900">{statistics.totalLessons}</div>
+                        <div className="text-xs text-orange-600 mt-2">Đã hoàn thành: {statistics.totalLessonCompletions}</div>
                       </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Thống kê bài kiểm tra */}
-                <div className="border rounded-lg p-6 bg-white">
-                  <h3 className="text-xl font-semibold text-gray-900 mb-4">Thống kê bài kiểm tra</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <div>
-                      <div className="text-sm text-gray-600">Điểm trung bình</div>
-                      <div className="text-2xl font-bold text-gray-900">{statistics.averageTestScore.toFixed(1)}</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-gray-600">Tổng thời gian làm bài</div>
-                      <div className="text-2xl font-bold text-gray-900">{formatTime(statistics.totalTestTimeSpent)}</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-gray-600">Hoàn thành theo cấp độ</div>
-                      <div className="mt-2 space-y-1">
-                        {Object.entries(statistics.testCompletionsByLevel).map(([level, count]) => (
-                          <div key={level} className="text-sm">
-                            <span className="font-medium">Cấp {level}:</span> <span className="text-gray-600">{count} bài</span>
-                          </div>
-                        ))}
-                        {Object.keys(statistics.testCompletionsByLevel).length === 0 && (
-                          <div className="text-sm text-gray-400">Chưa có dữ liệu</div>
-                        )}
+                      <div className="bg-pink-50 rounded-lg p-6 border border-pink-200 shadow-sm">
+                        <div className="text-sm text-pink-600 font-medium mb-2">Tổng bài kiểm tra</div>
+                        <div className="text-3xl font-bold text-pink-900">{statistics.totalTests}</div>
+                        <div className="text-xs text-pink-600 mt-2">Đã hoàn thành: {statistics.totalTestCompletions}</div>
                       </div>
-                    </div>
-                  </div>
-
-                  {statistics.topTests.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold text-gray-700 mb-2">Top bài kiểm tra phổ biến</h4>
-                      <div className="overflow-x-auto">
-                        <table className="min-w-full text-sm">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th className="px-4 py-2 text-left">Tên bài kiểm tra</th>
-                              <th className="px-4 py-2 text-left">Cấp độ</th>
-                              <th className="px-4 py-2 text-center">Số lần hoàn thành</th>
-                              <th className="px-4 py-2 text-center">Điểm TB</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y">
-                            {statistics.topTests.map((test) => (
-                              <tr key={test.testId}>
-                                <td className="px-4 py-2">{test.testName}</td>
-                                <td className="px-4 py-2">Cấp {test.level}</td>
-                                <td className="px-4 py-2 text-center">{test.completionCount}</td>
-                                <td className="px-4 py-2 text-center">{test.averageScore.toFixed(1)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Top người dùng */}
-                {statistics.topUsers.length > 0 && (
-                  <div className="border rounded-lg p-6 bg-white">
-                    <h3 className="text-xl font-semibold text-gray-900 mb-4">Top người dùng tích cực</h3>
-                    <div className="overflow-x-auto">
-                      <table className="min-w-full text-sm">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-4 py-2 text-left">Tên đăng nhập</th>
-                            <th className="px-4 py-2 text-left">Họ và tên</th>
-                            <th className="px-4 py-2 text-center">Bài học đã hoàn thành</th>
-                            <th className="px-4 py-2 text-center">Bài kiểm tra đã làm</th>
-                            <th className="px-4 py-2 text-center">Điểm TB bài kiểm tra</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y">
-                          {statistics.topUsers.map((user) => (
-                            <tr key={user.userId}>
-                              <td className="px-4 py-2">{user.username}</td>
-                              <td className="px-4 py-2">{user.fullName}</td>
-                              <td className="px-4 py-2 text-center">{user.completedLessons}</td>
-                              <td className="px-4 py-2 text-center">{user.completedTests}</td>
-                              <td className="px-4 py-2 text-center">{user.averageTestScore.toFixed(1)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
                     </div>
                   </div>
                 )}
 
-                {/* Detailed Analytics với biểu đồ */}
-                <div className="mt-8 border-t pt-8">
-                  <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-2xl font-bold text-gray-900">Phân tích chi tiết (30 ngày gần nhất)</h3>
-                    <button
-                      onClick={loadDetailedStatistics}
-                      disabled={loadingDetailedStatistics}
-                      className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {loadingDetailedStatistics ? 'Đang tải...' : 'Làm mới'}
-                    </button>
-                  </div>
-
-                  {loadingDetailedStatistics ? (
-                    <div className="text-center py-12">
-                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-                      <p className="mt-4 text-gray-600">Đang tải phân tích chi tiết...</p>
-                    </div>
-                  ) : detailedStatistics ? (
-                    <div className="space-y-6">
-                      {/* Engagement Metrics */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                {/* Tab 2: Hoạt động */}
+                {activeTab === 'activity' && detailedStatistics && (
+                  <div className="space-y-6">
+                    {/* Engagement Metrics */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
                         <div className="text-sm text-blue-600 font-medium mb-1">Giờ học TB/ngày</div>
                         <div className="text-2xl font-bold text-blue-900">
                           {detailedStatistics.engagementMetrics.averageStudyHoursPerDay.toFixed(2)}h
                         </div>
+                        <div className="text-xs text-blue-600 mt-1">Trên mỗi người dùng hoạt động</div>
                       </div>
                       <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-4 border border-green-200">
                         <div className="text-sm text-green-600 font-medium mb-1">Ngày học TB/tuần</div>
                         <div className="text-2xl font-bold text-green-900">
                           {detailedStatistics.engagementMetrics.averageStudyDaysPerWeek.toFixed(1)}
                         </div>
-                      </div>
-                      <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4 border border-purple-200">
-                        <div className="text-sm text-purple-600 font-medium mb-1">Tỷ lệ giữ chân</div>
-                        <div className="text-2xl font-bold text-purple-900">
-                          {detailedStatistics.engagementMetrics.retentionRate.toFixed(1)}%
-                        </div>
+                        <div className="text-xs text-green-600 mt-1">Trên mỗi người dùng hoạt động</div>
                       </div>
                       <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-4 border border-orange-200">
                         <div className="text-sm text-orange-600 font-medium mb-1">Ngày hoạt động</div>
@@ -1316,26 +1195,19 @@ const AdminPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Biểu đồ 1: Tổng quan hoạt động - Kết hợp nhiều metrics theo thời gian */}
+                    {/* Biểu đồ đường: Người dùng mới vs Người dùng hoạt động */}
                     <div className="border rounded-lg p-6 bg-white">
                       <h4 className="text-lg font-semibold text-gray-900 mb-4">
-                        Tổng quan hoạt động hệ thống (30 ngày gần nhất)
+                        Người dùng mới vs Người dùng hoạt động (30 ngày gần nhất)
                       </h4>
-                      <p className="text-sm text-gray-600 mb-4">
-                        Biểu đồ kết hợp: Tăng trưởng người dùng, Hoàn thành bài học, Hoàn thành bài kiểm tra, Người dùng hoạt động hàng ngày
-                      </p>
                       <ResponsiveContainer width="100%" height={400}>
                         <LineChart
                           data={detailedStatistics.userGrowth.map((ug, index) => {
-                            const lessonData = detailedStatistics.lessonCompletionsOverTime[index] || { value: 0 };
-                            const testData = detailedStatistics.testCompletionsOverTime[index] || { value: 0 };
                             const dauData = detailedStatistics.dailyActiveUsers[index] || { value: 0 };
                             return {
                               date: ug.label || ug.date,
-                              userGrowth: ug.value,
-                              lessonCompletions: lessonData.value,
-                              testCompletions: testData.value,
-                              dailyActiveUsers: dauData.value
+                              newUsers: ug.value,
+                              activeUsers: dauData.value
                             };
                           })}
                         >
@@ -1347,161 +1219,185 @@ const AdminPage: React.FC = () => {
                             height={100}
                             interval="preserveStartEnd"
                           />
-                          <YAxis yAxisId="left" label={{ value: 'Số lượng', angle: -90, position: 'insideLeft' }} />
-                          <YAxis yAxisId="right" orientation="right" label={{ value: 'Người dùng', angle: 90, position: 'insideRight' }} />
+                          <YAxis label={{ value: 'Số lượng', angle: -90, position: 'insideLeft' }} />
                           <Tooltip
                             formatter={(value: number, name: string) => {
-                              if (name === 'dailyActiveUsers') return [value, 'Người dùng hoạt động'];
-                              if (name === 'userGrowth') return [value, 'Người dùng mới'];
-                              if (name === 'lessonCompletions') return [value, 'Bài học hoàn thành'];
-                              if (name === 'testCompletions') return [value, 'Bài kiểm tra hoàn thành'];
+                              if (name === 'activeUsers') return [`${value} người`, 'Người dùng hoạt động'];
+                              if (name === 'newUsers') return [`${value} người`, 'Người dùng mới'];
                               return [value, name];
                             }}
+                            labelFormatter={(label) => `Ngày: ${label}`}
                           />
                           <Legend />
                           <Line
-                            yAxisId="left"
                             type="monotone"
-                            dataKey="userGrowth"
+                            dataKey="newUsers"
                             stroke="#3b82f6"
                             strokeWidth={2}
                             name="Người dùng mới"
-                            dot={{ r: 3 }}
+                            dot={{ r: 4 }}
                           />
                           <Line
-                            yAxisId="left"
                             type="monotone"
-                            dataKey="lessonCompletions"
-                            stroke="#f59e0b"
-                            strokeWidth={2}
-                            name="Bài học hoàn thành"
-                            dot={{ r: 3 }}
-                          />
-                          <Line
-                            yAxisId="left"
-                            type="monotone"
-                            dataKey="testCompletions"
-                            stroke="#ec4899"
-                            strokeWidth={2}
-                            name="Bài kiểm tra hoàn thành"
-                            dot={{ r: 3 }}
-                          />
-                          <Line
-                            yAxisId="right"
-                            type="monotone"
-                            dataKey="dailyActiveUsers"
+                            dataKey="activeUsers"
                             stroke="#10b981"
                             strokeWidth={2}
-                            strokeDasharray="5 5"
-                            name="Người dùng hoạt động/ngày"
-                            dot={{ r: 3 }}
+                            name="Người dùng hoạt động"
+                            dot={{ r: 4 }}
                           />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
 
-                    {/* Biểu đồ 2: Phân tích hiệu suất - Combo chart kết hợp nhiều metrics */}
+                    {/* Biểu đồ cột: Số bài học hoàn thành vs Số bài kiểm tra đã làm */}
                     <div className="border rounded-lg p-6 bg-white">
                       <h4 className="text-lg font-semibold text-gray-900 mb-4">
-                        Phân tích hiệu suất học tập & Phân bố theo cấp độ
+                        Số bài học hoàn thành vs Số bài kiểm tra đã làm (30 ngày gần nhất)
                       </h4>
-                      <p className="text-sm text-gray-600 mb-4">
-                        Biểu đồ kết hợp: Người dùng hoạt động (cột), Thời gian học trung bình (đường), Phân bố bài học/kiểm tra theo cấp độ
-                      </p>
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                        {/* Combo Chart: Daily Active Users + Average Study Time */}
-                        <div>
-                          <h5 className="text-md font-medium text-gray-700 mb-3">Hoạt động & Thời gian học</h5>
-                          <ResponsiveContainer width="100%" height={300}>
-                            <ComposedChart
-                              data={detailedStatistics.dailyActiveUsers.map((dau, index) => {
-                                const studyTime = detailedStatistics.averageStudyTimePerDay[index] || { value: 0 };
-                                // Convert seconds to hours (value is in seconds, divide by 3600)
-                                const studyTimeHours = typeof studyTime.value === 'number' ? (studyTime.value / 3600) : 0;
-                                return {
-                                  date: dau.label || dau.date,
-                                  activeUsers: dau.value,
-                                  studyTimeHours: Number(studyTimeHours.toFixed(2))
-                                };
-                              })}
-                            >
-                              <CartesianGrid strokeDasharray="3 3" />
-                              <XAxis
-                                dataKey="date"
-                                angle={-45}
-                                textAnchor="end"
-                                height={80}
-                                interval="preserveStartEnd"
-                              />
-                              <YAxis yAxisId="left" label={{ value: 'Người dùng', angle: -90, position: 'insideLeft' }} />
-                              <YAxis yAxisId="right" orientation="right" label={{ value: 'Giờ học', angle: 90, position: 'insideRight' }} />
-                              <Tooltip
-                                formatter={(value: number | string, name: string) => {
-                                  if (name === 'activeUsers') return [value, 'Người dùng hoạt động'];
-                                  if (name === 'studyTimeHours') return [`${Number(value).toFixed(2)}h`, 'Thời gian học TB'];
-                                  return [value, name];
-                                }}
-                              />
-                              <Legend />
-                              <Bar
-                                yAxisId="left"
-                                dataKey="activeUsers"
-                                fill="#10b981"
-                                name="Người dùng hoạt động"
-                              />
-                              <Line
-                                yAxisId="right"
-                                type="monotone"
-                                dataKey="studyTimeHours"
-                                stroke="#8b5cf6"
-                                strokeWidth={2}
-                                name="Thời gian học TB (giờ)"
-                                dot={{ r: 4 }}
-                              />
-                            </ComposedChart>
-                          </ResponsiveContainer>
-                        </div>
-
-                        {/* Grouped Bar Chart: Completions by Level */}
-                        <div>
-                          <h5 className="text-md font-medium text-gray-700 mb-3">Hoàn thành theo cấp độ</h5>
-                          <ResponsiveContainer width="100%" height={300}>
-                            <ComposedChart
-                              data={Object.keys({
-                                ...detailedStatistics.lessonCompletionsByLevel,
-                                ...detailedStatistics.testCompletionsByLevel
-                              }).map(level => ({
-                                level: `Cấp ${level}`,
-                                lessons: detailedStatistics.lessonCompletionsByLevel[parseInt(level)] || 0,
-                                tests: detailedStatistics.testCompletionsByLevel[parseInt(level)] || 0
-                              }))}
-                            >
-                              <CartesianGrid strokeDasharray="3 3" />
-                              <XAxis dataKey="level" />
-                              <YAxis label={{ value: 'Số lần hoàn thành', angle: -90, position: 'insideLeft' }} />
-                              <Tooltip />
-                              <Legend />
-                              <Bar dataKey="lessons" fill="#f59e0b" name="Bài học" />
-                              <Bar dataKey="tests" fill="#ec4899" name="Bài kiểm tra" />
-                            </ComposedChart>
-                          </ResponsiveContainer>
-                        </div>
-                      </div>
+                      <ResponsiveContainer width="100%" height={400}>
+                        <ComposedChart
+                          data={detailedStatistics.lessonCompletionsOverTime.map((lc, index) => {
+                            const testData = detailedStatistics.testCompletionsOverTime[index] || { value: 0 };
+                            return {
+                              date: lc.label || lc.date,
+                              lessonCompletions: lc.value,
+                              testCompletions: testData.value
+                            };
+                          })}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis
+                            dataKey="date"
+                            angle={-45}
+                            textAnchor="end"
+                            height={100}
+                            interval="preserveStartEnd"
+                          />
+                          <YAxis label={{ value: 'Số lượng', angle: -90, position: 'insideLeft' }} />
+                          <Tooltip
+                            formatter={(value: number, name: string) => {
+                              if (name === 'lessonCompletions') return [`${value} bài`, 'Bài học hoàn thành'];
+                              if (name === 'testCompletions') return [`${value} bài`, 'Bài kiểm tra hoàn thành'];
+                              return [value, name];
+                            }}
+                            labelFormatter={(label) => `Ngày: ${label}`}
+                          />
+                          <Legend />
+                          <Bar dataKey="lessonCompletions" fill="#3b82f6" name="Bài học hoàn thành" />
+                          <Bar dataKey="testCompletions" fill="#10b981" name="Bài kiểm tra hoàn thành" />
+                        </ComposedChart>
+                      </ResponsiveContainer>
                     </div>
                   </div>
-                  ) : (
-                    <div className="text-center py-12 border rounded-lg bg-gray-50">
-                      <p className="text-gray-500 mb-4">Chưa có dữ liệu phân tích chi tiết.</p>
-                      <button
-                        onClick={loadDetailedStatistics}
-                        disabled={loadingDetailedStatistics}
-                        className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-sm disabled:opacity-50"
-                      >
-                        {loadingDetailedStatistics ? 'Đang tải...' : 'Tải dữ liệu phân tích'}
-                      </button>
-                    </div>
-                  )}
-                </div>
+                )}
+
+                {/* Tab 3: Nội dung & Người dùng */}
+                {activeTab === 'content' && (
+                  <div className="space-y-6">
+                    {/* Top 10 bài học phổ biến */}
+                    {statistics.topLessons.length > 0 && (
+                      <div className="border rounded-lg p-6 bg-white">
+                        <h3 className="text-xl font-semibold text-gray-900 mb-4">Top 10 bài học phổ biến</h3>
+                        <div className="overflow-x-auto">
+                          <table className="min-w-full text-sm">
+                            <thead className="bg-gray-50">
+                              <tr>
+                                <th className="px-4 py-2 text-left">Tên bài học</th>
+                                <th className="px-4 py-2 text-left">Cấp độ</th>
+                                <th className="px-4 py-2 text-center">Số lần hoàn thành</th>
+                                <th className="px-4 py-2 text-center">Điểm TB</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                              {statistics.topLessons.map((lesson) => (
+                                <tr key={lesson.lessonId}>
+                                  <td className="px-4 py-2">{lesson.lessonName}</td>
+                                  <td className="px-4 py-2">Cấp {lesson.level}</td>
+                                  <td className="px-4 py-2 text-center">{lesson.completionCount}</td>
+                                  <td className="px-4 py-2 text-center">{lesson.averageScore.toFixed(1)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Top 10 bài kiểm tra phổ biến */}
+                    {statistics.topTests && statistics.topTests.length > 0 && (
+                      <div className="border rounded-lg p-6 bg-white">
+                        <h3 className="text-xl font-semibold text-gray-900 mb-4">Top 10 bài kiểm tra phổ biến</h3>
+                        <div className="overflow-x-auto">
+                          <table className="min-w-full text-sm">
+                            <thead className="bg-gray-50">
+                              <tr>
+                                <th className="px-4 py-2 text-left">Tên bài kiểm tra</th>
+                                <th className="px-4 py-2 text-left">Cấp độ</th>
+                                <th className="px-4 py-2 text-center">Số lần hoàn thành</th>
+                                <th className="px-4 py-2 text-center">Điểm TB</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                              {statistics.topTests.map((test) => (
+                                <tr key={test.testId}>
+                                  <td className="px-4 py-2">{test.testName}</td>
+                                  <td className="px-4 py-2">Cấp {test.level}</td>
+                                  <td className="px-4 py-2 text-center">{test.completionCount}</td>
+                                  <td className="px-4 py-2 text-center">{test.averageScore.toFixed(1)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Top 20 người dùng tích cực nhất */}
+                    {statistics.topUsers.length > 0 && (
+                      <div className="border rounded-lg p-6 bg-white">
+                        <h3 className="text-xl font-semibold text-gray-900 mb-4">Top 20 người dùng tích cực nhất</h3>
+                        <div className="overflow-x-auto">
+                          <table className="min-w-full text-sm">
+                            <thead className="bg-gray-50">
+                              <tr>
+                                <th className="px-4 py-2 text-left">Tên đăng nhập</th>
+                                <th className="px-4 py-2 text-left">Họ và tên</th>
+                                <th className="px-4 py-2 text-center">Bài học đã hoàn thành</th>
+                                <th className="px-4 py-2 text-center">Bài kiểm tra đã làm</th>
+                                <th className="px-4 py-2 text-center">Điểm TB bài kiểm tra</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                              {statistics.topUsers.slice(0, 20).map((user) => (
+                                <tr key={user.userId}>
+                                  <td className="px-4 py-2">{user.username}</td>
+                                  <td className="px-4 py-2">{user.fullName}</td>
+                                  <td className="px-4 py-2 text-center">{user.completedLessons}</td>
+                                  <td className="px-4 py-2 text-center">{user.completedTests}</td>
+                                  <td className="px-4 py-2 text-center">{user.averageTestScore.toFixed(1)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Load detailed statistics button for Activity tab */}
+                {activeTab === 'activity' && !detailedStatistics && (
+                  <div className="text-center py-12 border rounded-lg bg-gray-50">
+                    <p className="text-gray-500 mb-4">Chưa có dữ liệu phân tích chi tiết.</p>
+                    <button
+                      onClick={loadDetailedStatistics}
+                      disabled={loadingDetailedStatistics}
+                      className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-sm disabled:opacity-50"
+                    >
+                      {loadingDetailedStatistics ? 'Đang tải...' : 'Tải dữ liệu phân tích'}
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="text-center py-12">

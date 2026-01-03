@@ -35,7 +35,8 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
   onNavigateToLessons,
   onReloadLessons
 }) => {
-  const { isTeacher } = useAuth();
+  const { isTeacher, isAdmin } = useAuth();
+  const shouldHideFeatures = isAdmin || isTeacher;
   // Tìm bài học tiếp theo chưa hoàn thành
   const completedLessonIds = React.useMemo(() => {
     return new Set(lessonProgress.filter(p => p.isCompleted).map(p => p.lessonId));
@@ -159,8 +160,8 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
         >
-          {/* Hero: tiếp tục học */}
-          {nextLesson ? (
+          {/* Hero: tiếp tục học - Hidden for ADMIN and TEACHER */}
+          {!shouldHideFeatures && nextLesson ? (
             <div className="rounded-3xl p-6 bg-gradient-to-br from-primary-500/10 via-primary-50 to-secondary-50 border border-primary-100 shadow-lg flex flex-col md:flex-row md:items-center gap-5">
               <div className="flex-1 space-y-2">
                 <p className="text-xs font-semibold text-primary-600 uppercase tracking-[0.3em]">
@@ -219,25 +220,27 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
                   <p className="text-sm text-slate-600 leading-relaxed mb-4">
                     Hãy tiếp tục ôn tập hoặc khám phá các bài kiểm tra để củng cố kiến thức của bạn.
                   </p>
-                  <div className="flex gap-3">
-                    <Link
-                      to="/lessons"
-                      className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow hover:bg-emerald-700 transition-colors"
-                    >
-                      Xem lại bài học
-                      <span className="ml-2 text-lg">→</span>
-                    </Link>
-                    <Link
-                      to="/tests"
-                      className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white text-emerald-600 text-sm font-semibold border border-emerald-200 hover:bg-emerald-50 transition-colors"
-                    >
-                      Làm bài kiểm tra
-                    </Link>
-                  </div>
+                  {!shouldHideFeatures && (
+                    <div className="flex gap-3">
+                      <Link
+                        to="/lessons"
+                        className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow hover:bg-emerald-700 transition-colors"
+                      >
+                        Xem lại bài học
+                        <span className="ml-2 text-lg">→</span>
+                      </Link>
+                      <Link
+                        to="/tests"
+                        className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white text-emerald-600 text-sm font-semibold border border-emerald-200 hover:bg-emerald-50 transition-colors"
+                      >
+                        Làm bài kiểm tra
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
-          ) : (
+          ) : !shouldHideFeatures ? (
             <div className="rounded-3xl p-6 bg-gradient-to-br from-primary-500/10 via-primary-50 to-secondary-50 border border-primary-100 shadow-lg">
               <div className="flex-1 space-y-2">
                 <p className="text-xs font-semibold text-primary-600 uppercase tracking-[0.3em]">
@@ -258,7 +261,7 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
                 </Link>
               </div>
             </div>
-          )}
+          ) : null}
 
         </motion.div>
 
@@ -301,58 +304,60 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
         </motion.div>
       </div>
 
-      {/* Recent Activity Section with tabs */}
-      <motion.div
-        className="mt-2 rounded-2xl p-5 bg-white border border-slate-200 shadow-md"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">📊</span>
-            <div>
-              <h3 className="text-xl font-bold text-slate-900">Hoạt động gần đây</h3>
-              <p className="text-xs text-slate-500">
-                Xem nhanh những bài học và bài kiểm tra bạn vừa hoàn thành.
-              </p>
+      {/* Recent Activity Section with tabs - Hidden for ADMIN and TEACHER */}
+      {!shouldHideFeatures && (
+        <motion.div
+          className="mt-2 rounded-2xl p-5 bg-white border border-slate-200 shadow-md"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.3 }}
+        >
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">📊</span>
+              <div>
+                <h3 className="text-xl font-bold text-slate-900">Hoạt động gần đây</h3>
+                <p className="text-xs text-slate-500">
+                  Xem nhanh những bài học và bài kiểm tra bạn vừa hoàn thành.
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex rounded-full bg-slate-100 p-1 text-sm">
+              <button
+                type="button"
+                onClick={() => setActiveTab('lessons')}
+                className={`px-4 py-1.5 rounded-full font-semibold transition-colors ${
+                  activeTab === 'lessons'
+                    ? 'bg-white text-primary-700 shadow-sm'
+                    : 'text-slate-600 hover:text-primary-600'
+                }`}
+              >
+                Bài học
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('tests')}
+                className={`px-4 py-1.5 rounded-full font-semibold transition-colors ${
+                  activeTab === 'tests'
+                    ? 'bg-white text-rose-700 shadow-sm'
+                    : 'text-slate-600 hover:text-rose-600'
+                }`}
+              >
+                Bài kiểm tra
+              </button>
             </div>
           </div>
 
-          <div className="inline-flex rounded-full bg-slate-100 p-1 text-sm">
-            <button
-              type="button"
-              onClick={() => setActiveTab('lessons')}
-              className={`px-4 py-1.5 rounded-full font-semibold transition-colors ${
-                activeTab === 'lessons'
-                  ? 'bg-white text-primary-700 shadow-sm'
-                  : 'text-slate-600 hover:text-primary-600'
-              }`}
-            >
-              Bài học
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('tests')}
-              className={`px-4 py-1.5 rounded-full font-semibold transition-colors ${
-                activeTab === 'tests'
-                  ? 'bg-white text-rose-700 shadow-sm'
-                  : 'text-slate-600 hover:text-rose-600'
-              }`}
-            >
-              Bài kiểm tra
-            </button>
+          <div className="border-t border-slate-100 mt-2 pt-4">
+            {activeTab === 'lessons' ? (
+              <DashboardLessonsList lessons={lessons} loading={lessonsLoading} maxItems={5} />
+            ) : (
+              <DashboardTestsList tests={tests} loading={testsLoading} maxItems={5} />
+            )}
           </div>
-        </div>
-
-        <div className="border-t border-slate-100 mt-2 pt-4">
-          {activeTab === 'lessons' ? (
-            <DashboardLessonsList lessons={lessons} loading={lessonsLoading} maxItems={5} />
-          ) : (
-            <DashboardTestsList tests={tests} loading={testsLoading} maxItems={5} />
-          )}
-        </div>
-      </motion.div>
+        </motion.div>
+      )}
     </motion.section>
   );
 };

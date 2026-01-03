@@ -48,17 +48,16 @@ public class StatisticsService {
         stats.setTotalTests(testRepository.count());
         stats.setTotalMediaAssets(mediaAssetRepository.count());
 
-        // Lấy tất cả progress
+        // Tính active users: người dùng có ít nhất 1 bản ghi trong lesson_progress hoặc test_progress trong 30 ngày qua
+        LocalDateTime thirtyDaysAgo = LocalDateTime.now().minusDays(30);
+        Set<Long> activeUserIds = new HashSet<>();
+        activeUserIds.addAll(lessonProgressRepository.findDistinctActiveUserIdsInPeriod(thirtyDaysAgo));
+        activeUserIds.addAll(testProgressRepository.findDistinctActiveUserIdsInPeriod(thirtyDaysAgo));
+        stats.setActiveUsers(activeUserIds.size());
+
+        // Lấy tất cả progress (vẫn cần cho các thống kê khác)
         List<LessonProgress> allLessonProgress = lessonProgressRepository.findAll();
         List<TestProgress> allTestProgress = testProgressRepository.findAll();
-
-        // Tính active users (người dùng đã hoàn thành ít nhất 1 bài học hoặc test)
-        Set<Long> activeUserIds = new HashSet<>();
-        allLessonProgress.stream()
-                .filter(LessonProgress::isCompleted)
-                .forEach(lp -> activeUserIds.add(lp.getAccount().getId()));
-        allTestProgress.forEach(tp -> activeUserIds.add(tp.getAccount().getId()));
-        stats.setActiveUsers(activeUserIds.size());
 
         // Thống kê bài học
         List<LessonProgress> completedLessons = allLessonProgress.stream()
@@ -448,48 +447,74 @@ public class StatisticsService {
         // 10. Engagement metrics
         DetailedStatisticsDTO.EngagementMetricsDTO engagement = new DetailedStatisticsDTO.EngagementMetricsDTO();
         
-        // Calculate average study hours per day (last 30 days)
-        long totalStudySeconds = allLessonProgress.stream()
-                .filter(lp -> lp.getTimeSpentSeconds() != null && lp.getTimeSpentSeconds() > 0)
-                .filter(lp -> lp.getCompletedAt() != null && lp.getCompletedAt().isAfter(startDate))
-                .mapToLong(lp -> lp.getTimeSpentSeconds())
-                .sum();
-        totalStudySeconds += allTestProgress.stream()
-                .filter(tp -> tp.getTimeSpentSeconds() != null && tp.getTimeSpentSeconds() > 0)
-                .filter(tp -> tp.getCompletedAt() != null && tp.getCompletedAt().isAfter(startDate))
-                .mapToLong(tp -> tp.getTimeSpentSeconds())
-                .sum();
+        // Get active users in last 30 days (users with at least 1 record in lesson_progress or test_progress)
+        Set<Long> activeUserIds = new HashSet<>();
+        activeUserIds.addAll(lessonProgressRepository.findDistinctActiveUserIdsInPeriod(startDate));
+        activeUserIds.addAll(testProgressRepository.findDistinctActiveUserIdsInPeriod(startDate));
+        long activeUserCount = activeUserIds.size();
         
+        // Calculate average study hours per day per active user: (Total study hours of all users / Number of Active Users) / 30
+        Map<Long, Long> studyTimeByUser = new HashMap<>();
+        
+        // Get study time from lesson progress
+        List<Object[]> lessonStudyTime = lessonProgressRepository.getTotalStudyTimeByUser(startDate);
+        for (Object[] row : lessonStudyTime) {
+            Long userId = ((Number) row[0]).longValue();
+            Long timeSeconds = ((Number) row[1]).longValue();
+            studyTimeByUser.put(userId, studyTimeByUser.getOrDefault(userId, 0L) + timeSeconds);
+        }
+        
+        // Get study time from test progress
+        List<Object[]> testStudyTime = testProgressRepository.getTotalStudyTimeByUser(startDate);
+        for (Object[] row : testStudyTime) {
+            Long userId = ((Number) row[0]).longValue();
+            Long timeSeconds = ((Number) row[1]).longValue();
+            studyTimeByUser.put(userId, studyTimeByUser.getOrDefault(userId, 0L) + timeSeconds);
+        }
+        
+        // Calculate total study hours
+        long totalStudySeconds = studyTimeByUser.values().stream().mapToLong(Long::longValue).sum();
         double totalStudyHours = totalStudySeconds / 3600.0;
-        engagement.setAverageStudyHoursPerDay(Math.round((totalStudyHours / 30.0) * 100.0) / 100.0);
         
-        // Calculate average study days per week
-        Set<LocalDate> activeDates = new HashSet<>();
-        allLessonProgress.stream()
-                .filter(LessonProgress::isCompleted)
-                .filter(lp -> lp.getCompletedAt() != null && lp.getCompletedAt().isAfter(startDate))
-                .forEach(lp -> activeDates.add(lp.getCompletedAt().toLocalDate()));
-        allTestProgress.stream()
-                .filter(tp -> tp.getCompletedAt() != null && tp.getCompletedAt().isAfter(startDate))
-                .forEach(tp -> activeDates.add(tp.getCompletedAt().toLocalDate()));
+        // Average study hours per day per active user
+        double avgStudyHoursPerDay = activeUserCount > 0 ? (totalStudyHours / activeUserCount) / 30.0 : 0.0;
+        engagement.setAverageStudyHoursPerDay(Math.round(avgStudyHoursPerDay * 100.0) / 100.0);
         
-        engagement.setTotalActiveDays(activeDates.size());
-        engagement.setAverageStudyDaysPerWeek(Math.round((activeDates.size() / 4.285) * 100.0) / 100.0); // 30 days ≈ 4.285 weeks
+        // Calculate average study days per week per active user: (Total days with activity of all users / Number of Active Users) / 4.285
+        Map<Long, Set<LocalDate>> activeDatesByUser = new HashMap<>();
         
-        // Retention rate (users active in last 7 days / total users)
-        LocalDateTime sevenDaysAgo = endDate.minusDays(7);
-        Set<Long> recentActiveUserIds = new HashSet<>();
-        allLessonProgress.stream()
-                .filter(LessonProgress::isCompleted)
-                .filter(lp -> lp.getCompletedAt() != null && lp.getCompletedAt().isAfter(sevenDaysAgo))
-                .forEach(lp -> recentActiveUserIds.add(lp.getAccount().getId()));
-        allTestProgress.stream()
-                .filter(tp -> tp.getCompletedAt() != null && tp.getCompletedAt().isAfter(sevenDaysAgo))
-                .forEach(tp -> recentActiveUserIds.add(tp.getAccount().getId()));
+        // Get active dates from lesson progress
+        List<Object[]> lessonDates = lessonProgressRepository.getCompletedDatesByUser(startDate);
+        for (Object[] row : lessonDates) {
+            Long userId = ((Number) row[0]).longValue();
+            LocalDateTime completedAt = (LocalDateTime) row[1];
+            if (completedAt != null) {
+                activeDatesByUser.computeIfAbsent(userId, k -> new HashSet<>())
+                        .add(completedAt.toLocalDate());
+            }
+        }
         
-        long totalUsers = accountRepository.count();
-        double retentionRate = totalUsers > 0 ? (recentActiveUserIds.size() * 100.0 / totalUsers) : 0;
-        engagement.setRetentionRate(Math.round(retentionRate * 100.0) / 100.0);
+        // Get active dates from test progress
+        List<Object[]> testDates = testProgressRepository.getCompletedDatesByUser(startDate);
+        for (Object[] row : testDates) {
+            Long userId = ((Number) row[0]).longValue();
+            LocalDateTime completedAt = (LocalDateTime) row[1];
+            if (completedAt != null) {
+                activeDatesByUser.computeIfAbsent(userId, k -> new HashSet<>())
+                        .add(completedAt.toLocalDate());
+            }
+        }
+        
+        // Calculate total active days across all users
+        long totalActiveDays = activeDatesByUser.values().stream()
+                .mapToLong(Set::size)
+                .sum();
+        
+        engagement.setTotalActiveDays(totalActiveDays);
+        
+        // Average study days per week per active user
+        double avgStudyDaysPerWeek = activeUserCount > 0 ? (totalActiveDays / (double) activeUserCount) / 4.285 : 0.0;
+        engagement.setAverageStudyDaysPerWeek(Math.round(avgStudyDaysPerWeek * 100.0) / 100.0);
         
         // Peak concurrent users (estimate based on max daily active users in last 30 days)
         long peakDailyActive = dailyActiveUsers.stream()

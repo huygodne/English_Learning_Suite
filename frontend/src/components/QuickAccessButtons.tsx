@@ -92,7 +92,9 @@ const QuickAccessButton: React.FC<QuickAccessButtonProps> = ({
 
 const QuickAccessButtons: React.FC = () => {
   const { openChatbot } = useChatbot();
+  const { isAdmin, isTeacher } = useAuth();
 
+  // Hide Thư viện for ADMIN and TEACHER
   const buttons: (Omit<QuickAccessButtonProps, 'delay' | 'onChatbotClick'> & { isChatbot?: boolean })[] = [
     {
       icon: '🤖',
@@ -101,14 +103,14 @@ const QuickAccessButtons: React.FC = () => {
       to: '/chatbot',
       gradient: 'from-cyan-500 via-blue-500 to-indigo-500',
       isChatbot: true
-  },
-  {
-    icon: '📚',
-    label: 'Thư viện',
+    },
+    ...(isAdmin || isTeacher ? [] : [{
+      icon: '📚',
+      label: 'Thư viện',
       description: 'Tài liệu & bài đọc (từ vựng, ngữ pháp)',
-    to: '/library',
-    gradient: 'from-emerald-500 via-teal-500 to-cyan-500'
-    }
+      to: '/library',
+      gradient: 'from-emerald-500 via-teal-500 to-cyan-500'
+    }])
   ];
 
   return (

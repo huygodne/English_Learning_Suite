@@ -50,7 +50,6 @@ public class DetailedStatisticsDTO {
         private double averageStudyHoursPerDay;
         private double averageStudyDaysPerWeek;
         private long totalActiveDays;
-        private double retentionRate;
         private long peakConcurrentUsers;
     }
 }

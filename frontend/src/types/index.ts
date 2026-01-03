@@ -487,7 +487,6 @@ export interface EngagementMetricsDTO {
   averageStudyHoursPerDay: number;
   averageStudyDaysPerWeek: number;
   totalActiveDays: number;
-  retentionRate: number;
   peakConcurrentUsers: number;
 }
 

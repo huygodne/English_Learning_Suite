@@ -9,7 +9,6 @@ import com.ptit.englishlearningsuite.repository.LessonProgressRepository;
 import com.ptit.englishlearningsuite.repository.LessonRepository;
 import com.ptit.englishlearningsuite.service.AccountService;
 import com.ptit.englishlearningsuite.service.LessonProgressService;
-import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -77,6 +76,10 @@ public class LessonProgressController {
 
             // Cập nhật thời gian
             progress.setCompletedAt(LocalDateTime.now());
+            
+            // Recalculate lesson score based on vocabulary and speaking score
+            int calculatedScore = lessonProgressService.calculateLessonScore(currentAccount, lesson, progress);
+            progress.setScore(calculatedScore);
 
             lessonProgressRepository.save(progress);
 

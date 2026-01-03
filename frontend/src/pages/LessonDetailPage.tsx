@@ -145,11 +145,16 @@ const LessonDetailPage: React.FC = () => {
     if (!lesson) return;
     setSavingProgress(true);
     try {
+      // Ensure timeSpentSeconds is at least 1 if completed, to ensure it's counted in statistics
+      const timeSpent = completed && studyTimeRef.current === 0 ? 1 : studyTimeRef.current;
+      // Score will be calculated by backend based on actual data:
+      // 50% vocabulary (remembered words) + 50% speaking score
+      // Pass 0 as placeholder, backend will calculate the real score
       await progressService.completeLesson({
         lessonId: lesson.id,
-        score: completed ? 100 : 0,
+        score: 0, // Backend will calculate based on vocabulary and speaking score
         isCompleted: completed,
-        timeSpentSeconds: studyTimeRef.current,
+        timeSpentSeconds: timeSpent,
         completedAt: buildCompletedAtPayload(),
       });
       hasSavedRef.current = true;

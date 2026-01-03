@@ -23,8 +23,8 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
   onToggleMobileMenu,
   onToggleHamburgerMenu
 }) => {
-  const { isTeacher } = useAuth();
-  const navItemsToShow = isAuthenticated ? getNavItems(isTeacher || false) : [];
+  const { isAdmin, isTeacher } = useAuth();
+  const navItemsToShow = isAuthenticated ? getNavItems(isAdmin || false, isTeacher || false) : [];
   
   return (
   <header className="relative z-[30] bg-white/75 backdrop-blur-xl border-b border-white/60 shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)]">
