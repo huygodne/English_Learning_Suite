@@ -41,12 +41,10 @@ public class LessonController {
             LessonDetailDTO lessonDto = lessonService.getLessonById(id);
             return ResponseEntity.ok(lessonDto);
         } catch (RuntimeException e) {
-            // Log error for debugging
             System.err.println("Error fetching lesson details for ID " + id + ": " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.notFound().build();
         } catch (Exception e) {
-            // Catch any other exceptions (e.g., SQLException, DataAccessException)
             System.err.println("Unexpected error fetching lesson details for ID " + id + ": " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
@@ -58,19 +56,16 @@ public class LessonController {
     public ResponseEntity<?> createLesson(@RequestBody LessonRequestDTO request) {
         var lesson = lessonService.createLesson(request);
 
-        // Nếu admin chọn phân tích AI, chạy LessonAIService và áp dụng kết quả
         if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
             try {
                 LessonAnalysisResult analysis = lessonAIService.analyzeLesson(lesson);
 
-                // Nếu kết quả trùng với default (1500 / 0.33/0.33/0.34) thì ép dùng rule-based
                 if (isDefaultAnalysis(analysis)) {
                     analysis = lessonAIService.analyzeWithRules(lesson);
                 }
 
                 lessonAIService.applyAnalysisResult(lesson, analysis);
             } catch (Exception e) {
-                // Không làm fail request tạo bài học, chỉ log lỗi AI
                 System.err.println("AI analysis failed for lesson " + lesson.getId() + ": " + e.getMessage());
             }
         }
@@ -108,8 +103,6 @@ public class LessonController {
             Lesson lesson = lessonRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Lesson not found"));
             
-            // Admin có thể xóa bất kỳ bài học nào
-            // Teacher chỉ có thể xóa bài học của chính mình
             if (!"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
                 if (lesson.getTeacher() == null || !lesson.getTeacher().getId().equals(currentAccount.getId())) {
                     return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -178,10 +171,6 @@ public class LessonController {
         }
     }
 
-    /**
-     * Kiểm tra kết quả phân tích có phải giá trị mặc định hay không.
-     * Nếu difficulty=1500 và weights=0.33/0.33/0.34 thì coi như chưa thay đổi.
-     */
     private boolean isDefaultAnalysis(LessonAnalysisResult r) {
         if (r == null) return true;
         boolean diffDefault = r.getDifficultyRating() == null || r.getDifficultyRating() == 1500;

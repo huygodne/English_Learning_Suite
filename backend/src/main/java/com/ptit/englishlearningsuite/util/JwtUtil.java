@@ -17,7 +17,6 @@ import java.util.function.Function;
 @Service
 public class JwtUtil {
 
-    // CHÚ Ý: Trong thực tế, chuỗi này phải rất phức tạp và được lưu ở file cấu hình
     private final SecretKey SECRET_KEY = Keys.hmacShaKeyFor(
             "day_la_mot_chuoi_bi_mat_rat_dai_va_khong_the_doan_duoc_!@#$".getBytes(StandardCharsets.UTF_8)
     );

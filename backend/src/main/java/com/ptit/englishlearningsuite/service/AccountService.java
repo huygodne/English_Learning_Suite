@@ -32,8 +32,6 @@ public class AccountService {
     @Autowired
     private EmailService emailService;
 
-    // ... (Giữ nguyên các hàm getCurrentAccount, login, createAccountByAdmin, updateAccountByAdmin, deleteAccountByAdmin, findByUsername, convertToDto, normalizeRole) ...
-
     public Account getCurrentAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {

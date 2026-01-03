@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @ToString
-@EqualsAndHashCode(exclude = {"account", "test"}) // Loại trừ cả hai thuộc tính cha
+@EqualsAndHashCode(exclude = {"account", "test"})
 public class TestProgress {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

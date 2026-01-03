@@ -12,11 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Admin endpoints to trigger AI analysis for lessons.
- * - analyze: trả về gợi ý (không ghi DB)
- * - apply: chạy analyze và ghi kết quả vào Lesson
- */
 @RestController
 @RequestMapping("/api/admin/lessons/ai")
 public class LessonAIController {
@@ -27,9 +22,6 @@ public class LessonAIController {
     @Autowired
     private LessonRepository lessonRepository;
 
-    /**
-     * Chạy AI phân tích và trả về JSON gợi ý (không ghi DB).
-     */
     @PostMapping("/analyze/{lessonId}")
     public ResponseEntity<?> analyzeLesson(@PathVariable Long lessonId) {
         try {
@@ -45,9 +37,6 @@ public class LessonAIController {
         }
     }
 
-    /**
-     * Chạy AI phân tích, sau đó ghi kết quả vào Lesson (difficulty + weights).
-     */
     @PostMapping("/apply/{lessonId}")
     public ResponseEntity<?> analyzeAndApply(@PathVariable Long lessonId) {
         try {

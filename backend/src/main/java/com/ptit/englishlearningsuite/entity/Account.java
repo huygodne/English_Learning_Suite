@@ -31,11 +31,6 @@ public class Account {
 
     private String phoneNumber;
 
-    /**
-     * Tập progress có tham chiếu ngược lại Account và Lesson.
-     * Khi serialize Account trực tiếp sang JSON rất dễ gây vòng lặp sâu.
-     * Ẩn field này khỏi JSON vì các API đang dùng DTO riêng cho progress.
-     */
     @OneToMany(mappedBy = "account")
     @JsonIgnore
     private Set<LessonProgress> lessonProgresses;
@@ -47,16 +42,10 @@ public class Account {
     @Column(nullable = false)
     private String role;
 
-    /**
-     * Danh sách các lớp học do giáo viên này sở hữu
-     */
     @OneToMany(mappedBy = "teacher", fetch = FetchType.LAZY)
     @JsonIgnore
     private Set<Classroom> ownedClassrooms;
 
-    /**
-     * Danh sách các lớp học mà người dùng này tham gia (với vai trò là học sinh)
-     */
     @OneToMany(mappedBy = "account", fetch = FetchType.LAZY)
     @JsonIgnore
     private Set<ClassMember> classMemberships;
@@ -81,7 +70,6 @@ public class Account {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
         }
-        // Khởi tạo giá trị mặc định cho recommendation system
         if (eloRating == null) {
             eloRating = 1000;
         }

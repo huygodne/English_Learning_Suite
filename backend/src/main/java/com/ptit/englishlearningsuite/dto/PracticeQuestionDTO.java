@@ -9,6 +9,6 @@ public class PracticeQuestionDTO {
     private String questionText;
     private String questionType;
     private String imageUrl;
-    private List<OptionDTO> options; // Shuffled answer options
+    private List<OptionDTO> options;
 }
 

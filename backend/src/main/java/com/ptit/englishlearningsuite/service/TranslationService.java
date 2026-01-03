@@ -72,12 +72,10 @@ public class TranslationService {
             if (response != null && response.containsKey("responseData")) {
                 Object responseData = response.get("responseData");
                 if (responseData instanceof Map<?, ?> data && data.get("translatedText") != null) {
-                    // QUAN TRỌNG: Decode kết quả trả về để xử lý %0A, %20...
                     return decodeText(data.get("translatedText").toString());
                 }
             }
         } catch (Exception e) {
-            // Log lỗi nếu cần
         }
         return "Không thể dịch văn bản (Lỗi kết nối dịch vụ)";
     }
@@ -89,7 +87,7 @@ public class TranslationService {
 
             return decoded;
         } catch (Exception e) {
-            return input; // Nếu lỗi decode thì trả về nguyên gốc
+            return input;
         }
     }
 }

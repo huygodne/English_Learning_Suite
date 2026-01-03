@@ -13,7 +13,7 @@ public class AIImportTestDTO {
     @Data
     public static class AIQuestion {
         private String questionText;
-        private String questionType; // SINGLE_CHOICE hoặc MULTIPLE_CHOICE
+        private String questionType;
         private List<AIAnswer> answerOptions;
     }
 

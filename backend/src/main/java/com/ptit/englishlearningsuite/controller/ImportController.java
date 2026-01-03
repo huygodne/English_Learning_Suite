@@ -22,9 +22,7 @@ public class ImportController {
             return ResponseEntity.badRequest().body("Vui lòng upload file PDF hợp lệ.");
         }
         try {
-            // Service giờ trả về DTO
             AIImportLessonDTO data = contentImportService.importLessonFromPdf(file);
-            // Trả DTO về cho Frontend
             return ResponseEntity.ok(data);
         } catch (Exception e) {
             e.printStackTrace();

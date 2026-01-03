@@ -14,18 +14,15 @@ public class EmailService {
     private JavaMailSender mailSender;
 
     public void sendResetPasswordEmail(String toEmail, String resetUrl) {
-        // Sử dụng MimeMessage thay vì SimpleMailMessage để gửi HTML
         MimeMessage message = mailSender.createMimeMessage();
 
         try {
-            // true nghĩa là có support multipart (đính kèm file, html...)
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
             helper.setFrom("English Learning Suite <noreply@englishsuite.com>");
             helper.setTo(toEmail);
             helper.setSubject("Yêu cầu đặt lại mật khẩu");
 
-            // Tạo nội dung HTML
             String htmlContent = """
                 <html>
                 <body style="font-family: Arial, sans-serif; padding: 20px;">
@@ -54,9 +51,8 @@ public class EmailService {
                     <p>Nếu bạn không yêu cầu, vui lòng bỏ qua email này.</p>
                 </body>
                 </html>
-                """.formatted(resetUrl, resetUrl); // Điền URL vào 2 chỗ %s
+                """.formatted(resetUrl, resetUrl);
 
-            // setHtml = true
             helper.setText(htmlContent, true);
 
             mailSender.send(message);

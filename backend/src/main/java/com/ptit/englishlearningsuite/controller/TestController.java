@@ -59,7 +59,6 @@ public class TestController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> createTest(@RequestBody TestRequestDTO request) {
         try {
             Test test = testService.createTest(request);
@@ -97,7 +96,6 @@ public class TestController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> updateTest(@PathVariable Long id, @RequestBody TestRequestDTO request) {
         Test test = testService.updateTest(id, request);
 
@@ -114,7 +112,6 @@ public class TestController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> deleteTest(@PathVariable Long id) {
         try {
             Account currentAccount = SecurityUtils.getAuthenticatedAccount();

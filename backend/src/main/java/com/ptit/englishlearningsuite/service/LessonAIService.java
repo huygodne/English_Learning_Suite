@@ -19,10 +19,7 @@ import jakarta.annotation.PostConstruct;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Service để phân tích bài học bằng AI (Gemini)
- * Tự động gán difficulty_rating và weights cho bài học
- */
+
 @Service
 public class LessonAIService {
     
@@ -48,9 +45,7 @@ public class LessonAIService {
     
     private final ObjectMapper objectMapper = new ObjectMapper();
     
-    /**
-     * Prompt CHẶT CHẼ: bắt buộc chỉ trả về JSON, không markdown, không giải thích.
-     */
+
     private static final String ANALYSIS_PROMPT_TEMPLATE = """
         You are an expert English lesson analyzer.
         
@@ -111,17 +106,11 @@ public class LessonAIService {
         }
     }
     
-    /**
-     * Phân tích bài học bằng AI (async)
-     */
     @Async
     public CompletableFuture<LessonAnalysisResult> analyzeLessonAsync(Lesson lesson) {
         return CompletableFuture.supplyAsync(() -> analyzeLesson(lesson));
     }
     
-    /**
-     * Phân tích bài học bằng AI hoặc rule-based fallback
-     */
     @Cacheable(value = "lessonAnalysis", key = "#lesson.id")
     public LessonAnalysisResult analyzeLesson(Lesson lesson) {
         if (!aiAnalysisEnabled) {
@@ -129,7 +118,6 @@ public class LessonAIService {
             return analyzeWithRules(lesson);
         }
         
-        // Simple retry mechanism: thử tối đa 3 lần trước khi fallback
         RuntimeException lastError = null;
         for (int attempt = 1; attempt <= 3; attempt++) {
             try {
@@ -149,9 +137,6 @@ public class LessonAIService {
         throw new RuntimeException("AI analysis failed and fallback is disabled", lastError);
     }
     
-    /**
-     * Phân tích bài học bằng Gemini API
-     */
     private LessonAnalysisResult analyzeWithGemini(Lesson lesson) {
         if (apiKey == null || apiKey.trim().isEmpty() || apiKey.equals("YOUR_API_KEY_HERE")) {
             throw new RuntimeException("Gemini API key not configured");
@@ -199,9 +184,6 @@ public class LessonAIService {
         }
     }
     
-    /**
-     * Parse và validate JSON response từ Gemini
-     */
     private LessonAnalysisResult parseAndValidate(String jsonText) {
         try {
             jsonText = extractJsonObject(jsonText);
@@ -226,9 +208,6 @@ public class LessonAIService {
         }
     }
 
-    /**
-     * Lọc bỏ markdown / text thừa và cố gắng lấy ra JSON object đầu tiên.
-     */
     private String extractJsonObject(String text) {
         if (text == null) {
             return "{}";
@@ -257,21 +236,13 @@ public class LessonAIService {
         return cleaned.trim();
     }
     
-    /**
-     * Phân tích bài học bằng rule-based (fallback)
-     */
-    /**
-     * Rule-based analysis (fallback khi AI lỗi hoặc không muốn dùng AI).
-     */
     public LessonAnalysisResult analyzeWithRules(Lesson lesson) {
         LessonAnalysisResult result = new LessonAnalysisResult();
         
-        // Tính difficulty_rating dựa trên level
         int baseDifficulty = 1100 + (lesson.getLevel() - 1) * 200;
         int difficultyVariation = lesson.getLessonNumber() * 20;
         result.setDifficultyRating(Math.min(2500, baseDifficulty + difficultyVariation));
         
-        // Tính weights dựa trên số lượng nội dung
         int vocabCount = lesson.getVocabularies() != null ? lesson.getVocabularies().size() : 0;
         int grammarCount = lesson.getGrammars() != null ? lesson.getGrammars().size() : 0;
         int conversationCount = lesson.getConversations() != null ? lesson.getConversations().size() : 0;
@@ -279,12 +250,10 @@ public class LessonAIService {
         
         int totalContent = vocabCount + grammarCount + conversationCount + questionCount;
         if (totalContent == 0) {
-            // Default weights
             result.setGrammarWeight(0.33);
             result.setVocabWeight(0.33);
             result.setListeningWeight(0.34);
         } else {
-            // Tính weights dựa trên tỷ lệ
             result.setGrammarWeight((double) grammarCount / totalContent);
             result.setVocabWeight((double) vocabCount / totalContent);
             result.setListeningWeight((double) (conversationCount + questionCount) / totalContent);
@@ -294,9 +263,6 @@ public class LessonAIService {
         return result;
     }
     
-    /**
-     * Xây dựng prompt cho Gemini
-     */
     private String buildPrompt(Lesson lesson) {
         int vocabCount = lesson.getVocabularies() != null ? lesson.getVocabularies().size() : 0;
         int grammarCount = lesson.getGrammars() != null ? lesson.getGrammars().size() : 0;
@@ -313,9 +279,6 @@ public class LessonAIService {
         );
     }
     
-    /**
-     * Áp dụng kết quả phân tích vào Lesson entity
-     */
     public void applyAnalysisResult(Lesson lesson, LessonAnalysisResult result) {
         lesson.setDifficultyRating(result.getDifficultyRating());
         lesson.setGrammarWeight(result.getGrammarWeight());
@@ -324,9 +287,6 @@ public class LessonAIService {
         lessonRepository.save(lesson);
     }
     
-    /**
-     * Custom exception cho validation
-     */
     private static class ValidationException extends RuntimeException {
         public ValidationException(String message) {
             super(message);

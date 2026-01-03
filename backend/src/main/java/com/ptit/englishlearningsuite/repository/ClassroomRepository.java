@@ -8,9 +8,6 @@ import java.util.Optional;
 
 @Repository
 public interface ClassroomRepository extends JpaRepository<Classroom, Long> {
-    /**
-     * Tìm lớp học theo mã lớp (class code)
-     */
     Optional<Classroom> findByClassCode(String classCode);
 }
 
