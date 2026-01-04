@@ -6,6 +6,8 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
+
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -36,5 +38,5 @@ public class Question {
     private String explanation;
 
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL)
-    private Set<AnswerOption> answerOptions;
+    private Set<AnswerOption> answerOptions = new HashSet<>();
 }

@@ -317,7 +317,6 @@ public class TestService {
             Classroom classroom = classroomRepository.findById(req.getClassroomId())
                     .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
             Account currentAccount = SecurityUtils.getAuthenticatedAccount();
-            // Kiểm tra quyền: chỉ giáo viên của lớp mới có thể gán bài kiểm tra cho lớp đó
             if (currentAccount != null && classroom.getTeacher() != null) {
                 if (!classroom.getTeacher().getId().equals(currentAccount.getId()) && 
                     !"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
