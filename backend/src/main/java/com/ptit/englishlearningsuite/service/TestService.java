@@ -276,7 +276,7 @@ public class TestService {
         if (req.getQuestions() != null) {
             for (TestRequestDTO.QuestionRequestDTO qDto : req.getQuestions()) {
                 Question q = new Question();
-                q.setTest(savedTest); // Gắn cha
+                q.setTest(savedTest);
                 q.setQuestionText(qDto.getQuestionText());
                 q.setQuestionType(qDto.getQuestionType());
                 q.setImageUrl(qDto.getImageUrl());
@@ -288,13 +288,15 @@ public class TestService {
                 if (qDto.getAnswerOptions() != null) {
                     for (AnswerOptionDTO aDto : qDto.getAnswerOptions()) {
                         AnswerOption a = new AnswerOption();
-                        a.setQuestion(q); // Gắn câu hỏi cha
+                        a.setQuestion(q);
                         a.setOptionText(aDto.getOptionText());
                         a.setCorrect(aDto.isCorrect());
 
                         q.getAnswerOptions().add(a);
                     }
                 }
+
+                validateQuestion(q);
 
                 questionRepository.save(q);
             }
@@ -332,22 +334,27 @@ public class TestService {
 
             for (TestRequestDTO.QuestionRequestDTO qDto : req.getQuestions()) {
                 Question q = new Question();
-                q.setTest(test); // Gán cha
+                q.setTest(test);
                 q.setQuestionText(qDto.getQuestionText());
                 q.setQuestionType(qDto.getQuestionType());
                 q.setImageUrl(qDto.getImageUrl());
 
-                if (qDto.getAnswerOptions() != null) {
+                if (q.getAnswerOptions() == null) {
+                    q.setAnswerOptions(new HashSet<>());
+                }
 
+                if (qDto.getAnswerOptions() != null) {
                     for (AnswerOptionDTO aDto : qDto.getAnswerOptions()) {
                         AnswerOption a = new AnswerOption();
-                        a.setQuestion(q); // Gắn cha (Question)
+                        a.setQuestion(q);
                         a.setOptionText(aDto.getOptionText());
                         a.setCorrect(aDto.isCorrect());
 
                         q.getAnswerOptions().add(a);
                     }
                 }
+
+                validateQuestion(q);
 
                 test.getQuestions().add(q);
             }
@@ -358,5 +365,31 @@ public class TestService {
 
     public void deleteTest(Long id) {
         testRepository.deleteById(id);
+    }
+
+    private void validateQuestion(Question question) {
+        if (question.getAnswerOptions() == null || question.getAnswerOptions().isEmpty()) {
+            throw new RuntimeException("Lỗi: Câu hỏi '" + question.getQuestionText() + "' chưa có đáp án nào. Vui lòng thêm ít nhất một đáp án.");
+        }
+
+        long correctCount = question.getAnswerOptions().stream()
+                .filter(AnswerOption::isCorrect)
+                .count();
+
+        String type = question.getQuestionType();
+
+        if ("SINGLE_CHOICE".equalsIgnoreCase(type)) {
+            if (correctCount != 1) {
+                throw new RuntimeException("Lỗi: Câu hỏi '" + question.getQuestionText() + "' là Single Choice nhưng có " + correctCount + " đáp án đúng. Vui lòng chọn duy nhất 1 đáp án đúng.");
+            }
+        } else if ("MULTIPLE_CHOICE".equalsIgnoreCase(type)) {
+            if (correctCount < 1) {
+                throw new RuntimeException("Lỗi: Câu hỏi '" + question.getQuestionText() + "' là Multiple Choice nhưng chưa có đáp án đúng nào.");
+            }
+        } else {
+            if (!SUPPORTED_QUESTION_TYPES.contains(type)) {
+                throw new RuntimeException("Lỗi: Loại câu hỏi '" + type + "' không được hỗ trợ.");
+            }
+        }
     }
 }
