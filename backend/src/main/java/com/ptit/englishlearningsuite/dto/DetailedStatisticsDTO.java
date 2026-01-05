@@ -6,7 +6,7 @@ import java.util.Map;
 
 @Data
 public class DetailedStatisticsDTO {
-    private List<TimeSeriesData> userGrowth; // Số lượng user mới theo ngày/tuần/tháng
+    private List<TimeSeriesData> userGrowth;
     
     private List<TimeSeriesData> lessonCompletionsOverTime;
 
@@ -30,9 +30,9 @@ public class DetailedStatisticsDTO {
     
     @Data
     public static class TimeSeriesData {
-        private String date; // Format: YYYY-MM-DD
+        private String date;
         private Long value;
-        private String label; // Optional label
+        private String label;
     }
     
     @Data
@@ -42,7 +42,7 @@ public class DetailedStatisticsDTO {
         private int level;
         private long completionCount;
         private double averageScore;
-        private long totalTimeSpent; // seconds
+        private long totalTimeSpent;
     }
     
     @Data

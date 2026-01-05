@@ -38,9 +38,10 @@ public class SecurityConfig {
 
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+                        .requestMatchers("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/error").permitAll()
                         .requestMatchers("/api/recommendations/**").permitAll()
-                        .requestMatchers("/uploads/**").permitAll() // Cho phép truy cập file audio công khai
+                        .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/api/import/**").hasAnyRole("TEACHER", "ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/media/**").hasRole("ADMIN")
                         .requestMatchers("/api/teacher/**").hasAnyRole("TEACHER", "ADMIN")

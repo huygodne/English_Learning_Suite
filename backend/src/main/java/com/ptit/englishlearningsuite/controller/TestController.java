@@ -50,7 +50,6 @@ public class TestController {
     public ResponseEntity<?> submitTest(@RequestBody TestSubmissionDTO submission) {
         try {
             int score = testService.submitTest(submission);
-            // Trả về một đối tượng JSON chứa điểm số
             Map<String, Integer> response = Collections.singletonMap("score", score);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
@@ -59,7 +58,7 @@ public class TestController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN') or hasAuthority('ROLE_TEACHER')")
     public ResponseEntity<?> createTest(@RequestBody TestRequestDTO request) {
         try {
             Test test = testService.createTest(request);
@@ -69,16 +68,13 @@ public class TestController {
                     TestAnalysisResult analysis = testAIService.analyzeTest(test);
                     testAIService.applyAnalysisResult(test, analysis);
                 } catch (Exception e) {
-                    // Không làm fail request, chỉ log lỗi
                     System.err.println("Test AI analysis failed for test " + test.getId() + ": " + e.getMessage());
                 }
             }
 
-            // Trả về test detail, nếu có lỗi thì trả về summary thay vì fail
             try {
                 return ResponseEntity.ok(testService.getTestById(test.getId()));
             } catch (Exception e) {
-                // Nếu không lấy được detail (có thể do quyền), trả về summary
                 System.err.println("Warning: Could not get test details, returning summary instead: " + e.getMessage());
                 TestSummaryDTO summary = testService.getAllTests().stream()
                         .filter(t -> t.getId().equals(test.getId()))
@@ -87,7 +83,6 @@ public class TestController {
                 if (summary != null) {
                     return ResponseEntity.ok(summary);
                 }
-                // Nếu vẫn không tìm thấy, trả về thông tin cơ bản
                 return ResponseEntity.ok(Collections.singletonMap("id", test.getId()));
             }
         } catch (Exception e) {
@@ -97,7 +92,7 @@ public class TestController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN') or hasAuthority('ROLE_TEACHER')")
     public ResponseEntity<?> updateTest(@PathVariable Long id, @RequestBody TestRequestDTO request) {
         Test test = testService.updateTest(id, request);
 
@@ -114,15 +109,13 @@ public class TestController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN') or hasAuthority('ROLE_TEACHER')")
     public ResponseEntity<?> deleteTest(@PathVariable Long id) {
         try {
             Account currentAccount = SecurityUtils.getAuthenticatedAccount();
             Test test = testRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Test not found"));
             
-            // Admin có thể xóa bất kỳ bài kiểm tra nào
-            // Teacher chỉ có thể xóa bài kiểm tra của chính mình
             if (!"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
                 if (test.getTeacher() == null || !test.getTeacher().getId().equals(currentAccount.getId())) {
                     return ResponseEntity.status(HttpStatus.FORBIDDEN)

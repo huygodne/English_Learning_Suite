@@ -19,16 +19,13 @@ public class StatisticsDTO {
     
     private long totalTestCompletions;
     private double averageTestScore;
-    private long totalTestTimeSpent; // Tổng thời gian làm test (giây)
-    private Map<Integer, Long> testCompletionsByLevel; // Số test hoàn thành theo cấp độ
-    
-    // Top bài học phổ biến
+    private long totalTestTimeSpent;
+    private Map<Integer, Long> testCompletionsByLevel;
+
     private List<LessonStatisticsDTO> topLessons;
     
-    // Top bài kiểm tra phổ biến
     private List<TestStatisticsDTO> topTests;
     
-    // Thống kê người dùng
     private List<UserStatisticsDTO> topUsers;
     
     @Data
@@ -58,7 +55,7 @@ public class StatisticsDTO {
         private long completedLessons;
         private long completedTests;
         private double averageTestScore;
-        private long xp; // XP ước tính từ hoạt động học tập
+        private long xp;
     }
 }
 

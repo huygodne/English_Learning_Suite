@@ -11,11 +11,6 @@ import java.util.List;
 @Repository
 public interface LessonRepository extends JpaRepository<Lesson, Long> {
     
-    /**
-     * Tìm các bài học mà người dùng có quyền truy cập:
-     * - Bài học công khai (isPrivate = false hoặc null)
-     * - HOẶC bài học của giáo viên mà người dùng đang tham gia lớp học
-     */
     @Query("SELECT DISTINCT l FROM Lesson l " +
            "WHERE (l.isPrivate = false OR l.isPrivate IS NULL) " +
            "OR (l.teacher IS NOT NULL AND l.teacher.id IN (" +
@@ -25,22 +20,12 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
            "))")
     List<Lesson> findAccessibleLessons(@Param("accountId") Long accountId);
     
-    /**
-     * Tìm các bài học riêng tư của một giáo viên
-     */
     @Query("SELECT l FROM Lesson l WHERE l.isPrivate = true AND l.teacher.id = :teacherId")
     List<Lesson> findPrivateLessonsByTeacher(@Param("teacherId") Long teacherId);
     
-    /**
-     * Tìm tất cả bài học của một giáo viên (cả private và public)
-     */
     @Query("SELECT l FROM Lesson l WHERE l.teacher.id = :teacherId")
     List<Lesson> findAllLessonsByTeacher(@Param("teacherId") Long teacherId);
     
-    /**
-     * Tìm bài học theo ID và load tất cả vocabularies, grammars, conversations, practiceQuestions
-     * Sử dụng JOIN FETCH để tránh LazyInitializationException
-     */
     @Query("SELECT DISTINCT l FROM Lesson l " +
            "LEFT JOIN FETCH l.vocabularies " +
            "LEFT JOIN FETCH l.grammars " +

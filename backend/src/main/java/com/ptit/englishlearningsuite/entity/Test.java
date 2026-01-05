@@ -30,17 +30,11 @@ public class Test {
     @Column(name = "is_private")
     private Boolean isPrivate = false;
     
-    /**
-     * Giáo viên sở hữu bài thi này (null nếu là bài thi công khai)
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacher_id")
     @JsonIgnore
     private Account teacher;
     
-    /**
-     * Lớp học mà bài kiểm tra này thuộc về (null nếu là bài kiểm tra công khai hoặc không gán lớp cụ thể)
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "classroom_id")
     @JsonIgnore

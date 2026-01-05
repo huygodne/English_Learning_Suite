@@ -146,87 +146,99 @@ const TestEditor: React.FC<TestEditorProps> = ({
   };
 
   const handleTestFormSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setTestFormError('');
-    if (!testForm.name.trim()) {
-      setTestFormError('Vui lòng nhập tên bài kiểm tra');
-      return;
-    }
-    if (testForm.questions.length === 0) {
-      setTestFormError('Vui lòng thêm ít nhất một câu hỏi');
-      return;
-    }
-    try {
-      setSavingTest(true);
+      event.preventDefault();
       setTestFormError('');
-      const payload = {
-        ...testForm,
-        audioUrl: '',
-        isPrivate: mode === 'TEACHER' ? true : (testForm.isPrivate ?? false),
-        classroomId: classroomId || undefined,
-      };
-      let testCreated = false;
+
+      // Validate phía Frontend trước
+      if (!testForm.name.trim()) {
+        setTestFormError('Vui lòng nhập tên bài kiểm tra');
+        return;
+      }
+      if (testForm.questions.length === 0) {
+        setTestFormError('Vui lòng thêm ít nhất một câu hỏi');
+        return;
+      }
+
       try {
+        setSavingTest(true);
+
+        const payload = {
+          ...testForm,
+          audioUrl: '',
+          isPrivate: mode === 'TEACHER' ? true : (testForm.isPrivate ?? false),
+          classroomId: classroomId || undefined,
+        };
+
         if (editingId) {
           await testService.updateTest(editingId, payload);
         } else {
           await testService.createTest(payload);
         }
-        testCreated = true;
-      } catch (createErr: any) {
-        // Nếu lỗi 403 nhưng test có thể đã được tạo (race condition)
-        // Hoặc nếu là lỗi khác, vẫn hiển thị lỗi
-        console.error('Error creating/updating test:', createErr);
-        const errorMessage = createErr?.response?.data?.message || createErr?.message || 'Không thể lưu bài kiểm tra';
-        
-        // Nếu là lỗi 403, có thể test đã được tạo nhưng không lấy được response
-        // Trong trường hợp này, vẫn đóng modal và reload
-        if (createErr?.response?.status === 403) {
-          console.warn('403 error but test might have been created, closing modal anyway');
-          testCreated = true; // Giả định test đã được tạo
-        } else {
-          setTestFormError(errorMessage);
-          setSavingTest(false);
-          return; // Dừng lại nếu không phải lỗi 403
-        }
-      }
-      
-      // Nếu test đã được tạo thành công (hoặc giả định đã tạo trong trường hợp 403)
-      // Đóng modal ngay và reload content trong background
-      if (testCreated) {
+
+        // Nếu thành công
         setSavingTest(false);
-        // Gọi onSave để đóng modal ngay, không đợi reload content
         if (onSave) {
-          try {
-            await onSave();
-          } catch (saveErr) {
-            // Lỗi trong onSave (như reload content) không nên chặn việc đóng modal
-            console.error('Error in onSave callback:', saveErr);
+          onSave();
+        }
+
+      } catch (err: any) {
+        console.error('Lỗi chi tiết:', err);
+        setSavingTest(false);
+
+        let displayMessage = '';
+
+        if (err.response) {
+          const data = err.response.data;
+
+          if (data) {
+            if (typeof data === 'object') {
+              displayMessage = data.message || data.error;
+            } else if (typeof data === 'string') {
+               displayMessage = data;
+            }
+          }
+
+          if (!displayMessage && err.response.status === 403) {
+             displayMessage = "Lỗi quyền truy cập (403): Hệ thống chặn hiển thị chi tiết lỗi. Vui lòng kiểm tra SecurityConfig.";
           }
         }
+
+        if (!displayMessage) {
+          displayMessage = err.message || 'Không thể lưu bài kiểm tra. Vui lòng thử lại.';
+        }
+
+        setTestFormError(displayMessage);
+
+        const container = document.getElementById('test-editor-container') || document.querySelector('.overflow-y-auto');
+        if (container) {
+          container.scrollTop = 0;
+        }
       }
-    } catch (err: any) {
-      // Catch cho toàn bộ try block ngoài cùng
-      console.error('Unexpected error in handleTestFormSubmit:', err);
-      setTestFormError('Đã xảy ra lỗi không mong muốn: ' + (err?.message || 'Unknown error'));
-      setSavingTest(false);
-    }
-  };
+    };
 
   return (
-    <>
-      <div className={`bg-white rounded-3xl shadow-xl w-full ${onCancel ? 'max-w-5xl max-h-[75vh]' : 'max-w-4xl my-8 max-h-[90vh]'} overflow-hidden flex flex-col`}>
-        <div className="overflow-y-auto flex-1 p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-xl font-semibold text-gray-900">
-            {editingId ? 'Cập nhật bài kiểm tra' : 'Thêm bài kiểm tra mới'}
-          </h3>
-          {onCancel && (
-            <button onClick={onCancel} className="text-gray-500 hover:text-gray-700">
-              ✕
-            </button>
+      <>
+        <div className={`bg-white rounded-3xl shadow-xl w-full ${onCancel ? 'max-w-5xl max-h-[75vh]' : 'max-w-4xl my-8 max-h-[90vh]'} overflow-hidden flex flex-col`}>
+          <div id="test-editor-container" className="overflow-y-auto flex-1 p-6 scroll-smooth">
+
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-xl font-semibold text-gray-900">
+              {editingId ? 'Cập nhật bài kiểm tra' : 'Thêm bài kiểm tra mới'}
+            </h3>
+            {onCancel && (
+              <button onClick={onCancel} className="text-gray-500 hover:text-gray-700">
+                ✕
+              </button>
+            )}
+          </div>
+
+          {loading && (
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-2"></div>
+              <p className="text-slate-600">Đang tải thông tin bài kiểm tra...</p>
+            </div>
           )}
-        </div>
+
         {loading && (
           <div className="text-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto mb-2"></div>

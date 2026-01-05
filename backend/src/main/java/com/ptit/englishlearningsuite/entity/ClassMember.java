@@ -21,17 +21,12 @@ public class ClassMember {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * Lớp học mà thành viên này tham gia
-     */
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "class_id", nullable = false)
     @JsonIgnore
     private Classroom classroom;
 
-    /**
-     * Tài khoản người dùng tham gia lớp học (thường có role USER)
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "account_id", nullable = false)
     @JsonIgnore

@@ -23,9 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Service phân tích độ khó bài kiểm tra bằng AI (Gemini) + rule-based fallback.
- */
 @Service
 public class TestAIService {
 
@@ -185,9 +182,6 @@ public class TestAIService {
         }
     }
 
-    /**
-     * Simple rule-based difficulty for test: dựa trên level và số câu hỏi.
-     */
     public TestAnalysisResult analyzeWithRules(Test test) {
         TestAnalysisResult result = new TestAnalysisResult();
         int level = test.getLevel();

@@ -15,7 +15,6 @@ public interface VocabularyProgressRepository extends JpaRepository<VocabularyPr
 
     List<VocabularyProgress> findAllByAccountAndVocabularyLessonId(Account account, Long lessonId);
     
-    // Count remembered vocabularies for a lesson
     @Query("SELECT COUNT(vp) FROM VocabularyProgress vp " +
            "WHERE vp.account = :account AND vp.vocabulary.lesson.id = :lessonId AND vp.remembered = true")
     long countRememberedVocabulariesByAccountAndLesson(@Param("account") Account account, @Param("lessonId") Long lessonId);

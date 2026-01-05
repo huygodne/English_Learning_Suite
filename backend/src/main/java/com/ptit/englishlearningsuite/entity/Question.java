@@ -6,6 +6,8 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
+
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -20,19 +22,11 @@ public class Question {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * Quan hệ ngược về Test có thể gây vòng lặp khi serialize JSON.
-     * Dùng @JsonIgnore để cắt vòng khi xuất Question ra JSON.
-     */
     @ManyToOne
     @JoinColumn(name = "test_id", nullable = true)
     @JsonIgnore
     private Test test;
 
-    /**
-     * Quan hệ ngược về Lesson cũng có thể gây vòng lặp:
-     * Lesson -> practiceQuestions -> Question -> lesson -> ...
-     */
     @ManyToOne
     @JoinColumn(name = "lesson_id", nullable = true)
     @JsonIgnore
@@ -44,5 +38,5 @@ public class Question {
     private String explanation;
 
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL)
-    private Set<AnswerOption> answerOptions;
+    private Set<AnswerOption> answerOptions = new HashSet<>();
 }

@@ -47,7 +47,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
   const { isAuthenticated, user, logout, isAdmin, isTeacher } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { toggle: toggleQuickPanel } = useQuickPanel();
-  
+
   // Get navigation items based on user role
   const navItemsToShow = isAuthenticated ? getNavItems(isAdmin || false, isTeacher || false) : [];
 

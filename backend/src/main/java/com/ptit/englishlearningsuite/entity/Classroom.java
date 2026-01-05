@@ -27,17 +27,11 @@ public class Classroom {
     @Column(name = "class_code", nullable = false, unique = true, length = 6)
     private String classCode;
 
-    /**
-     * Giáo viên sở hữu lớp học này (phải có role TEACHER)
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacher_id", nullable = false)
     @JsonIgnore
     private Account teacher;
 
-    /**
-     * Danh sách thành viên của lớp học
-     */
     @OneToMany(mappedBy = "classroom", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonIgnore
     private Set<ClassMember> classMembers;
@@ -45,9 +39,6 @@ public class Classroom {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
-    /**
-     * Thông báo/lời nhắn từ giáo viên cho lớp học
-     */
     @Column(name = "announcement", columnDefinition = "TEXT")
     private String announcement;
 

@@ -24,7 +24,6 @@ public class PasswordResetToken {
     public PasswordResetToken(String token, Account account) {
         this.token = token;
         this.account = account;
-        // Token hết hạn sau 15 phút
         this.expiryDate = LocalDateTime.now().plusMinutes(15);
     }
 

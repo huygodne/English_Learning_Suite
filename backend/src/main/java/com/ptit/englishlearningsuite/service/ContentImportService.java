@@ -36,7 +36,6 @@ public class ContentImportService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    // --- 1. PROMPT CHO BÀI HỌC (LESSON) ---
     private static final String LESSON_IMPORT_PROMPT = """
         You are a strict educational content extractor.
         
@@ -72,7 +71,6 @@ public class ContentImportService {
         - Do not hallucinate. Only extract what is in the text.
         """;
 
-    // --- 2. PROMPT CHO BÀI KIỂM TRA (TEST) ---
     private static final String TEST_IMPORT_PROMPT = """
         You are a strict exam creator.
         
@@ -104,14 +102,11 @@ public class ContentImportService {
         - You MUST identify the correct answer. If not marked in text, SOLVE IT yourself.
         """;
 
-    // --- PUBLIC METHODS ---
 
     public AIImportLessonDTO importLessonFromPdf(MultipartFile file) throws IOException {
         String pdfText = extractTextFromPdf(file);
-        // Giới hạn ký tự để tránh lỗi Quota của Gemini (khoảng 10-15 trang PDF)
         if (pdfText.length() > 30000) pdfText = pdfText.substring(0, 30000);
 
-        // Nếu file quá ngắn (PDF trắng hoặc ảnh)
         if (pdfText.trim().length() < 50) {
             throw new IllegalArgumentException("File PDF không có nội dung văn bản (có thể là file scan ảnh). Vui lòng dùng file PDF văn bản.");
         }
@@ -132,7 +127,6 @@ public class ContentImportService {
         return parseJson(jsonResponse, AIImportTestDTO.class);
     }
 
-    // --- PRIVATE HELPER METHODS ---
 
     private String extractTextFromPdf(MultipartFile file) throws IOException {
         try (PDDocument document = PDDocument.load(file.getInputStream())) {
@@ -159,7 +153,6 @@ public class ContentImportService {
         content.put("role", "user");
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("contents", Collections.singletonList(content));
-        // Thêm config để ép AI trả về JSON chuẩn hơn
         Map<String, Object> generationConfig = new HashMap<>();
         generationConfig.put("temperature", 0.2); // Giảm sáng tạo để tăng độ chính xác
         requestBody.put("generationConfig", generationConfig);
@@ -192,7 +185,6 @@ public class ContentImportService {
     private String extractJsonObject(String text) {
         if (text == null) return "{}";
         String cleaned = text.trim();
-        // Xử lý Markdown code block
         if (cleaned.startsWith("```json")) {
             cleaned = cleaned.substring(7);
         } else if (cleaned.startsWith("```")) {
@@ -210,21 +202,17 @@ public class ContentImportService {
         return cleaned.trim();
     }
 
-    // --- LOGIC PARSE & VALIDATION ---
     private <T> T parseJson(String json, Class<T> clazz) {
         try {
             JsonNode rootNode = objectMapper.readTree(json);
 
-            // 1. Check lỗi Logic từ AI (File Type Mismatch)
             if (rootNode.has("validationError")) {
                 String msg = rootNode.has("message") ? rootNode.get("message").asText() : "Nội dung không hợp lệ";
                 throw new IllegalArgumentException(msg); // Ném ra để Controller bắt
             }
 
-            // 2. Map vào DTO
             T result = objectMapper.treeToValue(rootNode, clazz);
 
-            // 3. Check xem DTO có dữ liệu thực không (Tránh trường hợp trả về object rỗng)
             if (result instanceof AIImportLessonDTO) {
                 AIImportLessonDTO dto = (AIImportLessonDTO) result;
                 boolean hasVocab = dto.getVocabularies() != null && !dto.getVocabularies().isEmpty();
@@ -244,10 +232,9 @@ public class ContentImportService {
             return result;
 
         } catch (IllegalArgumentException e) {
-            throw e; // Lỗi validation thì ném tiếp
+            throw e;
         } catch (Exception e) {
             log.error("Failed to parse JSON: {}", json);
-            // Fallback: Đôi khi AI trả về JSON lỗi nhẹ, thử clean lại
             throw new RuntimeException("Cấu trúc file PDF quá phức tạp hoặc AI không đọc được. Vui lòng thử file đơn giản hơn.");
         }
     }

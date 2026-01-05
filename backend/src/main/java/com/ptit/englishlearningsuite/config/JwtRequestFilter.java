@@ -39,8 +39,6 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             try {
                 username = jwtUtil.extractUsername(jwt);
             } catch (Exception e) {
-                // Token không hợp lệ, bỏ qua và tiếp tục (sẽ bị reject ở authentication)
-                // Không throw exception để tránh làm gián đoạn request
             }
         }
 
@@ -49,7 +47,6 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
 
                 if (jwtUtil.validateToken(jwt, userDetails)) {
-                    // Debug logging
                     System.out.println("JwtRequestFilter - Setting authentication for user: " + username);
                     System.out.println("JwtRequestFilter - Authorities: " + userDetails.getAuthorities());
                     
@@ -62,8 +59,6 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                     System.out.println("JwtRequestFilter - Token validation failed for user: " + username);
                 }
             } catch (Exception e) {
-                // Token không hợp lệ hoặc user không tồn tại, bỏ qua
-                // Security sẽ tự động reject request nếu không có authentication
                 System.out.println("JwtRequestFilter - Exception: " + e.getMessage());
                 e.printStackTrace();
             }

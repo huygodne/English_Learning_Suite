@@ -48,7 +48,6 @@ public class LessonService {
     private ClassroomRepository classroomRepository;
 
     public List<LessonSummaryDTO> getAllLessons() {
-        // Lấy thông tin người dùng đang đăng nhập (nếu có)
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Long accountId = null;
         
@@ -60,13 +59,10 @@ public class LessonService {
             }
         }
         
-        // Nếu có người dùng đăng nhập, lọc theo quyền truy cập
-        // Nếu không, chỉ lấy bài học công khai
         List<Lesson> lessons;
         if (accountId != null) {
             lessons = lessonRepository.findAccessibleLessons(accountId);
         } else {
-            // Người dùng chưa đăng nhập, chỉ lấy bài học công khai
             lessons = lessonRepository.findAll().stream()
                     .filter(lesson -> lesson.getIsPrivate() == null || !lesson.getIsPrivate())
                     .collect(Collectors.toList());
@@ -79,7 +75,6 @@ public class LessonService {
 
     @Transactional(readOnly = true)
     public LessonDetailDTO getLessonById(Long id) {
-        // Sử dụng query với JOIN FETCH để load tất cả dữ liệu liên quan trong một lần query
         Lesson lesson = lessonRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + id));
         return convertToDetailDto(lesson);
@@ -115,7 +110,7 @@ public class LessonService {
             dto.setVocabularies(lesson.getVocabularies().stream()
                     .map(this::convertVocabularyToDto).collect(Collectors.toSet()));
         } else {
-            dto.setVocabularies(Collections.emptySet()); // Trả về danh sách rỗng nếu null
+            dto.setVocabularies(Collections.emptySet());
         }
 
         if (lesson.getGrammars() != null) {
@@ -132,7 +127,6 @@ public class LessonService {
             dto.setConversations(Collections.emptySet());
         }
 
-        // Add practice questions with shuffled answer options
         if (lesson.getPracticeQuestions() != null) {
             dto.setPracticeQuestions(lesson.getPracticeQuestions().stream()
                     .map(this::convertToPracticeQuestionDto)
@@ -184,11 +178,6 @@ public class LessonService {
         return dto;
     }
 
-    /**
-     * Convert Question entity to PracticeQuestionDTO with shuffled answer options
-     * Shuffling is done for multiple-choice questions to prevent memorization
-     * Note: isCorrect is NOT included in the response to prevent cheating
-     */
     private PracticeQuestionDTO convertToPracticeQuestionDto(Question question) {
         PracticeQuestionDTO dto = new PracticeQuestionDTO();
         dto.setId(question.getId());
@@ -196,7 +185,6 @@ public class LessonService {
         dto.setQuestionType(question.getQuestionType());
         dto.setImageUrl(question.getImageUrl());
 
-        // Convert answer options to OptionDTO (without isCorrect) and shuffle them
         if (question.getAnswerOptions() != null) {
             List<OptionDTO> options = question.getAnswerOptions().stream()
                     .map(this::convertToOptionDto)
@@ -215,9 +203,6 @@ public class LessonService {
         return dto;
     }
 
-    /**
-     * Convert AnswerOption to OptionDTO (without isCorrect field)
-     */
     private OptionDTO convertToOptionDto(AnswerOption option) {
         OptionDTO dto = new OptionDTO();
         dto.setId(option.getId());
@@ -228,44 +213,34 @@ public class LessonService {
 
     @Transactional
     public Lesson createLesson(LessonRequestDTO req) {
-        // Lấy thông tin người dùng đang đăng nhập bằng SecurityUtils
         Account currentAccount = null;
         try {
             currentAccount = SecurityUtils.getAuthenticatedAccount();
         } catch (RuntimeException e) {
-            // Không có người dùng đăng nhập (không nên xảy ra vì có @PreAuthorize)
-            // Nhưng để an toàn, xử lý trường hợp này
         }
 
-        // 1. Lưu bài học chính
         Lesson lesson = new Lesson();
         lesson.setName(req.getName());
         lesson.setLessonNumber(req.getLessonNumber());
         lesson.setLevel(req.getLevel());
         lesson.setAudioUrl(req.getAudioUrl());
         
-        // Logic phân biệt Admin và Teacher
         if (currentAccount != null) {
             String role = currentAccount.getRole() != null ? currentAccount.getRole().toUpperCase().trim() : "USER";
             if ("TEACHER".equals(role)) {
-                // Giáo viên: teacher_id = ID của giáo viên, is_private = TRUE (bắt buộc)
                 lesson.setTeacher(currentAccount);
                 lesson.setIsPrivate(true);
             } else if ("ADMIN".equals(role)) {
-                // Admin: teacher_id = NULL (hệ thống), is_private = từ request hoặc FALSE mặc định
                 lesson.setTeacher(null);
                 lesson.setIsPrivate(req.getIsPrivate() != null ? req.getIsPrivate() : false);
             } else {
-                // Người dùng thường (không nên xảy ra vì có @PreAuthorize)
                 lesson.setIsPrivate(false);
             }
         } else {
-            // Không có thông tin người dùng, mặc định là công khai (hệ thống)
             lesson.setTeacher(null);
             lesson.setIsPrivate(false);
         }
         
-        // Gán classroom_id nếu có trong request
         if (req.getClassroomId() != null) {
             Classroom classroom = classroomRepository.findById(req.getClassroomId())
                     .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
@@ -281,13 +256,11 @@ public class LessonService {
         
         Lesson savedLesson = lessonRepository.save(lesson);
         
-        // Debug logging
-        System.out.println("createLesson - Saved lesson: ID=" + savedLesson.getId() + 
+        System.out.println("createLesson - Saved lesson: ID=" + savedLesson.getId() +
             ", Name=" + savedLesson.getName() + 
             ", isPrivate=" + savedLesson.getIsPrivate() + 
             ", Teacher=" + (savedLesson.getTeacher() != null ? savedLesson.getTeacher().getId() + " (" + savedLesson.getTeacher().getUsername() + ")" : "NULL"));
 
-        // 2. Lưu Từ vựng (Giữ nguyên code cũ)
         if (req.getVocabularies() != null) {
             for (VocabularyDTO vDto : req.getVocabularies()) {
                 Vocabulary v = new Vocabulary();
@@ -303,7 +276,6 @@ public class LessonService {
             }
         }
 
-        // 3. Lưu Ngữ pháp (Giữ nguyên code cũ)
         if (req.getGrammars() != null) {
             for (GrammarDTO gDto : req.getGrammars()) {
                 Grammar g = new Grammar();
@@ -314,21 +286,18 @@ public class LessonService {
             }
         }
 
-        // 4. [MỚI] Lưu Hội thoại & Câu thoại
         if (req.getConversations() != null) {
             for (LessonRequestDTO.ConversationRequestDTO cDto : req.getConversations()) {
-                // Tạo đoạn hội thoại
                 Conversation conv = new Conversation();
                 conv.setLesson(savedLesson);
                 conv.setTitle(cDto.getTitle());
                 conv.setAudioUrl(cDto.getAudioUrl());
                 Conversation savedConv = conversationRepository.save(conv);
 
-                // Lưu các câu thoại bên trong đoạn hội thoại đó
                 if (cDto.getSentences() != null) {
                     for (LessonRequestDTO.SentenceRequestDTO sDto : cDto.getSentences()) {
                         Sentence s = new Sentence();
-                        s.setConversation(savedConv); // Gắn vào đoạn hội thoại cha
+                        s.setConversation(savedConv);
                         s.setCharacterName(sDto.getCharacterName());
                         s.setTextEnglish(sDto.getTextEnglish());
                         s.setTextVietnamese(sDto.getTextVietnamese());
@@ -353,7 +322,6 @@ public class LessonService {
             lesson.setAudioUrl(req.getAudioUrl());
         }
         
-        // Cập nhật classroom_id nếu có trong request
         if (req.getClassroomId() != null) {
             Classroom classroom = classroomRepository.findById(req.getClassroomId())
                     .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
@@ -367,8 +335,6 @@ public class LessonService {
             }
             lesson.setClassroom(classroom);
         } else {
-            // Nếu không có classroomId trong request, giữ nguyên giá trị hiện tại (không xóa)
-            // Chỉ xóa nếu explicitly set to null (không hỗ trợ trong DTO hiện tại)
         }
 
         if (req.getVocabularies() != null) {
@@ -376,7 +342,7 @@ public class LessonService {
 
             for (VocabularyDTO vDto : req.getVocabularies()) {
                 Vocabulary v = new Vocabulary();
-                v.setLesson(lesson); // Quan trọng: Gắn cha
+                v.setLesson(lesson);
                 v.setWordEnglish(vDto.getWordEnglish());
                 v.setPhoneticSpelling(vDto.getPhoneticSpelling());
                 v.setVietnameseMeaning(vDto.getVietnameseMeaning());
@@ -385,7 +351,7 @@ public class LessonService {
                 v.setImageUrl(vDto.getImageUrl());
                 v.setAudioUrl(vDto.getAudioUrl());
 
-                lesson.getVocabularies().add(v); // Add vào list của Entity
+                lesson.getVocabularies().add(v);
             }
         }
 
@@ -453,7 +419,6 @@ public class LessonService {
             throw new RuntimeException("Lesson not found with id: " + lessonId);
         }
 
-        // Verify question belongs to this lesson
         if (question.getLesson() == null || !question.getLesson().getId().equals(lessonId)) {
             throw new RuntimeException("Question does not belong to this lesson");
         }
@@ -467,7 +432,6 @@ public class LessonService {
                     .orElse(null);
         }
 
-        // Check if answer is correct
         boolean isCorrect = false;
         if (submission.getSelectedOptionId() != null && correctAnswer != null) {
             isCorrect = correctAnswer.getId().equals(submission.getSelectedOptionId());
@@ -476,11 +440,8 @@ public class LessonService {
             isCorrect = submission.getTextAnswer().trim().equalsIgnoreCase(correctAnswer.getOptionText().trim());
         }
 
-        // NOTE: Không cập nhật Elo sau mỗi câu hỏi nữa
-        // Elo sẽ được cập nhật khi hoàn thành bài học (trong LessonProgressService)
         int currentElo = account.getEloRating() != null ? account.getEloRating() : 1500;
 
-        // Build response
         PracticeSubmissionResponseDTO response = new PracticeSubmissionResponseDTO();
         response.setCorrect(isCorrect);
         if (correctAnswer != null) {
@@ -489,14 +450,13 @@ public class LessonService {
         }
         response.setExplanation(question.getExplanation());
         response.setNewElo(currentElo);
-        response.setEloChange(0); // Không thay đổi Elo sau mỗi câu hỏi
+        response.setEloChange(0);
 
         return response;
     }
 
     @Transactional
     public AnswerSubmissionResponseDTO submitAnswer(Long lessonId, AnswerSubmissionDTO submission) {
-        // Get current authenticated user
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new RuntimeException("User not authenticated");
@@ -505,21 +465,17 @@ public class LessonService {
         Account account = accountRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found: " + username));
 
-        // Get question and verify lesson exists
         Question question = questionRepository.findById(submission.getQuestionId())
                 .orElseThrow(() -> new RuntimeException("Question not found with id: " + submission.getQuestionId()));
         
-        // Verify lesson exists
         if (!lessonRepository.existsById(lessonId)) {
             throw new RuntimeException("Lesson not found with id: " + lessonId);
         }
 
-        // Verify question belongs to this lesson
         if (question.getLesson() == null || !question.getLesson().getId().equals(lessonId)) {
             throw new RuntimeException("Question does not belong to this lesson");
         }
 
-        // Find correct answer
         AnswerOption correctAnswer = null;
         if (question.getAnswerOptions() != null) {
             correctAnswer = question.getAnswerOptions().stream()
@@ -528,7 +484,6 @@ public class LessonService {
                     .orElse(null);
         }
 
-        // Check if answer is correct
         boolean isCorrect = false;
         if (submission.getSelectedOptionId() != null && correctAnswer != null) {
             // For multiple choice or true/false questions
@@ -538,16 +493,13 @@ public class LessonService {
             isCorrect = submission.getTextAnswer().trim().equalsIgnoreCase(correctAnswer.getOptionText().trim());
         }
 
-        // NOTE: Không cập nhật Elo sau mỗi câu hỏi nữa
-        // Elo sẽ được cập nhật khi hoàn thành bài học (trong LessonProgressService)
-        
+
         int currentElo = account.getEloRating() != null ? account.getEloRating() : 1500;
 
-        // Build response
         AnswerSubmissionResponseDTO response = new AnswerSubmissionResponseDTO();
         response.setCorrect(isCorrect);
         response.setNewElo(currentElo);
-        response.setEloChange(0); // Không thay đổi Elo sau mỗi câu hỏi
+        response.setEloChange(0);
         response.setExplanation(question.getExplanation() != null ? question.getExplanation() : "");
         if (correctAnswer != null) {
             response.setCorrectAnswer(correctAnswer.getOptionText());

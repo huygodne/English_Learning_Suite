@@ -17,11 +17,6 @@ public class SecurityUtils {
         SecurityUtils.accountRepository = accountRepository;
     }
 
-    /**
-     * Lấy Account của người dùng hiện tại từ SecurityContext
-     * @return Account của người dùng đang đăng nhập
-     * @throws RuntimeException nếu không tìm thấy authentication hoặc account
-     */
     public static Account getAuthenticatedAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {

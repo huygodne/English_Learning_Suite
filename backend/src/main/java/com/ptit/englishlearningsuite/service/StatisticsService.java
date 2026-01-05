@@ -48,18 +48,15 @@ public class StatisticsService {
         stats.setTotalTests(testRepository.count());
         stats.setTotalMediaAssets(mediaAssetRepository.count());
 
-        // Tính active users: người dùng có ít nhất 1 bản ghi trong lesson_progress hoặc test_progress trong 30 ngày qua
         LocalDateTime thirtyDaysAgo = LocalDateTime.now().minusDays(30);
         Set<Long> activeUserIds = new HashSet<>();
         activeUserIds.addAll(lessonProgressRepository.findDistinctActiveUserIdsInPeriod(thirtyDaysAgo));
         activeUserIds.addAll(testProgressRepository.findDistinctActiveUserIdsInPeriod(thirtyDaysAgo));
         stats.setActiveUsers(activeUserIds.size());
 
-        // Lấy tất cả progress (vẫn cần cho các thống kê khác)
         List<LessonProgress> allLessonProgress = lessonProgressRepository.findAll();
         List<TestProgress> allTestProgress = testProgressRepository.findAll();
 
-        // Thống kê bài học
         List<LessonProgress> completedLessons = allLessonProgress.stream()
                 .filter(LessonProgress::isCompleted)
                 .collect(Collectors.toList());
@@ -79,7 +76,6 @@ public class StatisticsService {
                     .sum();
             stats.setTotalLessonTimeSpent(totalTime);
             
-            // Thống kê theo cấp độ
             Map<Integer, Long> completionsByLevel = completedLessons.stream()
                     .collect(Collectors.groupingBy(
                             lp -> lp.getLesson().getLevel(),
@@ -92,7 +88,6 @@ public class StatisticsService {
             stats.setLessonCompletionsByLevel(new HashMap<>());
         }
 
-        // Thống kê bài kiểm tra
         stats.setTotalTestCompletions(allTestProgress.size());
         
         if (!allTestProgress.isEmpty()) {
@@ -108,7 +103,6 @@ public class StatisticsService {
                     .sum();
             stats.setTotalTestTimeSpent(totalTime);
             
-            // Thống kê theo cấp độ
             Map<Integer, Long> completionsByLevel = allTestProgress.stream()
                     .collect(Collectors.groupingBy(
                             tp -> tp.getTest().getLevel(),
@@ -121,7 +115,6 @@ public class StatisticsService {
             stats.setTestCompletionsByLevel(new HashMap<>());
         }
 
-        // Top bài học phổ biến
         Map<Lesson, List<LessonProgress>> lessonProgressMap = completedLessons.stream()
                 .collect(Collectors.groupingBy(LessonProgress::getLesson));
         
@@ -147,7 +140,6 @@ public class StatisticsService {
                 .collect(Collectors.toList());
         stats.setTopLessons(topLessons);
 
-        // Top bài kiểm tra phổ biến
         Map<Test, List<TestProgress>> testProgressMap = allTestProgress.stream()
                 .collect(Collectors.groupingBy(TestProgress::getTest));
         
@@ -172,7 +164,6 @@ public class StatisticsService {
                 .collect(Collectors.toList());
         stats.setTopTests(topTests);
 
-        // Top người dùng
         Map<Account, List<LessonProgress>> userLessonMap = completedLessons.stream()
                 .collect(Collectors.groupingBy(LessonProgress::getAccount));
         
@@ -232,11 +223,9 @@ public class StatisticsService {
     public DetailedStatisticsDTO getDetailedStatistics() {
         DetailedStatisticsDTO detailed = new DetailedStatisticsDTO();
         
-        // Lấy dữ liệu 30 ngày gần nhất
         LocalDateTime endDate = LocalDateTime.now();
         LocalDateTime startDate = endDate.minusDays(30);
         
-        // 1. User growth over time (30 ngày)
         List<DetailedStatisticsDTO.TimeSeriesData> userGrowth = new ArrayList<>();
         for (int i = 29; i >= 0; i--) {
             LocalDate date = LocalDate.now().minusDays(i);
@@ -252,7 +241,6 @@ public class StatisticsService {
         }
         detailed.setUserGrowth(userGrowth);
         
-        // 2. Lesson completions over time
         List<DetailedStatisticsDTO.TimeSeriesData> lessonCompletions = new ArrayList<>();
         List<LessonProgress> allLessonProgress = lessonProgressRepository.findAll();
         Map<String, Long> lessonCompletionsByDate = allLessonProgress.stream()
@@ -275,7 +263,6 @@ public class StatisticsService {
         }
         detailed.setLessonCompletionsOverTime(lessonCompletions);
         
-        // 3. Test completions over time
         List<DetailedStatisticsDTO.TimeSeriesData> testCompletions = new ArrayList<>();
         List<TestProgress> allTestProgress = testProgressRepository.findAll();
         Map<String, Long> testCompletionsByDate = allTestProgress.stream()
@@ -297,7 +284,6 @@ public class StatisticsService {
         }
         detailed.setTestCompletionsOverTime(testCompletions);
         
-        // 4. Daily active users (users who completed lesson or test on that day)
         List<DetailedStatisticsDTO.TimeSeriesData> dailyActiveUsers = new ArrayList<>();
         Map<String, Set<Long>> activeUsersByDate = new HashMap<>();
         
@@ -366,7 +352,6 @@ public class StatisticsService {
         }
         detailed.setAverageStudyTimePerDay(avgStudyTime);
         
-        // 6. Lesson completions by level
         Map<Integer, Long> lessonCompletionsByLevel = allLessonProgress.stream()
                 .filter(LessonProgress::isCompleted)
                 .collect(Collectors.groupingBy(
@@ -375,7 +360,6 @@ public class StatisticsService {
                 ));
         detailed.setLessonCompletionsByLevel(lessonCompletionsByLevel);
         
-        // 7. Test completions by level
         Map<Integer, Long> testCompletionsByLevel = allTestProgress.stream()
                 .collect(Collectors.groupingBy(
                         tp -> tp.getTest().getLevel(),
@@ -383,7 +367,6 @@ public class StatisticsService {
                 ));
         detailed.setTestCompletionsByLevel(testCompletionsByLevel);
         
-        // 8. Popular lessons
         Map<Lesson, List<LessonProgress>> lessonProgressMap = allLessonProgress.stream()
                 .filter(LessonProgress::isCompleted)
                 .collect(Collectors.groupingBy(LessonProgress::getLesson));
@@ -414,7 +397,6 @@ public class StatisticsService {
                 .collect(Collectors.toList());
         detailed.setPopularLessons(popularLessons);
         
-        // 9. Popular tests
         Map<Test, List<TestProgress>> testProgressMap = allTestProgress.stream()
                 .collect(Collectors.groupingBy(TestProgress::getTest));
         
@@ -444,19 +426,15 @@ public class StatisticsService {
                 .collect(Collectors.toList());
         detailed.setPopularTests(popularTests);
         
-        // 10. Engagement metrics
         DetailedStatisticsDTO.EngagementMetricsDTO engagement = new DetailedStatisticsDTO.EngagementMetricsDTO();
         
-        // Get active users in last 30 days (users with at least 1 record in lesson_progress or test_progress)
         Set<Long> activeUserIds = new HashSet<>();
         activeUserIds.addAll(lessonProgressRepository.findDistinctActiveUserIdsInPeriod(startDate));
         activeUserIds.addAll(testProgressRepository.findDistinctActiveUserIdsInPeriod(startDate));
         long activeUserCount = activeUserIds.size();
         
-        // Calculate average study hours per day per active user: (Total study hours of all users / Number of Active Users) / 30
         Map<Long, Long> studyTimeByUser = new HashMap<>();
         
-        // Get study time from lesson progress
         List<Object[]> lessonStudyTime = lessonProgressRepository.getTotalStudyTimeByUser(startDate);
         for (Object[] row : lessonStudyTime) {
             Long userId = ((Number) row[0]).longValue();
@@ -464,7 +442,6 @@ public class StatisticsService {
             studyTimeByUser.put(userId, studyTimeByUser.getOrDefault(userId, 0L) + timeSeconds);
         }
         
-        // Get study time from test progress
         List<Object[]> testStudyTime = testProgressRepository.getTotalStudyTimeByUser(startDate);
         for (Object[] row : testStudyTime) {
             Long userId = ((Number) row[0]).longValue();
@@ -472,18 +449,14 @@ public class StatisticsService {
             studyTimeByUser.put(userId, studyTimeByUser.getOrDefault(userId, 0L) + timeSeconds);
         }
         
-        // Calculate total study hours
         long totalStudySeconds = studyTimeByUser.values().stream().mapToLong(Long::longValue).sum();
         double totalStudyHours = totalStudySeconds / 3600.0;
         
-        // Average study hours per day per active user
         double avgStudyHoursPerDay = activeUserCount > 0 ? (totalStudyHours / activeUserCount) / 30.0 : 0.0;
         engagement.setAverageStudyHoursPerDay(Math.round(avgStudyHoursPerDay * 100.0) / 100.0);
         
-        // Calculate average study days per week per active user: (Total days with activity of all users / Number of Active Users) / 4.285
         Map<Long, Set<LocalDate>> activeDatesByUser = new HashMap<>();
         
-        // Get active dates from lesson progress
         List<Object[]> lessonDates = lessonProgressRepository.getCompletedDatesByUser(startDate);
         for (Object[] row : lessonDates) {
             Long userId = ((Number) row[0]).longValue();
@@ -494,7 +467,6 @@ public class StatisticsService {
             }
         }
         
-        // Get active dates from test progress
         List<Object[]> testDates = testProgressRepository.getCompletedDatesByUser(startDate);
         for (Object[] row : testDates) {
             Long userId = ((Number) row[0]).longValue();
@@ -505,18 +477,15 @@ public class StatisticsService {
             }
         }
         
-        // Calculate total active days across all users
         long totalActiveDays = activeDatesByUser.values().stream()
                 .mapToLong(Set::size)
                 .sum();
         
         engagement.setTotalActiveDays(totalActiveDays);
         
-        // Average study days per week per active user
         double avgStudyDaysPerWeek = activeUserCount > 0 ? (totalActiveDays / (double) activeUserCount) / 4.285 : 0.0;
         engagement.setAverageStudyDaysPerWeek(Math.round(avgStudyDaysPerWeek * 100.0) / 100.0);
         
-        // Peak concurrent users (estimate based on max daily active users in last 30 days)
         long peakDailyActive = dailyActiveUsers.stream()
                 .mapToLong(DetailedStatisticsDTO.TimeSeriesData::getValue)
                 .max()
@@ -525,7 +494,6 @@ public class StatisticsService {
         
         detailed.setEngagementMetrics(engagement);
         
-        // 11. Study frequency distribution (days per week)
         Map<Account, Set<LocalDate>> userActiveDates = new HashMap<>();
         allLessonProgress.stream()
                 .filter(LessonProgress::isCompleted)

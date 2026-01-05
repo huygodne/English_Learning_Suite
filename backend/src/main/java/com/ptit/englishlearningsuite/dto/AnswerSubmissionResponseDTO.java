@@ -9,8 +9,8 @@ import lombok.Data;
 public class AnswerSubmissionResponseDTO {
     private boolean correct;
     private int newElo;
-    private int eloChange; // Change in Elo rating (can be positive or negative)
+    private int eloChange;
     private String explanation;
-    private String correctAnswer; // Correct answer text for display
+    private String correctAnswer;
 }
 

@@ -23,7 +23,6 @@ public class LessonProgressController {
     @Autowired
     private LessonProgressService lessonProgressService;
 
-    // --- CÁC DEPENDENCY CẦN THÊM CHO PHẦN SPEAKING ---
     @Autowired
     private LessonProgressRepository lessonProgressRepository;
     @Autowired
@@ -31,7 +30,6 @@ public class LessonProgressController {
     @Autowired
     private LessonRepository lessonRepository;
 
-    // 1. API: Lưu tiến độ chung (Từ vựng, Hoàn thành bài...)
     @PostMapping("/complete")
     public ResponseEntity<?> completeLesson(@RequestBody LessonProgressDTO progressDto) {
         try {
@@ -42,16 +40,13 @@ public class LessonProgressController {
         }
     }
 
-    // 2. API: Lưu điểm Luyện nói (Gộp từ SpeakingProgressController sang)
     @PostMapping("/speaking")
     public ResponseEntity<?> saveSpeakingScore(@RequestBody SpeakingScoreDTO request) {
         try {
-            // Lấy Account và Lesson
             Account currentAccount = accountService.getCurrentAccount();
             Lesson lesson = lessonRepository.findById(request.getLessonId())
                     .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + request.getLessonId()));
 
-            // Tìm tiến độ cũ
             Optional<LessonProgress> existingProgress = lessonProgressRepository.findByAccountAndLesson(currentAccount, lesson);
 
             LessonProgress progress;
@@ -59,13 +54,11 @@ public class LessonProgressController {
             if (existingProgress.isPresent()) {
                 progress = existingProgress.get();
 
-                // Logic: Chỉ cập nhật nếu điểm mới CAO HƠN điểm cũ
                 Integer oldScore = progress.getSpeakingScore() == null ? 0 : progress.getSpeakingScore();
                 if (request.getScore() > oldScore) {
                     progress.setSpeakingScore(request.getScore());
                 }
             } else {
-                // Chưa có tiến độ -> Tạo mới
                 progress = new LessonProgress();
                 progress.setAccount(currentAccount);
                 progress.setLesson(lesson);
@@ -74,10 +67,8 @@ public class LessonProgressController {
                 progress.setCompleted(false);
             }
 
-            // Cập nhật thời gian
             progress.setCompletedAt(LocalDateTime.now());
             
-            // Recalculate lesson score based on vocabulary and speaking score
             int calculatedScore = lessonProgressService.calculateLessonScore(currentAccount, lesson, progress);
             progress.setScore(calculatedScore);
 
@@ -88,7 +79,5 @@ public class LessonProgressController {
             return ResponseEntity.badRequest().body("Error saving speaking score: " + e.getMessage());
         }
     }
-
-    // DTO class dùng cho request speaking (Để gọn trong file này hoặc tách ra tùy bạn)
 
 }
