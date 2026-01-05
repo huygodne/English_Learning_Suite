@@ -63,13 +63,6 @@ const Pagination: React.FC<PaginationProps> = ({
 
   return (
     <div className="w-full flex flex-col items-center justify-center gap-4 mt-12 mb-8 px-4">
-      {/* Thông tin hiển thị */}
-      {totalItems && (
-        <div className="text-sm text-gray-600 font-medium">
-          Hiển thị {startItem} - {endItem} trong tổng số {totalItems} {itemsPerPage === 12 ? 'bài học' : itemsPerPage === 20 ? 'mục' : 'bài kiểm tra'}
-        </div>
-      )}
-
       {/* Nút phân trang */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
         {/* Nút Trước */}

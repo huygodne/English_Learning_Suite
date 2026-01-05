@@ -440,11 +440,6 @@ const LibraryPage: React.FC = () => {
               {/* Phân trang */}
               {sortedLetters.length > itemsPerPage && (
                 <div className="mt-8">
-                  <div className="text-center mb-4">
-                    <p className="text-sm text-slate-600">
-                      Trang {currentPage} / {totalPages} - Hiển thị {displayedLetters.length} chữ cái trong tổng số {sortedLetters.length} chữ cái
-                    </p>
-                  </div>
                   <Pagination
                     currentPage={currentPage}
                     totalPages={totalPages}

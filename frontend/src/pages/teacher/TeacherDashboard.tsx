@@ -533,7 +533,6 @@ const TeacherDashboard: React.FC = () => {
                               <div key={lesson.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                                 <div className="flex-1">
                                   <p className="font-medium text-slate-800">{lesson.name}</p>
-                                  <p className="text-xs text-slate-500">Cấp độ {lesson.level} - Bài {lesson.lessonNumber}</p>
                                 </div>
                                 <div className="flex gap-2">
                                   <button
@@ -607,7 +606,6 @@ const TeacherDashboard: React.FC = () => {
                               <div key={test.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                                 <div className="flex-1">
                                   <p className="font-medium text-slate-800">{test.name}</p>
-                                  <p className="text-xs text-slate-500">Cấp độ {test.level}</p>
                                 </div>
                                 <div className="flex gap-2">
                                   <button

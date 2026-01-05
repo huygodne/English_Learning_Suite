@@ -298,7 +298,7 @@ const LessonEditor: React.FC<LessonEditorProps> = ({
                 required
               />
             </div>
-            <div>
+            {/*<div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Số bài học *</label>
               <input
                 type="number"
@@ -308,7 +308,7 @@ const LessonEditor: React.FC<LessonEditorProps> = ({
                 disabled={savingLesson}
                 required
               />
-            </div>
+            </div>*/}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -441,7 +441,7 @@ const LessonEditor: React.FC<LessonEditorProps> = ({
                       }}
                       className="px-3 py-1 text-sm rounded border border-slate-200"
                     />
-                    <input
+                    {/*<input
                       type="text"
                       placeholder="URL ảnh"
                       value={vocab.imageUrl || ''}
@@ -451,7 +451,7 @@ const LessonEditor: React.FC<LessonEditorProps> = ({
                         setLessonForm(prev => ({ ...prev, vocabularies: newVocabs }));
                       }}
                       className="px-3 py-1 text-sm rounded border border-slate-200"
-                    />
+                    />*/}
                   </div>
                 </div>
               ))}
