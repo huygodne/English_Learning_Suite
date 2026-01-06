@@ -74,9 +74,11 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
               })}
             </nav>
 
-            <div className="flex-shrink-0 flex items-center w-56 ml-6">
-              <UniversalSearchBar />
-            </div>
+            {!(isAdmin || isTeacher) && (
+              <div className="flex-shrink-0 flex items-center w-56 ml-6">
+                <UniversalSearchBar />
+              </div>
+            )}
           </div>
         )}
 

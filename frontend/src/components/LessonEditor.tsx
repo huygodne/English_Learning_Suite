@@ -186,9 +186,69 @@ const LessonEditor: React.FC<LessonEditorProps> = ({
   const handleLessonFormSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setLessonFormError('');
+    
+    // Validate tên bài học
     if (!lessonForm.name.trim()) {
       setLessonFormError('Vui lòng nhập tên bài học');
       return;
+    }
+    
+    // Validate phải có ít nhất một trong: vocabularies, grammars, hoặc conversations
+    const hasVocabularies = lessonForm.vocabularies && lessonForm.vocabularies.length > 0;
+    const hasGrammars = lessonForm.grammars && lessonForm.grammars.length > 0;
+    const hasConversations = lessonForm.conversations && lessonForm.conversations.length > 0;
+    
+    if (!hasVocabularies && !hasGrammars && !hasConversations) {
+      setLessonFormError('Vui lòng thêm ít nhất một trong: Từ vựng, Ngữ pháp, hoặc Hội thoại');
+      return;
+    }
+    
+    // Validate vocabularies
+    if (hasVocabularies) {
+      for (let i = 0; i < lessonForm.vocabularies.length; i++) {
+        const vocab = lessonForm.vocabularies[i];
+        if (!vocab.wordEnglish?.trim()) {
+          setLessonFormError(`Từ vựng thứ ${i + 1}: Vui lòng nhập từ tiếng Anh`);
+          return;
+        }
+        if (!vocab.vietnameseMeaning?.trim()) {
+          setLessonFormError(`Từ vựng thứ ${i + 1}: Vui lòng nhập nghĩa tiếng Việt`);
+          return;
+        }
+      }
+    }
+    
+    // Validate grammars
+    if (hasGrammars) {
+      for (let i = 0; i < lessonForm.grammars.length; i++) {
+        const grammar = lessonForm.grammars[i];
+        if (!grammar.explanationEnglish?.trim() && !grammar.explanationVietnamese?.trim()) {
+          setLessonFormError(`Ngữ pháp thứ ${i + 1}: Vui lòng nhập giải thích bằng tiếng Anh hoặc tiếng Việt`);
+          return;
+        }
+      }
+    }
+    
+    // Validate conversations
+    if (hasConversations) {
+      for (let i = 0; i < lessonForm.conversations.length; i++) {
+        const conv = lessonForm.conversations[i];
+        if (!conv.title?.trim()) {
+          setLessonFormError(`Hội thoại thứ ${i + 1}: Vui lòng nhập tiêu đề`);
+          return;
+        }
+        if (!conv.sentences || conv.sentences.length === 0) {
+          setLessonFormError(`Hội thoại thứ ${i + 1}: Vui lòng thêm ít nhất một câu`);
+          return;
+        }
+        for (let j = 0; j < conv.sentences.length; j++) {
+          const sentence = conv.sentences[j];
+          if (!sentence.textEnglish?.trim() && !sentence.textVietnamese?.trim()) {
+            setLessonFormError(`Hội thoại thứ ${i + 1}, câu thứ ${j + 1}: Vui lòng nhập nội dung bằng tiếng Anh hoặc tiếng Việt`);
+            return;
+          }
+        }
+      }
     }
     try {
       setSavingLesson(true);

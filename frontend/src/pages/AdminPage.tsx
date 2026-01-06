@@ -512,9 +512,69 @@ const AdminPage: React.FC = () => {
   const handleLessonFormSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setLessonFormError('');
+    
+    // Validate tên bài học
     if (!lessonForm.name.trim()) {
       setLessonFormError('Vui lòng nhập tên bài học');
       return;
+    }
+    
+    // Validate phải có ít nhất một trong: vocabularies, grammars, hoặc conversations
+    const hasVocabularies = lessonForm.vocabularies && lessonForm.vocabularies.length > 0;
+    const hasGrammars = lessonForm.grammars && lessonForm.grammars.length > 0;
+    const hasConversations = lessonForm.conversations && lessonForm.conversations.length > 0;
+    
+    if (!hasVocabularies && !hasGrammars && !hasConversations) {
+      setLessonFormError('Vui lòng thêm ít nhất một trong: Từ vựng, Ngữ pháp, hoặc Hội thoại');
+      return;
+    }
+    
+    // Validate vocabularies
+    if (hasVocabularies) {
+      for (let i = 0; i < lessonForm.vocabularies.length; i++) {
+        const vocab = lessonForm.vocabularies[i];
+        if (!vocab.wordEnglish?.trim()) {
+          setLessonFormError(`Từ vựng thứ ${i + 1}: Vui lòng nhập từ tiếng Anh`);
+          return;
+        }
+        if (!vocab.vietnameseMeaning?.trim()) {
+          setLessonFormError(`Từ vựng thứ ${i + 1}: Vui lòng nhập nghĩa tiếng Việt`);
+          return;
+        }
+      }
+    }
+    
+    // Validate grammars
+    if (hasGrammars) {
+      for (let i = 0; i < lessonForm.grammars.length; i++) {
+        const grammar = lessonForm.grammars[i];
+        if (!grammar.explanationEnglish?.trim() && !grammar.explanationVietnamese?.trim()) {
+          setLessonFormError(`Ngữ pháp thứ ${i + 1}: Vui lòng nhập giải thích bằng tiếng Anh hoặc tiếng Việt`);
+          return;
+        }
+      }
+    }
+    
+    // Validate conversations
+    if (hasConversations) {
+      for (let i = 0; i < lessonForm.conversations.length; i++) {
+        const conv = lessonForm.conversations[i];
+        if (!conv.title?.trim()) {
+          setLessonFormError(`Hội thoại thứ ${i + 1}: Vui lòng nhập tiêu đề`);
+          return;
+        }
+        if (!conv.sentences || conv.sentences.length === 0) {
+          setLessonFormError(`Hội thoại thứ ${i + 1}: Vui lòng thêm ít nhất một câu`);
+          return;
+        }
+        for (let j = 0; j < conv.sentences.length; j++) {
+          const sentence = conv.sentences[j];
+          if (!sentence.textEnglish?.trim() && !sentence.textVietnamese?.trim()) {
+            setLessonFormError(`Hội thoại thứ ${i + 1}, câu thứ ${j + 1}: Vui lòng nhập nội dung bằng tiếng Anh hoặc tiếng Việt`);
+            return;
+          }
+        }
+      }
     }
     try {
       setSavingLesson(true);
@@ -613,13 +673,64 @@ const AdminPage: React.FC = () => {
   const handleTestFormSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setTestFormError('');
+    
+    // Validate tên bài kiểm tra
     if (!testForm.name.trim()) {
       setTestFormError('Vui lòng nhập tên bài kiểm tra');
       return;
     }
+    
+    // Validate có ít nhất 1 câu hỏi
     if (testForm.questions.length === 0) {
       setTestFormError('Vui lòng thêm ít nhất một câu hỏi');
       return;
+    }
+    
+    // Validate từng câu hỏi
+    for (let i = 0; i < testForm.questions.length; i++) {
+      const question = testForm.questions[i];
+      
+      // Validate questionText
+      if (!question.questionText?.trim()) {
+        setTestFormError(`Câu hỏi thứ ${i + 1}: Vui lòng nhập nội dung câu hỏi`);
+        return;
+      }
+      
+      // Validate answerOptions
+      if (!question.answerOptions || question.answerOptions.length === 0) {
+        setTestFormError(`Câu hỏi thứ ${i + 1}: Vui lòng thêm ít nhất một đáp án`);
+        return;
+      }
+      
+      if (question.answerOptions.length < 2) {
+        setTestFormError(`Câu hỏi thứ ${i + 1}: Vui lòng thêm ít nhất 2 đáp án`);
+        return;
+      }
+      
+      // Validate mỗi answerOption có optionText
+      for (let j = 0; j < question.answerOptions.length; j++) {
+        const option = question.answerOptions[j];
+        if (!option.optionText?.trim()) {
+          setTestFormError(`Câu hỏi thứ ${i + 1}, đáp án thứ ${j + 1}: Vui lòng nhập nội dung đáp án`);
+          return;
+        }
+      }
+      
+      // Validate có ít nhất 1 đáp án đúng
+      const hasCorrectAnswer = question.answerOptions.some(opt => opt.isCorrect === true);
+      if (!hasCorrectAnswer) {
+        setTestFormError(`Câu hỏi thứ ${i + 1}: Vui lòng chọn ít nhất một đáp án đúng`);
+        return;
+      }
+      
+      // Validate SINGLE_CHOICE phải có đúng 1 đáp án đúng
+      if (question.questionType === 'SINGLE_CHOICE') {
+        const correctCount = question.answerOptions.filter(opt => opt.isCorrect === true).length;
+        if (correctCount !== 1) {
+          setTestFormError(`Câu hỏi thứ ${i + 1}: Câu hỏi Single Choice phải có đúng 1 đáp án đúng (hiện có ${correctCount} đáp án đúng)`);
+          return;
+        }
+      }
     }
     try {
       setSavingTest(true);
@@ -1185,17 +1296,17 @@ const AdminPage: React.FC = () => {
                       <div className="bg-blue-50 rounded-lg p-6 border border-blue-200 shadow-sm">
                         <div className="text-sm text-blue-600 font-medium mb-2">Tổng người dùng</div>
                         <div className="text-3xl font-bold text-blue-900">{statistics.totalUsers}</div>
-                        <div className="text-xs text-blue-600 mt-2">Hoạt động: {statistics.activeUsers}</div>
+                        <div className="text-xs text-blue-600 mt-2">Có tiến độ: {statistics.activeUsers}</div>
                       </div>
                       <div className="bg-orange-50 rounded-lg p-6 border border-orange-200 shadow-sm">
                         <div className="text-sm text-orange-600 font-medium mb-2">Tổng bài học</div>
                         <div className="text-3xl font-bold text-orange-900">{statistics.totalLessons}</div>
-                        <div className="text-xs text-orange-600 mt-2">Đã hoàn thành: {statistics.totalLessonCompletions}</div>
+                        <div className="text-xs text-orange-600 mt-2">Lượt hoàn thành: {statistics.totalLessonCompletions}</div>
                       </div>
                       <div className="bg-pink-50 rounded-lg p-6 border border-pink-200 shadow-sm">
                         <div className="text-sm text-pink-600 font-medium mb-2">Tổng bài kiểm tra</div>
                         <div className="text-3xl font-bold text-pink-900">{statistics.totalTests}</div>
-                        <div className="text-xs text-pink-600 mt-2">Đã hoàn thành: {statistics.totalTestCompletions}</div>
+                        <div className="text-xs text-pink-600 mt-2">Lượt hoàn thành: {statistics.totalTestCompletions}</div>
                       </div>
                     </div>
                   </div>

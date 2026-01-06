@@ -227,6 +227,16 @@ public class TestService {
 
     @Transactional
     public Test createTest(TestRequestDTO req) {
+        // Validate tên bài kiểm tra
+        if (req.getName() == null || req.getName().trim().isEmpty()) {
+            throw new RuntimeException("Vui lòng nhập tên bài kiểm tra");
+        }
+        
+        // Validate phải có ít nhất 1 câu hỏi
+        if (req.getQuestions() == null || req.getQuestions().isEmpty()) {
+            throw new RuntimeException("Vui lòng thêm ít nhất một câu hỏi");
+        }
+        
         Account currentAccount = null;
         try {
             currentAccount = SecurityUtils.getAuthenticatedAccount();
@@ -274,7 +284,24 @@ public class TestService {
             ", Teacher=" + (savedTest.getTeacher() != null ? savedTest.getTeacher().getId() + " (" + savedTest.getTeacher().getUsername() + ")" : "NULL"));
 
         if (req.getQuestions() != null) {
+            int questionIndex = 0;
             for (TestRequestDTO.QuestionRequestDTO qDto : req.getQuestions()) {
+                questionIndex++;
+                
+                // Validate questionText
+                if (qDto.getQuestionText() == null || qDto.getQuestionText().trim().isEmpty()) {
+                    throw new RuntimeException("Câu hỏi thứ " + questionIndex + ": Vui lòng nhập nội dung câu hỏi");
+                }
+                
+                // Validate answerOptions
+                if (qDto.getAnswerOptions() == null || qDto.getAnswerOptions().isEmpty()) {
+                    throw new RuntimeException("Câu hỏi thứ " + questionIndex + ": Vui lòng thêm ít nhất một đáp án");
+                }
+                
+                if (qDto.getAnswerOptions().size() < 2) {
+                    throw new RuntimeException("Câu hỏi thứ " + questionIndex + ": Vui lòng thêm ít nhất 2 đáp án");
+                }
+                
                 Question q = new Question();
                 q.setTest(savedTest);
                 q.setQuestionText(qDto.getQuestionText());
@@ -285,15 +312,28 @@ public class TestService {
                     q.setAnswerOptions(new HashSet<>());
                 }
 
-                if (qDto.getAnswerOptions() != null) {
-                    for (AnswerOptionDTO aDto : qDto.getAnswerOptions()) {
-                        AnswerOption a = new AnswerOption();
-                        a.setQuestion(q);
-                        a.setOptionText(aDto.getOptionText());
-                        a.setCorrect(aDto.isCorrect());
-
-                        q.getAnswerOptions().add(a);
+                int optionIndex = 0;
+                for (AnswerOptionDTO aDto : qDto.getAnswerOptions()) {
+                    optionIndex++;
+                    // Validate optionText
+                    if (aDto.getOptionText() == null || aDto.getOptionText().trim().isEmpty()) {
+                        throw new RuntimeException("Câu hỏi thứ " + questionIndex + ", đáp án thứ " + optionIndex + ": Vui lòng nhập nội dung đáp án");
                     }
+                    
+                    AnswerOption a = new AnswerOption();
+                    a.setQuestion(q);
+                    a.setOptionText(aDto.getOptionText());
+                    a.setCorrect(aDto.isCorrect());
+
+                    q.getAnswerOptions().add(a);
+                }
+                
+                // Validate có ít nhất 1 đáp án đúng (validateQuestion sẽ kiểm tra chi tiết hơn)
+                long correctCount = q.getAnswerOptions().stream()
+                        .filter(AnswerOption::isCorrect)
+                        .count();
+                if (correctCount == 0) {
+                    throw new RuntimeException("Câu hỏi thứ " + questionIndex + ": Vui lòng chọn ít nhất một đáp án đúng");
                 }
 
                 validateQuestion(q);
@@ -306,6 +346,16 @@ public class TestService {
 
     @Transactional
     public Test updateTest(Long id, TestRequestDTO req) {
+        // Validate tên bài kiểm tra
+        if (req.getName() == null || req.getName().trim().isEmpty()) {
+            throw new RuntimeException("Vui lòng nhập tên bài kiểm tra");
+        }
+        
+        // Validate phải có ít nhất 1 câu hỏi
+        if (req.getQuestions() == null || req.getQuestions().isEmpty()) {
+            throw new RuntimeException("Vui lòng thêm ít nhất một câu hỏi");
+        }
+        
         Test test = testRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Test not found with id: " + id));
 
@@ -332,7 +382,24 @@ public class TestService {
         if (req.getQuestions() != null) {
             test.getQuestions().clear();
 
+            int questionIndex = 0;
             for (TestRequestDTO.QuestionRequestDTO qDto : req.getQuestions()) {
+                questionIndex++;
+                
+                // Validate questionText
+                if (qDto.getQuestionText() == null || qDto.getQuestionText().trim().isEmpty()) {
+                    throw new RuntimeException("Câu hỏi thứ " + questionIndex + ": Vui lòng nhập nội dung câu hỏi");
+                }
+                
+                // Validate answerOptions
+                if (qDto.getAnswerOptions() == null || qDto.getAnswerOptions().isEmpty()) {
+                    throw new RuntimeException("Câu hỏi thứ " + questionIndex + ": Vui lòng thêm ít nhất một đáp án");
+                }
+                
+                if (qDto.getAnswerOptions().size() < 2) {
+                    throw new RuntimeException("Câu hỏi thứ " + questionIndex + ": Vui lòng thêm ít nhất 2 đáp án");
+                }
+                
                 Question q = new Question();
                 q.setTest(test);
                 q.setQuestionText(qDto.getQuestionText());
@@ -343,15 +410,28 @@ public class TestService {
                     q.setAnswerOptions(new HashSet<>());
                 }
 
-                if (qDto.getAnswerOptions() != null) {
-                    for (AnswerOptionDTO aDto : qDto.getAnswerOptions()) {
-                        AnswerOption a = new AnswerOption();
-                        a.setQuestion(q);
-                        a.setOptionText(aDto.getOptionText());
-                        a.setCorrect(aDto.isCorrect());
-
-                        q.getAnswerOptions().add(a);
+                int optionIndex = 0;
+                for (AnswerOptionDTO aDto : qDto.getAnswerOptions()) {
+                    optionIndex++;
+                    // Validate optionText
+                    if (aDto.getOptionText() == null || aDto.getOptionText().trim().isEmpty()) {
+                        throw new RuntimeException("Câu hỏi thứ " + questionIndex + ", đáp án thứ " + optionIndex + ": Vui lòng nhập nội dung đáp án");
                     }
+                    
+                    AnswerOption a = new AnswerOption();
+                    a.setQuestion(q);
+                    a.setOptionText(aDto.getOptionText());
+                    a.setCorrect(aDto.isCorrect());
+
+                    q.getAnswerOptions().add(a);
+                }
+                
+                // Validate có ít nhất 1 đáp án đúng (validateQuestion sẽ kiểm tra chi tiết hơn)
+                long correctCount = q.getAnswerOptions().stream()
+                        .filter(AnswerOption::isCorrect)
+                        .count();
+                if (correctCount == 0) {
+                    throw new RuntimeException("Câu hỏi thứ " + questionIndex + ": Vui lòng chọn ít nhất một đáp án đúng");
                 }
 
                 validateQuestion(q);

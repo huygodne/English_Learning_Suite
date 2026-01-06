@@ -213,6 +213,20 @@ public class LessonService {
 
     @Transactional
     public Lesson createLesson(LessonRequestDTO req) {
+        // Validate tên bài học
+        if (req.getName() == null || req.getName().trim().isEmpty()) {
+            throw new RuntimeException("Vui lòng nhập tên bài học");
+        }
+        
+        // Validate phải có ít nhất một trong: vocabularies, grammars, hoặc conversations
+        boolean hasVocabularies = req.getVocabularies() != null && !req.getVocabularies().isEmpty();
+        boolean hasGrammars = req.getGrammars() != null && !req.getGrammars().isEmpty();
+        boolean hasConversations = req.getConversations() != null && !req.getConversations().isEmpty();
+        
+        if (!hasVocabularies && !hasGrammars && !hasConversations) {
+            throw new RuntimeException("Vui lòng thêm ít nhất một trong: Từ vựng, Ngữ pháp, hoặc Hội thoại");
+        }
+        
         Account currentAccount = null;
         try {
             currentAccount = SecurityUtils.getAuthenticatedAccount();
@@ -262,7 +276,17 @@ public class LessonService {
             ", Teacher=" + (savedLesson.getTeacher() != null ? savedLesson.getTeacher().getId() + " (" + savedLesson.getTeacher().getUsername() + ")" : "NULL"));
 
         if (req.getVocabularies() != null) {
+            int vocabIndex = 0;
             for (VocabularyDTO vDto : req.getVocabularies()) {
+                vocabIndex++;
+                // Validate từ vựng
+                if (vDto.getWordEnglish() == null || vDto.getWordEnglish().trim().isEmpty()) {
+                    throw new RuntimeException("Từ vựng thứ " + vocabIndex + ": Vui lòng nhập từ tiếng Anh");
+                }
+                if (vDto.getVietnameseMeaning() == null || vDto.getVietnameseMeaning().trim().isEmpty()) {
+                    throw new RuntimeException("Từ vựng thứ " + vocabIndex + ": Vui lòng nhập nghĩa tiếng Việt");
+                }
+                
                 Vocabulary v = new Vocabulary();
                 v.setLesson(savedLesson);
                 v.setWordEnglish(vDto.getWordEnglish());
@@ -277,7 +301,16 @@ public class LessonService {
         }
 
         if (req.getGrammars() != null) {
+            int grammarIndex = 0;
             for (GrammarDTO gDto : req.getGrammars()) {
+                grammarIndex++;
+                // Validate ngữ pháp
+                boolean hasEnglish = gDto.getExplanationEnglish() != null && !gDto.getExplanationEnglish().trim().isEmpty();
+                boolean hasVietnamese = gDto.getExplanationVietnamese() != null && !gDto.getExplanationVietnamese().trim().isEmpty();
+                if (!hasEnglish && !hasVietnamese) {
+                    throw new RuntimeException("Ngữ pháp thứ " + grammarIndex + ": Vui lòng nhập giải thích bằng tiếng Anh hoặc tiếng Việt");
+                }
+                
                 Grammar g = new Grammar();
                 g.setLesson(savedLesson);
                 g.setExplanationEnglish(gDto.getExplanationEnglish());
@@ -287,22 +320,39 @@ public class LessonService {
         }
 
         if (req.getConversations() != null) {
+            int convIndex = 0;
             for (LessonRequestDTO.ConversationRequestDTO cDto : req.getConversations()) {
+                convIndex++;
+                // Validate hội thoại
+                if (cDto.getTitle() == null || cDto.getTitle().trim().isEmpty()) {
+                    throw new RuntimeException("Hội thoại thứ " + convIndex + ": Vui lòng nhập tiêu đề");
+                }
+                if (cDto.getSentences() == null || cDto.getSentences().isEmpty()) {
+                    throw new RuntimeException("Hội thoại thứ " + convIndex + ": Vui lòng thêm ít nhất một câu");
+                }
+                
                 Conversation conv = new Conversation();
                 conv.setLesson(savedLesson);
                 conv.setTitle(cDto.getTitle());
                 conv.setAudioUrl(cDto.getAudioUrl());
                 Conversation savedConv = conversationRepository.save(conv);
 
-                if (cDto.getSentences() != null) {
-                    for (LessonRequestDTO.SentenceRequestDTO sDto : cDto.getSentences()) {
-                        Sentence s = new Sentence();
-                        s.setConversation(savedConv);
-                        s.setCharacterName(sDto.getCharacterName());
-                        s.setTextEnglish(sDto.getTextEnglish());
-                        s.setTextVietnamese(sDto.getTextVietnamese());
-                        sentenceRepository.save(s);
+                int sentenceIndex = 0;
+                for (LessonRequestDTO.SentenceRequestDTO sDto : cDto.getSentences()) {
+                    sentenceIndex++;
+                    // Validate câu
+                    boolean hasEnglish = sDto.getTextEnglish() != null && !sDto.getTextEnglish().trim().isEmpty();
+                    boolean hasVietnamese = sDto.getTextVietnamese() != null && !sDto.getTextVietnamese().trim().isEmpty();
+                    if (!hasEnglish && !hasVietnamese) {
+                        throw new RuntimeException("Hội thoại thứ " + convIndex + ", câu thứ " + sentenceIndex + ": Vui lòng nhập nội dung bằng tiếng Anh hoặc tiếng Việt");
                     }
+                    
+                    Sentence s = new Sentence();
+                    s.setConversation(savedConv);
+                    s.setCharacterName(sDto.getCharacterName());
+                    s.setTextEnglish(sDto.getTextEnglish());
+                    s.setTextVietnamese(sDto.getTextVietnamese());
+                    sentenceRepository.save(s);
                 }
             }
         }
@@ -312,6 +362,20 @@ public class LessonService {
 
     @Transactional
     public Lesson updateLesson(Long id, LessonRequestDTO req) {
+        // Validate tên bài học
+        if (req.getName() == null || req.getName().trim().isEmpty()) {
+            throw new RuntimeException("Vui lòng nhập tên bài học");
+        }
+        
+        // Validate phải có ít nhất một trong: vocabularies, grammars, hoặc conversations
+        boolean hasVocabularies = req.getVocabularies() != null && !req.getVocabularies().isEmpty();
+        boolean hasGrammars = req.getGrammars() != null && !req.getGrammars().isEmpty();
+        boolean hasConversations = req.getConversations() != null && !req.getConversations().isEmpty();
+        
+        if (!hasVocabularies && !hasGrammars && !hasConversations) {
+            throw new RuntimeException("Vui lòng thêm ít nhất một trong: Từ vựng, Ngữ pháp, hoặc Hội thoại");
+        }
+        
         Lesson lesson = lessonRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + id));
 
@@ -340,7 +404,17 @@ public class LessonService {
         if (req.getVocabularies() != null) {
             lesson.getVocabularies().clear();
 
+            int vocabIndex = 0;
             for (VocabularyDTO vDto : req.getVocabularies()) {
+                vocabIndex++;
+                // Validate từ vựng
+                if (vDto.getWordEnglish() == null || vDto.getWordEnglish().trim().isEmpty()) {
+                    throw new RuntimeException("Từ vựng thứ " + vocabIndex + ": Vui lòng nhập từ tiếng Anh");
+                }
+                if (vDto.getVietnameseMeaning() == null || vDto.getVietnameseMeaning().trim().isEmpty()) {
+                    throw new RuntimeException("Từ vựng thứ " + vocabIndex + ": Vui lòng nhập nghĩa tiếng Việt");
+                }
+                
                 Vocabulary v = new Vocabulary();
                 v.setLesson(lesson);
                 v.setWordEnglish(vDto.getWordEnglish());
@@ -358,7 +432,16 @@ public class LessonService {
         if (req.getGrammars() != null) {
             lesson.getGrammars().clear();
 
+            int grammarIndex = 0;
             for (GrammarDTO gDto : req.getGrammars()) {
+                grammarIndex++;
+                // Validate ngữ pháp
+                boolean hasEnglish = gDto.getExplanationEnglish() != null && !gDto.getExplanationEnglish().trim().isEmpty();
+                boolean hasVietnamese = gDto.getExplanationVietnamese() != null && !gDto.getExplanationVietnamese().trim().isEmpty();
+                if (!hasEnglish && !hasVietnamese) {
+                    throw new RuntimeException("Ngữ pháp thứ " + grammarIndex + ": Vui lòng nhập giải thích bằng tiếng Anh hoặc tiếng Việt");
+                }
+                
                 Grammar g = new Grammar();
                 g.setLesson(lesson);
                 g.setExplanationEnglish(gDto.getExplanationEnglish());
@@ -371,23 +454,40 @@ public class LessonService {
         if (req.getConversations() != null) {
             lesson.getConversations().clear();
 
+            int convIndex = 0;
             for (LessonRequestDTO.ConversationRequestDTO cDto : req.getConversations()) {
+                convIndex++;
+                // Validate hội thoại
+                if (cDto.getTitle() == null || cDto.getTitle().trim().isEmpty()) {
+                    throw new RuntimeException("Hội thoại thứ " + convIndex + ": Vui lòng nhập tiêu đề");
+                }
+                if (cDto.getSentences() == null || cDto.getSentences().isEmpty()) {
+                    throw new RuntimeException("Hội thoại thứ " + convIndex + ": Vui lòng thêm ít nhất một câu");
+                }
+                
                 Conversation conv = new Conversation();
                 conv.setLesson(lesson);
                 conv.setTitle(cDto.getTitle());
                 conv.setAudioUrl(cDto.getAudioUrl());
 
-                if (cDto.getSentences() != null) {
-                    for (LessonRequestDTO.SentenceRequestDTO sDto : cDto.getSentences()) {
-                        Sentence s = new Sentence();
-                        s.setConversation(conv); // Gắn cha (Conversation)
-                        s.setCharacterName(sDto.getCharacterName());
-                        s.setTextEnglish(sDto.getTextEnglish());
-                        s.setTextVietnamese(sDto.getTextVietnamese());
-
-                        if (conv.getSentences() == null) conv.setSentences(new java.util.HashSet<>());
-                        conv.getSentences().add(s);
+                int sentenceIndex = 0;
+                for (LessonRequestDTO.SentenceRequestDTO sDto : cDto.getSentences()) {
+                    sentenceIndex++;
+                    // Validate câu
+                    boolean hasEnglish = sDto.getTextEnglish() != null && !sDto.getTextEnglish().trim().isEmpty();
+                    boolean hasVietnamese = sDto.getTextVietnamese() != null && !sDto.getTextVietnamese().trim().isEmpty();
+                    if (!hasEnglish && !hasVietnamese) {
+                        throw new RuntimeException("Hội thoại thứ " + convIndex + ", câu thứ " + sentenceIndex + ": Vui lòng nhập nội dung bằng tiếng Anh hoặc tiếng Việt");
                     }
+                    
+                    Sentence s = new Sentence();
+                    s.setConversation(conv); // Gắn cha (Conversation)
+                    s.setCharacterName(sDto.getCharacterName());
+                    s.setTextEnglish(sDto.getTextEnglish());
+                    s.setTextVietnamese(sDto.getTextVietnamese());
+
+                    if (conv.getSentences() == null) conv.setSentences(new java.util.HashSet<>());
+                    conv.getSentences().add(s);
                 }
 
                 lesson.getConversations().add(conv);

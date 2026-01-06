@@ -98,9 +98,11 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ active, className = '' }) => {
                 })}
               </nav>
 
-              <div className="flex-shrink-0 flex items-center w-56 ml-6">
-                <UniversalSearchBar />
-              </div>
+              {!(isAdmin || isTeacher) && (
+                <div className="flex-shrink-0 flex items-center w-56 ml-6">
+                  <UniversalSearchBar />
+                </div>
+              )}
             </div>
           )}
 

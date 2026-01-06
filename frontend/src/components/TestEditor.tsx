@@ -158,6 +158,53 @@ const TestEditor: React.FC<TestEditorProps> = ({
         setTestFormError('Vui lòng thêm ít nhất một câu hỏi');
         return;
       }
+      
+      // Validate từng câu hỏi
+      for (let i = 0; i < testForm.questions.length; i++) {
+        const question = testForm.questions[i];
+        
+        // Validate questionText
+        if (!question.questionText?.trim()) {
+          setTestFormError(`Câu hỏi thứ ${i + 1}: Vui lòng nhập nội dung câu hỏi`);
+          return;
+        }
+        
+        // Validate answerOptions
+        if (!question.answerOptions || question.answerOptions.length === 0) {
+          setTestFormError(`Câu hỏi thứ ${i + 1}: Vui lòng thêm ít nhất một đáp án`);
+          return;
+        }
+        
+        if (question.answerOptions.length < 2) {
+          setTestFormError(`Câu hỏi thứ ${i + 1}: Vui lòng thêm ít nhất 2 đáp án`);
+          return;
+        }
+        
+        // Validate mỗi answerOption có optionText
+        for (let j = 0; j < question.answerOptions.length; j++) {
+          const option = question.answerOptions[j];
+          if (!option.optionText?.trim()) {
+            setTestFormError(`Câu hỏi thứ ${i + 1}, đáp án thứ ${j + 1}: Vui lòng nhập nội dung đáp án`);
+            return;
+          }
+        }
+        
+        // Validate có ít nhất 1 đáp án đúng
+        const hasCorrectAnswer = question.answerOptions.some(opt => opt.isCorrect === true);
+        if (!hasCorrectAnswer) {
+          setTestFormError(`Câu hỏi thứ ${i + 1}: Vui lòng chọn ít nhất một đáp án đúng`);
+          return;
+        }
+        
+        // Validate SINGLE_CHOICE phải có đúng 1 đáp án đúng
+        if (question.questionType === 'SINGLE_CHOICE') {
+          const correctCount = question.answerOptions.filter(opt => opt.isCorrect === true).length;
+          if (correctCount !== 1) {
+            setTestFormError(`Câu hỏi thứ ${i + 1}: Câu hỏi Single Choice phải có đúng 1 đáp án đúng (hiện có ${correctCount} đáp án đúng)`);
+            return;
+          }
+        }
+      }
 
       try {
         setSavingTest(true);
