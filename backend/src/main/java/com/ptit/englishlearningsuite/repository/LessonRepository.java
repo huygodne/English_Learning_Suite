@@ -35,4 +35,7 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
            "LEFT JOIN FETCH pq.answerOptions " +
            "WHERE l.id = :id")
     java.util.Optional<Lesson> findByIdWithDetails(@Param("id") Long id);
+    
+    @Query("SELECT l FROM Lesson l WHERE l.classroom.id = :classroomId")
+    List<Lesson> findByClassroomId(@Param("classroomId") Long classroomId);
 }

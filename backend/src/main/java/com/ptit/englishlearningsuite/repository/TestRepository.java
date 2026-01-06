@@ -25,4 +25,7 @@ public interface TestRepository extends JpaRepository<Test, Long> {
     
     @Query("SELECT t FROM Test t WHERE t.teacher.id = :teacherId")
     List<Test> findAllTestsByTeacher(@Param("teacherId") Long teacherId);
+    
+    @Query("SELECT t FROM Test t WHERE t.classroom.id = :classroomId")
+    List<Test> findByClassroomId(@Param("classroomId") Long classroomId);
 }

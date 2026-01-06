@@ -380,21 +380,37 @@ public class ClassroomController {
                         .body("Bạn không phải là thành viên của lớp học này");
             }
 
-            Long teacherId = classroom.getTeacher().getId();
+            // Query lessons và tests trực tiếp theo classroom_id
+            List<Lesson> classroomLessons = lessonRepository.findByClassroomId(classId);
+            List<Test> classroomTests = testRepository.findByClassroomId(classId);
             
-            List<LessonSummaryDTO> lessons = lessonService.getAllLessons().stream()
-                    .filter(l -> l.getIsPrivate() != null && l.getIsPrivate())
-                    .filter(l -> {
-                        return l.getTeacherName() != null &&
-                               l.getTeacherName().equals(classroom.getTeacher().getFullName());
+            // Convert sang DTO
+            List<LessonSummaryDTO> lessons = classroomLessons.stream()
+                    .map(lesson -> {
+                        LessonSummaryDTO dto = new LessonSummaryDTO();
+                        dto.setId(lesson.getId());
+                        dto.setLessonNumber(lesson.getLessonNumber());
+                        dto.setLevel(lesson.getLevel());
+                        dto.setName(lesson.getName());
+                        dto.setIsPrivate(lesson.getIsPrivate());
+                        if (lesson.getTeacher() != null) {
+                            dto.setTeacherName(lesson.getTeacher().getFullName());
+                        }
+                        return dto;
                     })
                     .collect(Collectors.toList());
 
-            List<TestSummaryDTO> tests = testService.getAllTests().stream()
-                    .filter(t -> t.getIsPrivate() != null && t.getIsPrivate())
-                    .filter(t -> {
-                        return t.getTeacherName() != null &&
-                               t.getTeacherName().equals(classroom.getTeacher().getFullName());
+            List<TestSummaryDTO> tests = classroomTests.stream()
+                    .map(test -> {
+                        TestSummaryDTO dto = new TestSummaryDTO();
+                        dto.setId(test.getId());
+                        dto.setName(test.getName());
+                        dto.setLevel(test.getLevel());
+                        dto.setIsPrivate(test.getIsPrivate());
+                        if (test.getTeacher() != null) {
+                            dto.setTeacherName(test.getTeacher().getFullName());
+                        }
+                        return dto;
                     })
                     .collect(Collectors.toList());
 
