@@ -11,7 +11,7 @@ const QuickTranslate: React.FC<QuickTranslateProps> = ({ className = '' }) => {
   const [provider, setProvider] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [translationDirection, setTranslationDirection] = useState<'en-vi' | 'vi-en'>('en-vi');
+
 
   const translateText = async () => {
     if (!text.trim()) return;
@@ -20,8 +20,8 @@ const QuickTranslate: React.FC<QuickTranslateProps> = ({ className = '' }) => {
     setError('');
 
     try {
-      const sourceLang = translationDirection === 'en-vi' ? 'en' : 'vi';
-      const targetLang = translationDirection === 'en-vi' ? 'vi' : 'en';
+      const sourceLang = 'en';
+      const targetLang = 'vi';
 
       const response = await translationService.translate({
         text,
@@ -57,27 +57,15 @@ const QuickTranslate: React.FC<QuickTranslateProps> = ({ className = '' }) => {
           </div>
           <span>Dịch nhanh</span>
         </div>
-        <button
-          onClick={() => setTranslationDirection(prev => prev === 'en-vi' ? 'vi-en' : 'en-vi')}
-          className="text-sm bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold px-4 py-2 rounded-xl hover:from-primary-600 hover:to-secondary-600 transition-all duration-300 transform hover:scale-105 flex items-center gap-2 shadow-md"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-          </svg>
-          {translationDirection === 'en-vi' ? 'EN → VI' : 'VI → EN'}
-        </button>
       </h3>
-      
+
       <div className="space-y-5">
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-primary-500"></span>
-            Nhập văn bản {translationDirection === 'en-vi' ? 'tiếng Anh' : 'tiếng Việt'}:
-          </label>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={`Nhập văn bản ${translationDirection === 'en-vi' ? 'tiếng Anh' : 'tiếng Việt'} cần dịch...`}
+            // Cố định placeholder
+            placeholder="Nhập văn bản tiếng Anh cần dịch..."
             className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-400 focus:border-primary-400 resize-none bg-white transition-all duration-300 hover:border-primary-300"
             rows={4}
           />
@@ -125,9 +113,10 @@ const QuickTranslate: React.FC<QuickTranslateProps> = ({ className = '' }) => {
 
         {translatedText && (
           <div className="animate-fade-in">
+            {/* Cố định label là Tiếng Việt */}
             <label className="block text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-secondary-500"></span>
-              Bản dịch {translationDirection === 'en-vi' ? 'tiếng Việt' : 'tiếng Anh'}:
+              Bản dịch tiếng Việt:
             </label>
             <div className="w-full px-4 py-4 bg-gradient-to-br from-secondary-50 to-primary-50 border-2 border-secondary-200 rounded-xl text-gray-900 font-medium shadow-inner">
               {translatedText}
