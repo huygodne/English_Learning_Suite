@@ -43,9 +43,16 @@ const TeacherDashboard: React.FC = () => {
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
+
+  // State quản lý Modal tạo lớp
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newClassName, setNewClassName] = useState('');
   const [creating, setCreating] = useState(false);
+
+  // State quản lý Modal thông báo thành công (MỚI)
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [createdClassCode, setCreatedClassCode] = useState('');
+
   const [selectedClassroom, setSelectedClassroom] = useState<Classroom | null>(null);
   const [classStatistics, setClassStatistics] = useState<ClassStatistics | null>(null);
   const [classMembers, setClassMembers] = useState<ClassMemberDTO[]>([]);
@@ -81,7 +88,7 @@ const TeacherDashboard: React.FC = () => {
       setClassrooms(data);
       setError('');
     } catch (err: any) {
-      const errorMessage = err.response?.status === 403 
+      const errorMessage = err.response?.status === 403
         ? 'Bạn không có quyền truy cập. Vui lòng đảm bảo tài khoản của bạn có quyền TEACHER.'
         : 'Không thể tải danh sách lớp học: ' + (err.message || 'Unknown error');
       setError(errorMessage);
@@ -99,15 +106,17 @@ const TeacherDashboard: React.FC = () => {
       setCreating(true);
       const newClassroom = await classroomService.createClassroom(newClassName.trim());
       setClassrooms([...classrooms, newClassroom]);
+
+      // Đóng modal nhập tên
       setShowCreateModal(false);
       setNewClassName('');
-      
-      // Show success message with class code
-      const message = `Tạo lớp học thành công!\n\nMã lớp: ${newClassroom.classCode}\n\nHãy chia sẻ mã này với học sinh để họ có thể tham gia lớp học.`;
-      alert(message);
-      
-      // Auto copy class code
-      await copyClassCode(newClassroom.classCode);
+
+      // Mở modal thông báo thành công đẹp hơn thay vì alert
+      setCreatedClassCode(newClassroom.classCode);
+      setShowSuccessModal(true);
+
+      // Auto copy class code (tiện ích phụ)
+      copyClassCode(newClassroom.classCode, false); // false để không hiện toast đè lên
     } catch (err: any) {
       const errorMessage = err.response?.status === 403
         ? 'Bạn không có quyền tạo lớp học. Vui lòng đảm bảo tài khoản của bạn có quyền TEACHER.'
@@ -124,16 +133,15 @@ const TeacherDashboard: React.FC = () => {
     setLoadingMembers(true);
     setLoadingContent(true);
     setSelectedClassroom(classroom);
-    
+
     // Load statistics and members separately to handle partial failures
     let statsError = null;
     let membersError = null;
     let contentError = null;
-    
+
     // Load statistics
     try {
       const stats = await classroomService.getClassroomStatistics(classroom.id);
-      // Kiểm tra nếu response là object hợp lệ
       if (stats && typeof stats === 'object' && stats.classId) {
         setClassStatistics(stats);
       } else {
@@ -141,36 +149,22 @@ const TeacherDashboard: React.FC = () => {
       }
     } catch (err: any) {
       statsError = err;
-      const errorMessage = err.response?.data || err.message || 'Unknown error';
-      console.error('Error fetching classroom statistics:', err);
-      console.error('Error details:', {
-        status: err.response?.status,
-        data: err.response?.data,
-        message: err.message
-      });
-      
-      // Nếu là lỗi 403, có thể là do không có quyền truy cập
-      // Không set null để vẫn hiển thị modal nhưng với thông báo lỗi
       if (err.response?.status === 403) {
-        // Giữ lại classStatistics null để hiển thị error message
         setClassStatistics(null);
       } else {
         setClassStatistics(null);
       }
-      // Don't show alert here, we'll show a combined message if both fail
     } finally {
       setLoadingStats(false);
     }
-    
+
     // Load members
     try {
       const members = await classroomService.getClassroomMembers(classroom.id);
       setClassMembers(members);
     } catch (err: any) {
       membersError = err;
-      const errorMessage = err.response?.data || err.message || 'Unknown error';
       console.error('Error fetching classroom members:', err);
-      // Don't show alert here, we'll show a combined message if both fail
     } finally {
       setLoadingMembers(false);
     }
@@ -197,8 +191,7 @@ const TeacherDashboard: React.FC = () => {
       console.error('Error fetching classroom analytics:', err);
       setClassroomAnalytics(null);
     }
-    
-    // Show error message only if both requests failed
+
     if (statsError && membersError) {
       const statsErrorMessage = statsError.response?.data || statsError.message || 'Unknown error';
       const membersErrorMessage = membersError.response?.data || membersError.message || 'Unknown error';
@@ -232,10 +225,8 @@ const TeacherDashboard: React.FC = () => {
 
     try {
       await classroomService.removeMember(classroomId, accountId);
-      // Reload members list
       const members = await classroomService.getClassroomMembers(classroomId);
       setClassMembers(members);
-      // Reload classrooms to update member count
       await fetchClassrooms();
       showSuccess('Đã loại bỏ học sinh khỏi lớp học thành công');
     } catch (err: any) {
@@ -244,12 +235,16 @@ const TeacherDashboard: React.FC = () => {
     }
   };
 
-  const copyClassCode = async (classCode: string) => {
+  const copyClassCode = async (classCode: string, showToast = true) => {
     try {
       await navigator.clipboard.writeText(classCode);
-      showSuccess(`Đã sao chép mã lớp: ${classCode}`);
+      if (showToast) {
+        showSuccess(`Đã sao chép mã lớp: ${classCode}`);
+      }
     } catch (err) {
-      showError('Không thể sao chép mã lớp. Vui lòng sao chép thủ công: ' + classCode);
+      if (showToast) {
+        showError('Không thể sao chép mã lớp. Vui lòng sao chép thủ công: ' + classCode);
+      }
     }
   };
 
@@ -320,7 +315,7 @@ const TeacherDashboard: React.FC = () => {
                 className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow"
               >
                 <h3 className="text-xl font-semibold text-slate-800 mb-3">{classroom.className}</h3>
-                
+
                 <div className="space-y-2 mb-4">
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-slate-600">Ngày tạo:</span>
@@ -328,7 +323,7 @@ const TeacherDashboard: React.FC = () => {
                       {formatDate(classroom.createdAt)}
                     </span>
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-slate-600">Mã lớp:</span>
                     <code className="px-3 py-1 bg-slate-100 rounded-lg text-sm font-mono font-semibold text-primary-700">
@@ -342,7 +337,7 @@ const TeacherDashboard: React.FC = () => {
                       📋
                     </button>
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-slate-600">Số thành viên:</span>
                     <span className="text-sm font-semibold text-slate-800">
@@ -350,7 +345,7 @@ const TeacherDashboard: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                
+
                 <button
                   onClick={() => handleViewDetails(classroom)}
                   className="w-full px-4 py-2 bg-primary-50 text-primary-700 rounded-xl font-semibold hover:bg-primary-100 transition-colors"
@@ -366,7 +361,7 @@ const TeacherDashboard: React.FC = () => {
       {/* Create Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
-          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-fade-in-up">
             <h2 className="text-2xl font-bold text-slate-800 mb-6">Tạo lớp học mới</h2>
             <form onSubmit={handleCreateClassroom}>
               <div className="mb-6">
@@ -377,9 +372,10 @@ const TeacherDashboard: React.FC = () => {
                   type="text"
                   value={newClassName}
                   onChange={(e) => setNewClassName(e.target.value)}
-                  className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
+                  className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all"
                   placeholder="Nhập tên lớp học"
                   required
+                  autoFocus
                 />
               </div>
               <div className="flex gap-4">
@@ -396,13 +392,69 @@ const TeacherDashboard: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-3 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition-colors"
+                  className="flex-1 px-4 py-3 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition-colors flex justify-center items-center gap-2"
                   disabled={creating}
                 >
-                  {creating ? 'Đang tạo...' : 'Tạo lớp'}
+                  {creating ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                      <span>Đang tạo...</span>
+                    </>
+                  ) : 'Tạo lớp'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* SUCCESS MODAL - Giao diện thông báo tạo lớp thành công */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[70] backdrop-blur-sm">
+          <div className="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 shadow-2xl text-center transform transition-all scale-100 animate-bounce-in">
+            {/* Icon thành công */}
+            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+
+            <h2 className="text-2xl font-bold text-slate-800 mb-2">Tạo lớp thành công!</h2>
+            <p className="text-slate-600 mb-6">
+              Lớp học đã sẵn sàng. Hãy chia sẻ mã này cho học sinh để tham gia:
+            </p>
+
+            {/* Khu vực hiển thị mã code */}
+            <div className="bg-slate-50 border-2 border-slate-200 border-dashed rounded-xl p-4 mb-6 relative group">
+              <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-2">Mã lớp học</p>
+              <div className="flex items-center justify-center gap-3">
+                <span className="text-4xl font-mono font-bold text-primary-600 tracking-widest">
+                  {createdClassCode}
+                </span>
+              </div>
+
+              <div className="mt-4">
+                <button
+                  onClick={() => copyClassCode(createdClassCode)}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 shadow-sm rounded-lg text-slate-700 font-medium hover:bg-slate-50 transition-colors active:scale-95"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                  </svg>
+                  Sao chép mã
+                </button>
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                setShowSuccessModal(false);
+                setCreatedClassCode('');
+              }}
+              className="w-full px-6 py-3.5 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-all shadow-lg shadow-primary-200"
+            >
+              Hoàn tất
+            </button>
           </div>
         </div>
       )}
@@ -853,7 +905,7 @@ const TeacherDashboard: React.FC = () => {
                           <h4 className="text-md font-semibold text-green-800 mb-2">
                             🏆 Nhóm học sinh khá ({classroomAnalytics.advancedStudents.length})
                           </h4>
-                          <p className="text-xs text-green-600 mb-3">Elo Rating ≥ 1600</p>
+                          <p className="text-xs text-green-600 mb-3">Elo Rating ≥ 1400</p>
                           {classroomAnalytics.advancedStudents.length === 0 ? (
                             <p className="text-sm text-green-600 italic">Chưa có học sinh nào</p>
                           ) : (
@@ -873,7 +925,7 @@ const TeacherDashboard: React.FC = () => {
                           <h4 className="text-md font-semibold text-yellow-800 mb-2">
                             📚 Nhóm trung bình ({classroomAnalytics.averageStudents.length})
                           </h4>
-                          <p className="text-xs text-yellow-600 mb-3">1400 ≤ Elo Rating &lt; 1600</p>
+                          <p className="text-xs text-yellow-600 mb-3">1150 ≤ Elo Rating &lt; 1400</p>
                           {classroomAnalytics.averageStudents.length === 0 ? (
                             <p className="text-sm text-yellow-600 italic">Chưa có học sinh nào</p>
                           ) : (
@@ -893,7 +945,7 @@ const TeacherDashboard: React.FC = () => {
                           <h4 className="text-md font-semibold text-red-800 mb-2">
                             💪 Nhóm cần phụ đạo ({classroomAnalytics.needSupportStudents.length})
                           </h4>
-                          <p className="text-xs text-red-600 mb-3">Elo Rating &lt; 1400</p>
+                          <p className="text-xs text-red-600 mb-3">Elo Rating &lt; 1150</p>
                           {classroomAnalytics.needSupportStudents.length === 0 ? (
                             <p className="text-sm text-red-600 italic">Chưa có học sinh nào</p>
                           ) : (
@@ -955,12 +1007,6 @@ const TeacherDashboard: React.FC = () => {
                     Đóng
                   </button>
                 </div>
-                {/*<div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-                  <p className="text-sm text-blue-800">
-                    <strong>Lưu ý:</strong> Khi tạo bài học hoặc bài kiểm tra, hãy bật toggle "Chế độ nội bộ lớp"
-                    để bài học chỉ hiển thị cho học sinh trong các lớp của bạn.
-                  </p>
-                </div>*/}
               </>
             )}
             </div>
@@ -977,28 +1023,19 @@ const TeacherDashboard: React.FC = () => {
               editingId={editingLessonId}
               classroomId={selectedClassroom?.id || null}
               onSave={async () => {
-                // Đóng modal ngay lập tức
                 setShowCreateLessonModal(false);
                 setEditingLessonId(null);
-                // Reload classroom content nếu có (không block việc đóng modal)
                 if (selectedClassroom) {
-                  // Chạy reload trong background, không đợi kết quả
                   (async () => {
                     try {
                       setLoadingContent(true);
-                      // Đợi để đảm bảo backend đã commit transaction
                       await new Promise(resolve => setTimeout(resolve, 1000));
-                      // Reload nhiều lần để đảm bảo
                       for (let i = 0; i < 3; i++) {
                         try {
                           const content = await classroomService.getTeacherClassroomContent(selectedClassroom.id);
                           if (content && (content.lessons?.length > 0 || content.tests?.length > 0 || i === 2)) {
                             setClassroomLessons(content?.lessons || []);
                             setClassroomTests(content?.tests || []);
-                            console.log('Reloaded classroom content:', {
-                              lessons: content?.lessons?.length || 0,
-                              tests: content?.tests?.length || 0
-                            });
                             break;
                           }
                           if (i < 2) {
@@ -1006,7 +1043,6 @@ const TeacherDashboard: React.FC = () => {
                           }
                         } catch (err) {
                           console.error(`Error reloading classroom content (attempt ${i + 1}):`, err);
-                          // Không throw error, chỉ log
                         }
                       }
                     } catch (err) {
@@ -1035,28 +1071,19 @@ const TeacherDashboard: React.FC = () => {
               editingId={editingTestId}
               classroomId={selectedClassroom?.id || null}
               onSave={async () => {
-                // Đóng modal ngay lập tức
                 setShowCreateTestModal(false);
                 setEditingTestId(null);
-                // Reload classroom content nếu có (không block việc đóng modal)
                 if (selectedClassroom) {
-                  // Chạy reload trong background, không đợi kết quả
                   (async () => {
                     try {
                       setLoadingContent(true);
-                      // Đợi để đảm bảo backend đã commit transaction
                       await new Promise(resolve => setTimeout(resolve, 1000));
-                      // Reload nhiều lần để đảm bảo
                       for (let i = 0; i < 3; i++) {
                         try {
                           const content = await classroomService.getTeacherClassroomContent(selectedClassroom.id);
                           if (content && (content.lessons?.length > 0 || content.tests?.length > 0 || i === 2)) {
                             setClassroomLessons(content?.lessons || []);
                             setClassroomTests(content?.tests || []);
-                            console.log('Reloaded classroom content:', {
-                              lessons: content?.lessons?.length || 0,
-                              tests: content?.tests?.length || 0
-                            });
                             break;
                           }
                           if (i < 2) {
@@ -1064,7 +1091,6 @@ const TeacherDashboard: React.FC = () => {
                           }
                         } catch (err) {
                           console.error(`Error reloading classroom content (attempt ${i + 1}):`, err);
-                          // Không throw error, chỉ log
                         }
                       }
                     } catch (err) {
@@ -1089,4 +1115,3 @@ const TeacherDashboard: React.FC = () => {
 };
 
 export default TeacherDashboard;
-

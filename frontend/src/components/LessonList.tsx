@@ -71,7 +71,7 @@ const LessonList: React.FC<LessonListProps> = ({ lessons = [], progressByLesson 
         classes: 'text-slate-600',
         action: 'Bắt đầu học',
         timeText: 'Chưa có tiến độ',
-        estimatedTime: '30 phút',
+        estimatedTime: null,
       };
     }
     if (progress.isCompleted) {
@@ -82,7 +82,7 @@ const LessonList: React.FC<LessonListProps> = ({ lessons = [], progressByLesson 
         timeText: formatDate(progress.completedAt)
           ? `Hoàn thành ngày ${formatDate(progress.completedAt)}`
           : 'Đã hoàn thành',
-        estimatedTime: formatDuration(progress.timeSpentSeconds) || '30 phút',
+        estimatedTime: formatDuration(progress.timeSpentSeconds),
       };
     }
     return {
@@ -92,7 +92,7 @@ const LessonList: React.FC<LessonListProps> = ({ lessons = [], progressByLesson 
       timeText: formatDuration(progress.timeSpentSeconds)
         ? `Đã học ${formatDuration(progress.timeSpentSeconds)}`
         : 'Đã học 1 phút',
-      estimatedTime: formatDuration(progress.timeSpentSeconds) || '30 phút',
+      estimatedTime: formatDuration(progress.timeSpentSeconds),
     };
   };
 
@@ -109,7 +109,7 @@ const LessonList: React.FC<LessonListProps> = ({ lessons = [], progressByLesson 
         const progress = progressByLesson[lesson.id];
         const status = buildStatus(progress);
         const lessonNumber = lesson.lessonNumber ?? index + 1;
-        
+
         return (
           <motion.div
             key={lesson.id}
@@ -161,7 +161,8 @@ const LessonList: React.FC<LessonListProps> = ({ lessons = [], progressByLesson 
                 <span className="break-words">
                   {loadingProgress ? 'Đang đồng bộ...' : status.timeText}
                 </span>
-                {!loadingProgress && (
+
+                {!loadingProgress && status.estimatedTime && (
                   <>
                     <span className="text-slate-400">·</span>
                     <span>{status.estimatedTime}</span>
@@ -185,4 +186,3 @@ const LessonList: React.FC<LessonListProps> = ({ lessons = [], progressByLesson 
 };
 
 export default LessonList;
-

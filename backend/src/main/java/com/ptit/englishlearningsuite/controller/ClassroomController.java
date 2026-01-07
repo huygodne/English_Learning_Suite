@@ -795,7 +795,7 @@ public class ClassroomController {
             List<Map<String, Object>> needSupportStudents = new java.util.ArrayList<>();
 
             for (Account student : students) {
-                int elo = student.getEloRating() != null ? student.getEloRating() : 1500;
+                int elo = student.getEloRating() != null ? student.getEloRating() : 0;
                 Map<String, Object> studentInfo = new HashMap<>();
                 studentInfo.put("accountId", student.getId());
                 studentInfo.put("username", student.getUsername());
@@ -815,9 +815,9 @@ public class ClassroomController {
                 studentInfo.put("testsCompleted", testsCompleted);
                 studentInfo.put("averageScore", avgScore);
 
-                if (elo >= 1600) {
+                if (elo >= 1400) {
                     advancedStudents.add(studentInfo);
-                } else if (elo < 1400) {
+                } else if (elo < 1150) {
                     needSupportStudents.add(studentInfo);
                 } else {
                     averageStudents.add(studentInfo);

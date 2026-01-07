@@ -225,7 +225,7 @@ const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({ isOpen, onClose }) =>
             <div>
               <h2 className="text-2xl font-bold text-gray-900">Bảng nhanh</h2>
               <p className="text-xs text-gray-500 mt-1">
-                Công cụ & tiến độ cá nhân, không rời khỏi trang hiện tại
+                Công cụ & tiến độ cá nhân
               </p>
             </div>
             <button
