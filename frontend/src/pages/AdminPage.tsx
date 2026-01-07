@@ -851,7 +851,7 @@ const AdminPage: React.FC = () => {
         )}
 
         {/* Admin Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-8">
           <div className="card text-center">
             <div className="text-3xl font-bold text-primary-600 mb-2">
               {totalUsersCount}
@@ -885,13 +885,6 @@ const AdminPage: React.FC = () => {
               {totalTestsCount}
             </div>
             <div className="text-gray-600">Bài kiểm tra</div>
-          </div>
-
-          <div className="card text-center">
-            <div className="text-3xl font-bold text-indigo-600 mb-2">
-              {totalMediaCount}
-            </div>
-            <div className="text-gray-600">Kho media</div>
           </div>
         </div>
 
