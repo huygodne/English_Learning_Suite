@@ -14,11 +14,13 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
     lessons: LessonSummary[];
     tests: TestSummary[];
   }>({ lessons: [], tests: [] });
+
   const [showTranslateModal, setShowTranslateModal] = useState(false);
   const [translationText, setTranslationText] = useState('');
   const [translatedText, setTranslatedText] = useState('');
   const [translationLoading, setTranslationLoading] = useState(false);
   const [translationDirection, setTranslationDirection] = useState<'en-vi' | 'vi-en'>('en-vi');
+
   const navigate = useNavigate();
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -70,12 +72,7 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      // If no results found, show translate modal
-      if (searchResults.lessons.length === 0 && searchResults.tests.length === 0) {
-        setTranslationText(searchQuery);
-        setShowTranslateModal(true);
-        setIsFocused(false);
-      } else if (searchResults.lessons.length > 0) {
+      if (searchResults.lessons.length > 0) {
         navigate(`/lessons/${searchResults.lessons[0].id}`);
         setSearchQuery('');
         setIsFocused(false);
@@ -150,7 +147,6 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
           )}
         </form>
 
-        {/* Search Results Dropdown - Phóng to để dễ chọn hơn */}
         {isFocused && searchQuery && (
           <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 max-h-[500px] overflow-y-auto w-full min-w-[400px]">
             {hasResults ? (
@@ -195,25 +191,14 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
                 )}
               </div>
             ) : (
-              <div className="p-6 text-center">
-                <p className="text-base text-slate-600 mb-4">Không tìm thấy kết quả</p>
-                <button
-                  onClick={() => {
-                    setTranslationText(searchQuery);
-                    setShowTranslateModal(true);
-                    setIsFocused(false);
-                  }}
-                  className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all text-base font-medium cursor-pointer"
-                >
-                  Tìm kiếm "{searchQuery}"
-                </button>
+              <div className="p-6 text-center text-slate-500">
+                <p>Không tìm thấy kết quả nào cho "{searchQuery}"</p>
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Translation Modal */}
       {showTranslateModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black bg-opacity-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
@@ -284,5 +269,3 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
 };
 
 export default UniversalSearchBar;
-
-
