@@ -72,7 +72,7 @@ public class TestService {
 
     public TestDetailDTO getTestById(Long id) {
         Test test = testRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Test not found with id: " + id));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài kiểm tra với ID: " + id));
         boolean showAnswers = false;
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -95,10 +95,10 @@ public class TestService {
         String currentUsername = authentication.getName();
 
         Account account = accountRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + currentUsername));
+                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy người dùng: " + currentUsername));
 
         Test test = testRepository.findById(submission.getTestId())
-                .orElseThrow(() -> new RuntimeException("Test not found"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài kiểm tra"));
 
         int score = 0;
         List<Question> questions = questionRepository.findAllById(
@@ -266,11 +266,11 @@ public class TestService {
         
         if (req.getClassroomId() != null) {
             Classroom classroom = classroomRepository.findById(req.getClassroomId())
-                    .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy lớp học có ID: " + req.getClassroomId()));
             if (currentAccount != null && classroom.getTeacher() != null) {
                 if (!classroom.getTeacher().getId().equals(currentAccount.getId()) && 
                     !"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
-                    throw new RuntimeException("You don't have permission to assign tests to this classroom");
+                    throw new RuntimeException("Bạn không có quyền giao bài kiểm tra cho lớp học này");
                 }
             }
             test.setClassroom(classroom);
@@ -278,10 +278,10 @@ public class TestService {
 
         Test savedTest = testRepository.save(test);
         
-        System.out.println("createTest - Saved test: ID=" + savedTest.getId() +
-            ", Name=" + savedTest.getName() + 
-            ", isPrivate=" + savedTest.getIsPrivate() + 
-            ", Teacher=" + (savedTest.getTeacher() != null ? savedTest.getTeacher().getId() + " (" + savedTest.getTeacher().getUsername() + ")" : "NULL"));
+//        System.out.println("createTest - Saved test: ID=" + savedTest.getId() +
+//            ", Name=" + savedTest.getName() +
+//            ", isPrivate=" + savedTest.getIsPrivate() +
+//            ", Teacher=" + (savedTest.getTeacher() != null ? savedTest.getTeacher().getId() + " (" + savedTest.getTeacher().getUsername() + ")" : "NULL"));
 
         if (req.getQuestions() != null) {
             int questionIndex = 0;
@@ -357,7 +357,7 @@ public class TestService {
         }
         
         Test test = testRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Test not found with id: " + id));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài kiểm tra với ID: " + id));
 
         test.setName(req.getName());
         test.setLevel(req.getLevel());
@@ -372,7 +372,7 @@ public class TestService {
             if (currentAccount != null && classroom.getTeacher() != null) {
                 if (!classroom.getTeacher().getId().equals(currentAccount.getId()) && 
                     !"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
-                    throw new RuntimeException("You don't have permission to assign tests to this classroom");
+                    throw new RuntimeException("Bạn không có quyền giao bài kiểm tra cho lớp học này.");
                 }
             }
             test.setClassroom(classroom);

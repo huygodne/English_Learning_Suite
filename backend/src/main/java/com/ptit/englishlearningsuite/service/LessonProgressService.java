@@ -42,10 +42,10 @@ public class LessonProgressService {
         String currentUsername = authentication.getName();
 
         Account account = accountRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + currentUsername));
+                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy người dùng: " + currentUsername));
 
         Lesson lesson = lessonRepository.findById(progressDto.getLessonId())
-                .orElseThrow(() -> new RuntimeException("Lesson not found"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học"));
 
         LessonProgress progress = lessonProgressRepository.findByAccountAndLesson(account, lesson)
                 .orElse(new LessonProgress());
@@ -87,7 +87,6 @@ public class LessonProgressService {
     
     private int calculateTotalQuestions(Lesson lesson) {
         if (lesson.getPracticeQuestions() == null || lesson.getPracticeQuestions().isEmpty()) {
-            // Nếu không có câu hỏi, trả về 1 để tránh chia cho 0
             return 1;
         }
         return lesson.getPracticeQuestions().size();
@@ -100,7 +99,6 @@ public class LessonProgressService {
     }
     
     public int calculateLessonScore(Account account, Lesson lesson, LessonProgress progress) {
-        // 1. Tính điểm từ vựng (50%)
         long totalVocabularies = lesson.getVocabularies() != null ? lesson.getVocabularies().size() : 0;
         long rememberedVocabularies = totalVocabularies > 0 
             ? vocabularyProgressRepository.countRememberedVocabulariesByAccountAndLesson(account, lesson.getId())

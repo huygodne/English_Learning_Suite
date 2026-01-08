@@ -26,14 +26,14 @@ public class LessonAIController {
     public ResponseEntity<?> analyzeLesson(@PathVariable Long lessonId) {
         try {
             Lesson lesson = lessonRepository.findById(lessonId)
-                    .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + lessonId));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học với ID: " + lessonId));
 
             LessonAnalysisResult result = lessonAIService.analyzeLesson(lesson);
             return ResponseEntity.ok(result);
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Lỗi: " + e.getMessage());
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Internal server error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Lỗi máy chủ nội bộ:\n " + e.getMessage());
         }
     }
 
@@ -41,16 +41,16 @@ public class LessonAIController {
     public ResponseEntity<?> analyzeAndApply(@PathVariable Long lessonId) {
         try {
             Lesson lesson = lessonRepository.findById(lessonId)
-                    .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + lessonId));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học với ID: " + lessonId));
 
             LessonAnalysisResult result = lessonAIService.analyzeLesson(lesson);
             lessonAIService.applyAnalysisResult(lesson, result);
 
             return ResponseEntity.ok(result);
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Lỗi: " + e.getMessage());
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Internal server error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Lỗi máy chủ nội bộ:\n " + e.getMessage());
         }
     }
 }

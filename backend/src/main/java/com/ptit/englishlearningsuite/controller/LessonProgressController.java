@@ -34,9 +34,9 @@ public class LessonProgressController {
     public ResponseEntity<?> completeLesson(@RequestBody LessonProgressDTO progressDto) {
         try {
             lessonProgressService.completeLesson(progressDto);
-            return ResponseEntity.ok().body("Lesson progress saved successfully.");
+            return ResponseEntity.ok().body("Tiến trình bài học đã được lưu thành công.\n");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error saving lesson progress: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Lỗi khi lưu tiến trình bài học: " + e.getMessage());
         }
     }
 
@@ -45,7 +45,7 @@ public class LessonProgressController {
         try {
             Account currentAccount = accountService.getCurrentAccount();
             Lesson lesson = lessonRepository.findById(request.getLessonId())
-                    .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + request.getLessonId()));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học với ID: " + request.getLessonId()));
 
             Optional<LessonProgress> existingProgress = lessonProgressRepository.findByAccountAndLesson(currentAccount, lesson);
 
@@ -74,9 +74,9 @@ public class LessonProgressController {
 
             lessonProgressRepository.save(progress);
 
-            return ResponseEntity.ok("Speaking score updated successfully.");
+            return ResponseEntity.ok("Điểm nói đã được cập nhật thành công.");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error saving speaking score: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Lỗi khi lưu điểm nói: " + e.getMessage());
         }
     }
 

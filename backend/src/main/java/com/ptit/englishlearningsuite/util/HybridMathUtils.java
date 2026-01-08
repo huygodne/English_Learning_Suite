@@ -21,7 +21,7 @@ public class HybridMathUtils {
     public static double calculateCosineSimilarity(double[] vectorA, double[] vectorB) {
         if (vectorA.length != vectorB.length) {
             throw new IllegalArgumentException(
-                String.format("Vectors must have same length. A: %d, B: %d", 
+                String.format("Các vectơ phải có cùng độ dài. A: %d, B: %d",
                     vectorA.length, vectorB.length)
             );
         }

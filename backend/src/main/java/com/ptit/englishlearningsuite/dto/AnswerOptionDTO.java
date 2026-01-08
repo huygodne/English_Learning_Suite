@@ -8,7 +8,6 @@ public class AnswerOptionDTO {
     private Long id;
     private String optionText;
 
-//    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @JsonProperty("isCorrect")
     private boolean isCorrect;
 }

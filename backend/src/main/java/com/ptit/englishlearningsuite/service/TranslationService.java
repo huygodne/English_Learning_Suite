@@ -54,9 +54,9 @@ public class TranslationService {
                 return decodeText(response.get("translatedText").toString());
             }
         } catch (Exception ex) {
-            throw new RuntimeException("Không thể dịch văn bản (LibreTranslate lỗi)", ex);
+            throw new RuntimeException("LibreTranslate lỗi", ex);
         }
-        throw new RuntimeException("Không thể dịch văn bản (LibreTranslate không phản hồi)");
+        throw new RuntimeException("LibreTranslate không phản hồi");
     }
 
     private String callMyMemory(TranslationRequestDTO request) {
@@ -77,7 +77,7 @@ public class TranslationService {
             }
         } catch (Exception e) {
         }
-        return "Không thể dịch văn bản (Lỗi kết nối dịch vụ)";
+        return "Lỗi kết nối dịch vụ";
     }
 
     private String decodeText(String input) {

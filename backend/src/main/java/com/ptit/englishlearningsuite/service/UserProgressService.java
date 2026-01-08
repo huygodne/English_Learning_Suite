@@ -41,7 +41,7 @@ public class UserProgressService {
 
     public List<UserLessonProgressDTO> getLessonProgressByAccountId(Long accountId) {
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
 
         return lessonProgressRepository.findAllByAccount(account).stream()
                 .map(progress -> {
@@ -59,7 +59,7 @@ public class UserProgressService {
 
     public List<UserTestProgressDTO> getTestProgressByAccountId(Long accountId) {
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
 
         return testProgressRepository.findAllByAccount(account).stream()
                 .map(progress -> {
@@ -77,7 +77,7 @@ public class UserProgressService {
 
     public UserProgressSummaryDTO getProgressSummary(Long accountId) {
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
 
         List<LessonProgress> lessonProgresses = lessonProgressRepository.findAllByAccount(account);
         List<TestProgress> testProgresses = testProgressRepository.findAllByAccount(account);
@@ -103,13 +103,10 @@ public class UserProgressService {
                 .average()
                 .orElse(0.0);
 
-        // Tính streak từ cả lesson và test
         LocalDateStreak streak = computeStreak(lessonProgresses, testProgresses);
 
-        // Tính XP theo công thức thống nhất: completedLessons * 120 + averageTestScore * 4
         long totalXp = completedLessons * 120L + Math.round(averageScore * 4);
         
-        // Tính level: mỗi level cần 1000 XP
         int currentLevel = (int) (totalXp / 1000) + 1;
         int xpInCurrentLevel = (int) (totalXp % 1000);
         int xpToNextLevel = 1000 - xpInCurrentLevel;
@@ -135,7 +132,6 @@ public class UserProgressService {
                 .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .orElse(null));
-        // Thêm XP và Level
         summaryDTO.setTotalXp(totalXp);
         summaryDTO.setCurrentLevel(currentLevel);
         summaryDTO.setXpInCurrentLevel(xpInCurrentLevel);

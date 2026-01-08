@@ -501,10 +501,10 @@ const MyClassroomsPage: React.FC = () => {
 
               {/* Class Leaderboard - Sử dụng component mới với đầy đủ thông tin */}
               {selectedClassroom && (
-                <ClassroomLeaderboard 
-                  classId={selectedClassroom.id} 
+                <ClassroomLeaderboard
+                  classId={selectedClassroom.id}
                   title="Bảng Xếp Hạng Lớp"
-                  limit={10}
+                  limit={3}
                 />
               )}
 

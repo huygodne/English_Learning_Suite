@@ -61,14 +61,14 @@ public class AuthController {
         try {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication == null || !authentication.isAuthenticated()) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Not authenticated");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Chưa xác thực");
             }
 
             String username = authentication.getName();
             Account account = accountService.findByUsername(username);
             
             if (account == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Không tìm thấy người dùng");
             }
 
             AccountDTO accountDto = new AccountDTO();
@@ -95,7 +95,7 @@ public class AuthController {
             Account account = accountService.findByUsername(username);
             
             if (account == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Không tìm thấy người dùng");
             }
 
             AccountDTO accountDto = new AccountDTO();

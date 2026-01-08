@@ -33,7 +33,7 @@ public class RecommendationController {
             
             if (userId != null) {
                 account = accountRepository.findById(userId)
-                        .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với ID: " + userId));
             } else {
                 Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
                 if (authentication != null && authentication.isAuthenticated()) {
@@ -44,7 +44,7 @@ public class RecommendationController {
                 if (account == null) {
                     account = accountRepository.findAll().stream()
                             .findFirst()
-                            .orElseThrow(() -> new RuntimeException("No users found in database"));
+                            .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng nào trong cơ sở dữ liệu."));
                 }
             }
 
@@ -58,10 +58,10 @@ public class RecommendationController {
             return ResponseEntity.ok(lessonDTOs);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Internal server error: " + e.getMessage());
+                    .body("Lỗi máy chủ nội bộ: " + e.getMessage());
         }
     }
 
@@ -72,7 +72,7 @@ public class RecommendationController {
             
             if (userId != null) {
                 account = accountRepository.findById(userId)
-                        .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với ID: " + userId));
             } else {
                 Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
                 if (authentication != null && authentication.isAuthenticated()) {
@@ -83,7 +83,7 @@ public class RecommendationController {
                 if (account == null) {
                     account = accountRepository.findAll().stream()
                             .findFirst()
-                            .orElseThrow(() -> new RuntimeException("No users found in database"));
+                            .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng nào trong cơ sở dữ liệu."));
                 }
             }
 
@@ -99,10 +99,10 @@ public class RecommendationController {
             return ResponseEntity.ok(stats);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Internal server error: " + e.getMessage());
+                    .body("Lỗi máy chủ nội bộ: " + e.getMessage());
         }
     }
 
@@ -111,19 +111,19 @@ public class RecommendationController {
         try {
             if (request.getUserId() == null) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Error: userId is required");
+                        .body("Lỗi: userId là bắt buộc");
             }
             if (request.getLessonId() == null) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Error: lessonId is required");
+                        .body("Lỗi: lessonId là bắt buộc");
             }
             if (request.getIsPassed() == null) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Error: isPassed is required");
+                        .body("Lỗi: isPassed là bắt buộc");
             }
 
             Account account = accountRepository.findById(request.getUserId())
-                    .orElseThrow(() -> new RuntimeException("Account not found with id: " + request.getUserId()));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với ID: " + request.getUserId()));
 
             int oldElo = account.getEloRating() != null ? account.getEloRating() : 1500;
             double oldGrammar = account.getGrammarProficiency() != null ? account.getGrammarProficiency() : 0.0;
@@ -137,7 +137,7 @@ public class RecommendationController {
             );
 
             account = accountRepository.findById(request.getUserId())
-                    .orElseThrow(() -> new RuntimeException("Account not found after update"));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản sau khi cập nhật."));
 
             StringBuilder response = new StringBuilder();
             response.append("Simulation completed successfully!\n\n");
@@ -164,10 +164,10 @@ public class RecommendationController {
             return ResponseEntity.ok(response.toString());
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Internal server error: " + e.getMessage());
+                    .body("Lỗi máy chủ nội bộ: " + e.getMessage());
         }
     }
 

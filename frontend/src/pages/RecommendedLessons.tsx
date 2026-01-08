@@ -108,9 +108,9 @@ const RecommendedLessons: React.FC = () => {
   // Prepare skill data for SkillRadarChart
   const skillData = userStats
     ? {
-        grammar: (userStats.grammarProficiency * 100),
-        vocabulary: (userStats.vocabProficiency * 100),
-        listening: (userStats.listeningProficiency * 100),
+        grammar: Math.round(userStats.grammarProficiency * 100),
+        vocabulary: Math.round(userStats.vocabProficiency * 100),
+        listening: Math.round(userStats.listeningProficiency * 100),
       }
     : { grammar: 0, vocabulary: 0, listening: 0 };
 

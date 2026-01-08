@@ -88,7 +88,7 @@ public class ClassroomController {
         } catch (UnauthorizedRoleException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -109,7 +109,7 @@ public class ClassroomController {
         } catch (ClassAlreadyJoinedException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Bạn đã tham gia lớp học này rồi");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -129,7 +129,7 @@ public class ClassroomController {
             return ResponseEntity.ok(dtos);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -148,7 +148,7 @@ public class ClassroomController {
             return ResponseEntity.ok(dtos);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -158,13 +158,13 @@ public class ClassroomController {
         try {
             Account user = SecurityUtils.getAuthenticatedAccount();
             Classroom classroom = classroomRepository.findById(classId)
-                    .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
+                    .orElseThrow(() -> new ClassNotFoundException("Không tìm thấy lớp có id: " + classId));
             
             // Tìm bản ghi ClassMember
             ClassMember member = classMemberRepository.findByClassroom(classroom).stream()
                     .filter(m -> m.getAccount().getId().equals(user.getId()))
                     .findFirst()
-                    .orElseThrow(() -> new RuntimeException("You are not a member of this class"));
+                    .orElseThrow(() -> new RuntimeException("Bạn không phải thành viên của lớp này"));
             
             // Xóa bản ghi
             classMemberRepository.delete(member);
@@ -173,7 +173,7 @@ public class ClassroomController {
         } catch (ClassNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -182,25 +182,23 @@ public class ClassroomController {
     public ResponseEntity<?> getClassroomStatistics(@PathVariable Long classId) {
         try {
             Account teacher = SecurityUtils.getAuthenticatedAccount();
-            
-            System.out.println("getClassroomStatistics - Teacher ID: " + teacher.getId() + ", Role: " + teacher.getRole());
-            
+//            System.out.println("getClassroomStatistics - Teacher ID: " + teacher.getId() + ", Role: " + teacher.getRole());
             Classroom classroom = classroomRepository.findById(classId)
-                    .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
+                    .orElseThrow(() -> new ClassNotFoundException("Không tìm thấy lớp có id: " + classId));
 
             boolean isAdmin = "ADMIN".equalsIgnoreCase(teacher.getRole());
             
             if (!isAdmin) {
                 if (classroom.getTeacher() == null) {
-                    System.out.println("getClassroomStatistics - Forbidden: Classroom teacher is NULL. Classroom ID: " + classId + ", Current teacher: " + teacher.getId());
+//                    System.out.println("getClassroomStatistics - Forbidden: Classroom teacher is NULL. Classroom ID: " + classId + ", Current teacher: " + teacher.getId());
                     return ResponseEntity.status(HttpStatus.FORBIDDEN)
                             .body("Lớp học này chưa được gán giáo viên. Vui lòng liên hệ quản trị viên để được hỗ trợ.");
                 }
                 
                 if (!classroom.getTeacher().getId().equals(teacher.getId())) {
-                    System.out.println("getClassroomStatistics - Forbidden: Teacher ID mismatch. Classroom teacher: " + 
-                        classroom.getTeacher().getId() + " (" + classroom.getTeacher().getUsername() + ")" +
-                        ", Current teacher: " + teacher.getId() + " (" + teacher.getUsername() + ")");
+//                    System.out.println("getClassroomStatistics - Forbidden: Teacher ID mismatch. Classroom teacher: " +
+//                        classroom.getTeacher().getId() + " (" + classroom.getTeacher().getUsername() + ")" +
+//                        ", Current teacher: " + teacher.getId() + " (" + teacher.getUsername() + ")");
                     return ResponseEntity.status(HttpStatus.FORBIDDEN)
                             .body("Bạn không có quyền xem thống kê của lớp học này. Lớp học này thuộc về giáo viên: " + 
                                   (classroom.getTeacher().getFullName() != null ? classroom.getTeacher().getFullName() : classroom.getTeacher().getUsername()));
@@ -279,7 +277,7 @@ public class ClassroomController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -289,21 +287,21 @@ public class ClassroomController {
         try {
             Account teacher = SecurityUtils.getAuthenticatedAccount();
             Classroom classroom = classroomRepository.findById(classId)
-                    .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
+                    .orElseThrow(() -> new ClassNotFoundException("Không tìm thấy lớp có id: " + classId));
 
             boolean isAdmin = "ADMIN".equalsIgnoreCase(teacher.getRole());
             
             if (!isAdmin) {
                 if (classroom.getTeacher() == null) {
-                    System.out.println("getClassMembers - Forbidden: Classroom teacher is NULL. Classroom ID: " + classId + ", Current teacher: " + teacher.getId());
+//                    System.out.println("getClassMembers - Forbidden: Classroom teacher is NULL. Classroom ID: " + classId + ", Current teacher: " + teacher.getId());
                     return ResponseEntity.status(HttpStatus.FORBIDDEN)
                             .body("Lớp học này chưa được gán giáo viên. Vui lòng liên hệ quản trị viên để được hỗ trợ.");
                 }
                 
                 if (!classroom.getTeacher().getId().equals(teacher.getId())) {
-                    System.out.println("getClassMembers - Forbidden: Teacher ID mismatch. Classroom teacher: " + 
-                        classroom.getTeacher().getId() + " (" + classroom.getTeacher().getUsername() + ")" +
-                        ", Current teacher: " + teacher.getId() + " (" + teacher.getUsername() + ")");
+//                    System.out.println("getClassMembers - Forbidden: Teacher ID mismatch. Classroom teacher: " +
+//                        classroom.getTeacher().getId() + " (" + classroom.getTeacher().getUsername() + ")" +
+//                        ", Current teacher: " + teacher.getId() + " (" + teacher.getUsername() + ")");
                     return ResponseEntity.status(HttpStatus.FORBIDDEN)
                             .body("Bạn không có quyền xem thành viên của lớp học này. Lớp học này thuộc về giáo viên: " + 
                                   (classroom.getTeacher().getFullName() != null ? classroom.getTeacher().getFullName() : classroom.getTeacher().getUsername()));
@@ -321,7 +319,7 @@ public class ClassroomController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -331,7 +329,7 @@ public class ClassroomController {
         try {
             Account teacher = SecurityUtils.getAuthenticatedAccount();
             Classroom classroom = classroomRepository.findById(classId)
-                    .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
+                    .orElseThrow(() -> new ClassNotFoundException("Không tìm thấy lớp có id: " + classId));
 
             boolean isAdmin = "ADMIN".equalsIgnoreCase(teacher.getRole());
             
@@ -360,7 +358,7 @@ public class ClassroomController {
         } catch (ClassNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -375,7 +373,7 @@ public class ClassroomController {
         try {
             Account user = SecurityUtils.getAuthenticatedAccount();
             Classroom classroom = classroomRepository.findById(classId)
-                    .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
+                    .orElseThrow(() -> new ClassNotFoundException("Không tìm thấy lớp có id: " + classId));
 
             boolean isMember = classMemberRepository.findByClassroom(classroom).stream()
                     .anyMatch(m -> m.getAccount().getId().equals(user.getId()));
@@ -465,7 +463,7 @@ public class ClassroomController {
         try {
             Account user = SecurityUtils.getAuthenticatedAccount();
             Classroom classroom = classroomRepository.findById(classId)
-                    .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
+                    .orElseThrow(() -> new ClassNotFoundException("Không tìm thấy lớp có id: " + classId));
 
             boolean isTeacher = "TEACHER".equalsIgnoreCase(user.getRole()) || "ADMIN".equalsIgnoreCase(user.getRole());
             boolean isMember = classMemberRepository.findByClassroom(classroom).stream()
@@ -502,7 +500,7 @@ public class ClassroomController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -602,12 +600,12 @@ public class ClassroomController {
             @RequestParam(required = false, defaultValue = "10") Integer lessonSize,
             @RequestParam(required = false, defaultValue = "0") Integer testPage,
             @RequestParam(required = false, defaultValue = "10") Integer testSize) {
-        System.out.println("=== getTeacherClassroomContent called with classId: " + classId + " ===");
+//        System.out.println("=== getTeacherClassroomContent called with classId: " + classId + " ===");
         try {
             Account teacher = SecurityUtils.getAuthenticatedAccount();
-            System.out.println("getTeacherClassroomContent - Teacher: " + teacher.getUsername() + " (ID: " + teacher.getId() + ")");
+//            System.out.println("getTeacherClassroomContent - Teacher: " + teacher.getUsername() + " (ID: " + teacher.getId() + ")");
             Classroom classroom = classroomRepository.findById(classId)
-                    .orElseThrow(() -> new ClassNotFoundException("Class not found with id: " + classId));
+                    .orElseThrow(() -> new ClassNotFoundException("Không tìm thấy lớp có id: " + classId));
             System.out.println("getTeacherClassroomContent - Classroom: " + classroom.getClassName() + " (ID: " + classroom.getId() + ")");
 
             boolean isAdmin = "ADMIN".equalsIgnoreCase(teacher.getRole());
@@ -621,8 +619,8 @@ public class ClassroomController {
 
             Long authenticatedTeacherId = teacher.getId();
             
-            System.out.println("getTeacherClassroomContent - Authenticated Teacher ID: " + authenticatedTeacherId);
-            System.out.println("getTeacherClassroomContent - Classroom Teacher ID: " + (classroom.getTeacher() != null ? classroom.getTeacher().getId() : "NULL"));
+//            System.out.println("getTeacherClassroomContent - Authenticated Teacher ID: " + authenticatedTeacherId);
+//            System.out.println("getTeacherClassroomContent - Classroom Teacher ID: " + (classroom.getTeacher() != null ? classroom.getTeacher().getId() : "NULL"));
             
             List<com.ptit.englishlearningsuite.entity.Lesson> allTeacherLessonsEntities =
                     lessonRepository.findAllLessonsByTeacher(authenticatedTeacherId);
@@ -638,10 +636,9 @@ public class ClassroomController {
                     .filter(t -> t.getClassroom() != null && t.getClassroom().getId().equals(classId))
                     .collect(Collectors.toList());
             
-            System.out.println("getTeacherClassroomContent - Found " + allTeacherLessonsEntities.size() + " lessons");
-            System.out.println("getTeacherClassroomContent - Found " + allTeacherTestsEntities.size() + " tests");
+//            System.out.println("getTeacherClassroomContent - Found " + allTeacherLessonsEntities.size() + " lessons");
+//            System.out.println("getTeacherClassroomContent - Found " + allTeacherTestsEntities.size() + " tests");
             
-            // Pagination cho lessons
             int lessonTotal = allTeacherLessonsEntities.size();
             int lessonStart = lessonPage * lessonSize;
             int lessonEnd = Math.min(lessonStart + lessonSize, lessonTotal);
@@ -649,7 +646,6 @@ public class ClassroomController {
                     ? allTeacherLessonsEntities.subList(lessonStart, lessonEnd)
                     : new java.util.ArrayList<>();
             
-            // Pagination cho tests
             int testTotal = allTeacherTestsEntities.size();
             int testStart = testPage * testSize;
             int testEnd = Math.min(testStart + testSize, testTotal);
@@ -709,16 +705,16 @@ public class ClassroomController {
             response.put("testSize", testSize);
             response.put("testTotalPages", (int) Math.ceil((double) testTotal / testSize));
 
-            System.out.println("getTeacherClassroomContent - Returning response with " + teacherLessons.size() + " lessons and " + teacherTests.size() + " tests");
+//            System.out.println("getTeacherClassroomContent - Returning response with " + teacherLessons.size() + " lessons and " + teacherTests.size() + " tests");
             return ResponseEntity.ok(response);
         } catch (ClassNotFoundException e) {
-            System.out.println("getTeacherClassroomContent - ClassNotFoundException: " + e.getMessage());
+//            System.out.println("getTeacherClassroomContent - ClassNotFoundException: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
-            System.out.println("getTeacherClassroomContent - Exception: " + e.getMessage());
+//            System.out.println("getTeacherClassroomContent - Exception: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -737,7 +733,7 @@ public class ClassroomController {
             }
 
             Lesson lesson = lessonRepository.findById(lessonId)
-                    .orElseThrow(() -> new RuntimeException("Lesson not found"));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học"));
 
             List<LessonProgress> progressList = lessonProgressRepository.findAllByLesson(lesson);
 
@@ -772,7 +768,7 @@ public class ClassroomController {
             return ResponseEntity.ok(progressDetails);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -791,7 +787,7 @@ public class ClassroomController {
             }
 
             Test test = testRepository.findById(testId)
-                    .orElseThrow(() -> new RuntimeException("Test not found"));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy bài kiểm tra"));
 
             List<TestProgress> progressList = testProgressRepository.findAllByTest(test);
 
@@ -825,7 +821,7 @@ public class ClassroomController {
             return ResponseEntity.ok(progressDetails);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -893,7 +889,7 @@ public class ClassroomController {
             return ResponseEntity.ok(analytics);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -923,7 +919,7 @@ public class ClassroomController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 }

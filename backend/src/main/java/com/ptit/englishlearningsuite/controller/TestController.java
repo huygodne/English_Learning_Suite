@@ -79,7 +79,7 @@ public class TestController {
             Map<String, Integer> response = Collections.singletonMap("score", score);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error processing submission: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Lỗi xử lý nộp bài: " + e.getMessage());
         }
     }
 
@@ -94,14 +94,14 @@ public class TestController {
                     TestAnalysisResult analysis = testAIService.analyzeTest(test);
                     testAIService.applyAnalysisResult(test, analysis);
                 } catch (Exception e) {
-                    System.err.println("Test AI analysis failed for test " + test.getId() + ": " + e.getMessage());
+                    System.err.println("Phân tích AI thất bại cho bài kiểm tra " + test.getId() + ": " + e.getMessage());
                 }
             }
 
             try {
                 return ResponseEntity.ok(testService.getTestById(test.getId()));
             } catch (Exception e) {
-                System.err.println("Warning: Could not get test details, returning summary instead: " + e.getMessage());
+                System.err.println("Cảnh báo: Không thể lấy thông tin chi tiết về bài kiểm tra, thay vào đó trả về bản tóm tắt: " + e.getMessage());
                 TestSummaryDTO summary = testService.getAllTests().stream()
                         .filter(t -> t.getId().equals(test.getId()))
                         .findFirst()
@@ -113,7 +113,7 @@ public class TestController {
             }
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error creating test: " + e.getMessage());
+                    .body("Lỗi khi tạo bài kiểm tra: " + e.getMessage());
         }
     }
 
@@ -127,7 +127,7 @@ public class TestController {
                 TestAnalysisResult analysis = testAIService.analyzeTest(test);
                 testAIService.applyAnalysisResult(test, analysis);
             } catch (Exception e) {
-                System.err.println("Test AI analysis failed for test " + test.getId() + ": " + e.getMessage());
+                System.err.println("Phân tích AI thất bại cho bài kiểm tra " + test.getId() + ": " + e.getMessage());
             }
         }
 
@@ -140,7 +140,7 @@ public class TestController {
         try {
             Account currentAccount = SecurityUtils.getAuthenticatedAccount();
             Test test = testRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Test not found"));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy bài kiểm tra"));
             
             if (!"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
                 if (test.getTeacher() == null || !test.getTeacher().getId().equals(currentAccount.getId())) {
@@ -150,10 +150,10 @@ public class TestController {
             }
             
             testService.deleteTest(id);
-            return ResponseEntity.ok("Deleted Test ID: " + id);
+            return ResponseEntity.ok("Xóa bài kiểm tra có ID: " + id);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 }

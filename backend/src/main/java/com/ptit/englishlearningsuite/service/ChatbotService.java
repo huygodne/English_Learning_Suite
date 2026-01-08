@@ -68,7 +68,7 @@ public class ChatbotService {
 
         Account currentUser = accountService.findByUsername(username);
         if (currentUser == null) {
-            throw new RuntimeException("User not found: " + username);
+            throw new RuntimeException("Không tìm thấy người dùng: " + username);
         }
 
         saveMessage(currentUser, userMessage, SenderRole.USER);
@@ -92,7 +92,7 @@ public class ChatbotService {
     public List<ChatMessageDTO> getChatHistory(String username) {
         Account currentUser = accountService.findByUsername(username);
         if (currentUser == null) {
-            throw new RuntimeException("User not found: " + username);
+            throw new RuntimeException("Không tìm thấy người dùng: " + username);
         }
 
         List<ChatMessage> messages = chatMessageRepository.findByAccountIdOrderByTimestampAsc(currentUser.getId());
@@ -103,8 +103,8 @@ public class ChatbotService {
     }
 
     private String callGeminiApi(String userMessage) {
-        if (apiKey == null || apiKey.trim().isEmpty() || apiKey.equals("YOUR_API_KEY_HERE")) {
-            return "Lỗi: API key chưa được cấu hình. Vui lòng cập nhật API key trong file application.properties. " +
+        if (apiKey == null || apiKey.trim().isEmpty()) {
+            return "Lỗi: API key chưa được cấu hình. Vui lòng cập nhật API key. " +
                    "Tạo API key tại: https://aistudio.google.com/app/apikey";
         }
         String fullApiUrl = apiUrl + "?key=" + apiKey;
@@ -132,7 +132,7 @@ public class ChatbotService {
                 String errorStatus = (String) error.get("status");
                 
                 if ("PERMISSION_DENIED".equals(errorStatus) && errorMessage != null && errorMessage.contains("leaked")) {
-                    return "Lỗi: API key đã bị rò rỉ. Vui lòng tạo API key mới tại https://aistudio.google.com/app/apikey và cập nhật trong file application.properties";
+                    return "Lỗi: API key đã bị rò rỉ. Vui lòng tạo API key mới tại https://aistudio.google.com/app/apikey.";
                 }
                 
                 return "Lỗi từ Gemini API: " + errorMessage;
@@ -170,34 +170,34 @@ public class ChatbotService {
                             String errorStatus = (String) error.get("status");
                             
                             if (errorMessage != null && errorMessage.contains("API key not valid")) {
-                                return "Lỗi: API key không hợp lệ. Vui lòng kiểm tra lại API key trong file application.properties. " +
+                                return "Lỗi: API key không hợp lệ. Vui lòng kiểm tra lại API key. " +
                                        "Tạo API key mới tại: https://aistudio.google.com/app/apikey";
                             }
                             
                             if (errorMessage != null) {
                                 return "Lỗi từ Gemini API (" + errorStatus + "): " + errorMessage + 
-                                       ". Vui lòng kiểm tra lại API key trong file application.properties";
+                                       ". Vui lòng kiểm tra lại API key";
                             }
                         }
                     } catch (Exception ex) {
                         if (responseBody.contains("API key not valid")) {
-                            return "Lỗi: API key không hợp lệ. Vui lòng kiểm tra lại API key trong file application.properties. " +
+                            return "Lỗi: API key không hợp lệ. Vui lòng kiểm tra lại API key. " +
                                    "Tạo API key mới tại: https://aistudio.google.com/app/apikey";
                         }
                     }
                 }
-                return "Lỗi 400: Yêu cầu không hợp lệ. Vui lòng kiểm tra lại API key trong file application.properties";
+                return "Lỗi 400: Yêu cầu không hợp lệ. Vui lòng kiểm tra lại API key";
             }
             
             if (statusCode == 403) {
                 if (responseBody != null && responseBody.contains("leaked")) {
-                    return "Lỗi: API key đã bị rò rỉ. Vui lòng tạo API key mới tại https://aistudio.google.com/app/apikey và cập nhật trong file application.properties";
+                    return "Lỗi: API key đã bị rò rỉ. Vui lòng tạo API key mới tại https://aistudio.google.com/app/apikey và cập nhật";
                 }
-                return "Lỗi 403: API key không hợp lệ hoặc không có quyền truy cập. Vui lòng kiểm tra lại API key trong file application.properties";
+                return "Lỗi 403: API key không hợp lệ hoặc không có quyền truy cập. Vui lòng kiểm tra lại API key";
             }
             
             if (statusCode == 401) {
-                return "Lỗi 401: Xác thực thất bại. Vui lòng kiểm tra lại API key trong file application.properties";
+                return "Lỗi 401: Xác thực thất bại. Vui lòng kiểm tra lại API key";
             }
             
             if (statusCode == 429) {

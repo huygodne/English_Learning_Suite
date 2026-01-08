@@ -22,7 +22,7 @@ public class LessonAnalysisResult {
             return false;
         }
         double sum = grammarWeight + vocabWeight + listeningWeight;
-        return Math.abs(sum - 1.0) < 0.01; // Cho phép sai số 0.01
+        return Math.abs(sum - 1.0) < 0.01;
     }
 
     public void normalize() {

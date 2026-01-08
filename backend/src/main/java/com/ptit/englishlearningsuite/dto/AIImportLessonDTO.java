@@ -24,10 +24,10 @@ public class AIImportLessonDTO {
 
     @Data
     public static class GrammarItem {
-        private String ruleName; // Tên cấu trúc (ví dụ: Thì hiện tại đơn)
+        private String ruleName;
         private String explanationEnglish;
         private String explanationVietnamese;
-        private String structure; // Công thức
+        private String structure;
     }
 
     @Data

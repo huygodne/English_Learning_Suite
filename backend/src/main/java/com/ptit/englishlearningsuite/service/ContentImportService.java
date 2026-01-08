@@ -136,7 +136,7 @@ public class ContentImportService {
             PDFTextStripper stripper = new PDFTextStripper();
             return stripper.getText(document);
         } catch (IOException e) {
-            log.error("Error reading PDF", e);
+            log.error("Lỗi đọc PDF", e);
             throw new IOException("Lỗi đọc file PDF: " + e.getMessage());
         }
     }
@@ -163,7 +163,7 @@ public class ContentImportService {
             Map response = restTemplate.postForObject(fullApiUrl, entity, Map.class);
             return extractJsonFromResponse(response);
         } catch (Exception e) {
-            log.error("Gemini API Call Failed", e);
+            log.error("Lỗi khi gọi API Gemini", e);
             throw new RuntimeException("Không thể kết nối tới AI Server. Vui lòng thử lại sau.");
         }
     }

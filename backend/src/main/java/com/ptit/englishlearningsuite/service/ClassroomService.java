@@ -39,7 +39,7 @@ public class ClassroomService {
             classCode = generateClassCode();
             attempts++;
             if (attempts > 100) {
-                throw new RuntimeException("Failed to generate unique class code after 100 attempts");
+                throw new RuntimeException("Không thể tạo mã lớp duy nhất sau 100 lần thử.");
             }
         } while (classroomRepository.findByClassCode(classCode).isPresent());
         return classCode;
@@ -49,7 +49,7 @@ public class ClassroomService {
     public Classroom createClass(String name, Account teacher) {
         String role = teacher.getRole() != null ? teacher.getRole().toUpperCase().trim() : "USER";
         if (!"TEACHER".equals(role) && !"ADMIN".equals(role)) {
-            throw new UnauthorizedRoleException("Only teachers can create classes. Current role: " + role);
+            throw new UnauthorizedRoleException("Chỉ giáo viên mới có thể tạo lớp học. Chức vụ hiện tại: " + role);
         }
 
         String classCode = generateUniqueClassCode();
@@ -65,14 +65,14 @@ public class ClassroomService {
     @Transactional
     public Classroom joinClass(String code, Account user) {
         Classroom classroom = classroomRepository.findByClassCode(code)
-                .orElseThrow(() -> new ClassNotFoundException("Class not found with code: " + code));
+                .orElseThrow(() -> new ClassNotFoundException("Không tìm thấy lớp với mã: " + code));
 
         if (classMemberRepository.existsByClassroomAndAccount(classroom, user)) {
-            throw new ClassAlreadyJoinedException("User is already a member of this class");
+            throw new ClassAlreadyJoinedException("Người dùng đã là thành viên của lớp này.");
         }
 
         if (classroom.getTeacher().getId().equals(user.getId())) {
-            throw new RuntimeException("Teacher cannot join their own class as a member");
+            throw new RuntimeException("Giáo viên không thể tham gia lớp học của chính mình với tư cách là thành viên.");
         }
 
         ClassMember member = new ClassMember();

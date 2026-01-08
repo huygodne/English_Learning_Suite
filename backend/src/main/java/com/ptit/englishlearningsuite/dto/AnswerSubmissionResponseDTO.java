@@ -2,9 +2,6 @@ package com.ptit.englishlearningsuite.dto;
 
 import lombok.Data;
 
-/**
- * DTO for answer submission response
- */
 @Data
 public class AnswerSubmissionResponseDTO {
     private boolean correct;

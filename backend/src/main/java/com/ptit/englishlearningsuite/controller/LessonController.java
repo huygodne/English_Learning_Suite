@@ -36,12 +36,10 @@ public class LessonController {
             @RequestParam(required = false) Integer size) {
         List<LessonSummaryDTO> allLessons = lessonService.getAllLessons();
         
-        // Nếu không có pagination params, trả về array như cũ (backward compatible)
         if (page == null && size == null) {
             return ResponseEntity.ok(allLessons);
         }
         
-        // Có pagination params, trả về object với pagination info
         int pageNum = page != null ? page : 0;
         int sizeNum = size != null ? size : 10;
         int total = allLessons.size();
@@ -67,11 +65,11 @@ public class LessonController {
             LessonDetailDTO lessonDto = lessonService.getLessonById(id);
             return ResponseEntity.ok(lessonDto);
         } catch (RuntimeException e) {
-            System.err.println("Error fetching lesson details for ID " + id + ": " + e.getMessage());
+            System.err.println("Lỗi khi truy xuất thông tin chi tiết bài học cho ID " + id + ": " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.notFound().build();
         } catch (Exception e) {
-            System.err.println("Unexpected error fetching lesson details for ID " + id + ": " + e.getMessage());
+            System.err.println("Lỗi không mong muốn khi truy xuất thông tin chi tiết bài học cho ID " + id + ": " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -92,7 +90,7 @@ public class LessonController {
 
                 lessonAIService.applyAnalysisResult(lesson, analysis);
             } catch (Exception e) {
-                System.err.println("AI analysis failed for lesson " + lesson.getId() + ": " + e.getMessage());
+                System.err.println("Phân tích AI đã thất bại trong bài học " + lesson.getId() + ": " + e.getMessage());
             }
         }
 
@@ -114,7 +112,7 @@ public class LessonController {
 
                 lessonAIService.applyAnalysisResult(lesson, analysis);
             } catch (Exception e) {
-                System.err.println("AI analysis failed for lesson " + lesson.getId() + ": " + e.getMessage());
+                System.err.println("Phân tích AI đã thất bại trong bài học " + lesson.getId() + ": " + e.getMessage());
             }
         }
 
@@ -127,7 +125,7 @@ public class LessonController {
         try {
             Account currentAccount = SecurityUtils.getAuthenticatedAccount();
             Lesson lesson = lessonRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Lesson not found"));
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học"));
             
             if (!"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
                 if (lesson.getTeacher() == null || !lesson.getTeacher().getId().equals(currentAccount.getId())) {
@@ -137,10 +135,10 @@ public class LessonController {
             }
             
             lessonService.deleteLesson(id);
-            return ResponseEntity.ok("Deleted Lesson ID: " + id);
+            return ResponseEntity.ok("Xóa bài học có ID: " + id);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         }
     }
 
@@ -152,22 +150,22 @@ public class LessonController {
             // Validate input
             if (submission.getQuestionId() == null) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Error: questionId is required");
+                        .body("Lỗi: questionId là bắt buộc");
             }
             if (submission.getSelectedOptionId() == null && 
                 (submission.getTextAnswer() == null || submission.getTextAnswer().trim().isEmpty())) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Error: selectedOptionId or textAnswer is required");
+                        .body("Lỗi: selectedOptionId hoặc textAnswer là bắt buộc");
             }
 
             PracticeSubmissionResponseDTO response = lessonService.submitPractice(id, submission);
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Internal server error: " + e.getMessage());
+                    .body("Lỗi máy chủ nội bộ: " + e.getMessage());
         }
     }
 
@@ -178,22 +176,22 @@ public class LessonController {
         try {
             if (submission.getQuestionId() == null) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Error: questionId is required");
+                        .body("Lỗi: questionId là bắt buộc");
             }
             if (submission.getSelectedOptionId() == null && 
                 (submission.getTextAnswer() == null || submission.getTextAnswer().trim().isEmpty())) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Error: selectedOptionId or textAnswer is required");
+                        .body("Lỗi: selectedOptionId hoặc textAnswer là bắt buộc");
             }
 
             AnswerSubmissionResponseDTO response = lessonService.submitAnswer(id, submission);
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Error: " + e.getMessage());
+                    .body("Lỗi: " + e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Internal server error: " + e.getMessage());
+                    .body("Lỗi máy chủ nội bộ: " + e.getMessage());
         }
     }
 

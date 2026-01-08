@@ -14,7 +14,7 @@ import java.util.Set;
 @Getter
 @Setter
 @ToString
-@EqualsAndHashCode(exclude = {"vocabularies", "grammars", "conversations", "practiceQuestions", "teacher", "classroom"}) // Loại trừ các thuộc tính gây lặp
+@EqualsAndHashCode(exclude = {"vocabularies", "grammars", "conversations", "practiceQuestions", "teacher", "classroom"})
 public class Lesson {
 
     @Id

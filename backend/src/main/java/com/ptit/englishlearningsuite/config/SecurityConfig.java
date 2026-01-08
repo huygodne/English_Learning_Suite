@@ -58,18 +58,14 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // Dùng allowedOriginPatterns thay vì allowedOrigins khi allowCredentials = true
         configuration.setAllowedOriginPatterns(List.of("*"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
-        // Cho phép frontend đọc các header từ response (quan trọng cho JWT)
         configuration.setExposedHeaders(List.of("Authorization", "Content-Type"));
-        // Cho phép gửi credentials (cookies, authorization headers)
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
-        // Cấu hình CORS cho /uploads/** để frontend có thể load file audio
         source.registerCorsConfiguration("/uploads/**", configuration);
         return source;
     }

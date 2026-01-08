@@ -50,7 +50,7 @@ public class VocabularyProgressService {
     private VocabularyProgress upsertProgress(Long vocabularyId) {
         Account account = getCurrentAccount();
         Vocabulary vocabulary = vocabularyRepository.findById(vocabularyId)
-                .orElseThrow(() -> new IllegalArgumentException("Vocabulary not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy từ vựng"));
 
         return vocabularyProgressRepository.findByAccountAndVocabulary(account, vocabulary)
                 .orElseGet(() -> {
@@ -77,7 +77,7 @@ public class VocabularyProgressService {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String currentUsername = authentication.getName();
         return accountRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + currentUsername));
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng: " + currentUsername));
     }
 }
 

@@ -20,12 +20,12 @@ public class SecurityUtils {
     public static Account getAuthenticatedAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new RuntimeException("User not authenticated");
+            throw new RuntimeException("Người dùng chưa được xác thực");
         }
 
         String username = authentication.getName();
         return accountRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng: " + username));
     }
 }
 

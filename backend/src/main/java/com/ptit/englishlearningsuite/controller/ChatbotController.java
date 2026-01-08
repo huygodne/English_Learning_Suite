@@ -30,7 +30,7 @@ public class ChatbotController {
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             ChatResponseDTO errorResponse = new ChatResponseDTO();
-            errorResponse.setBotReply("Sorry, I'm having trouble thinking right now: " + e.getMessage());
+            errorResponse.setBotReply("Xin lỗi, hiện tại hệ thống đang gặp trục trặc: " + e.getMessage());
             return ResponseEntity.status(500).body(errorResponse);
         }
     }

@@ -340,7 +340,6 @@ public class LessonService {
                 int sentenceIndex = 0;
                 for (LessonRequestDTO.SentenceRequestDTO sDto : cDto.getSentences()) {
                     sentenceIndex++;
-                    // Validate câu
                     boolean hasEnglish = sDto.getTextEnglish() != null && !sDto.getTextEnglish().trim().isEmpty();
                     boolean hasVietnamese = sDto.getTextVietnamese() != null && !sDto.getTextVietnamese().trim().isEmpty();
                     if (!hasEnglish && !hasVietnamese) {
@@ -362,12 +361,10 @@ public class LessonService {
 
     @Transactional
     public Lesson updateLesson(Long id, LessonRequestDTO req) {
-        // Validate tên bài học
         if (req.getName() == null || req.getName().trim().isEmpty()) {
             throw new RuntimeException("Vui lòng nhập tên bài học");
         }
         
-        // Validate phải có ít nhất một trong: vocabularies, grammars, hoặc conversations
         boolean hasVocabularies = req.getVocabularies() != null && !req.getVocabularies().isEmpty();
         boolean hasGrammars = req.getGrammars() != null && !req.getGrammars().isEmpty();
         boolean hasConversations = req.getConversations() != null && !req.getConversations().isEmpty();
@@ -390,7 +387,6 @@ public class LessonService {
             Classroom classroom = classroomRepository.findById(req.getClassroomId())
                     .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
             Account currentAccount = SecurityUtils.getAuthenticatedAccount();
-            // Kiểm tra quyền: chỉ giáo viên của lớp mới có thể gán bài học cho lớp đó
             if (currentAccount != null && classroom.getTeacher() != null) {
                 if (!classroom.getTeacher().getId().equals(currentAccount.getId()) && 
                     !"ADMIN".equalsIgnoreCase(currentAccount.getRole())) {
@@ -457,7 +453,6 @@ public class LessonService {
             int convIndex = 0;
             for (LessonRequestDTO.ConversationRequestDTO cDto : req.getConversations()) {
                 convIndex++;
-                // Validate hội thoại
                 if (cDto.getTitle() == null || cDto.getTitle().trim().isEmpty()) {
                     throw new RuntimeException("Hội thoại thứ " + convIndex + ": Vui lòng nhập tiêu đề");
                 }
@@ -473,7 +468,6 @@ public class LessonService {
                 int sentenceIndex = 0;
                 for (LessonRequestDTO.SentenceRequestDTO sDto : cDto.getSentences()) {
                     sentenceIndex++;
-                    // Validate câu
                     boolean hasEnglish = sDto.getTextEnglish() != null && !sDto.getTextEnglish().trim().isEmpty();
                     boolean hasVietnamese = sDto.getTextVietnamese() != null && !sDto.getTextVietnamese().trim().isEmpty();
                     if (!hasEnglish && !hasVietnamese) {
@@ -481,7 +475,7 @@ public class LessonService {
                     }
                     
                     Sentence s = new Sentence();
-                    s.setConversation(conv); // Gắn cha (Conversation)
+                    s.setConversation(conv);
                     s.setCharacterName(sDto.getCharacterName());
                     s.setTextEnglish(sDto.getTextEnglish());
                     s.setTextVietnamese(sDto.getTextVietnamese());
@@ -514,7 +508,6 @@ public class LessonService {
         Question question = questionRepository.findById(submission.getQuestionId())
                 .orElseThrow(() -> new RuntimeException("Question not found with id: " + submission.getQuestionId()));
         
-        // Verify lesson exists
         if (!lessonRepository.existsById(lessonId)) {
             throw new RuntimeException("Lesson not found with id: " + lessonId);
         }
@@ -523,7 +516,6 @@ public class LessonService {
             throw new RuntimeException("Question does not belong to this lesson");
         }
 
-        // Find correct answer
         AnswerOption correctAnswer = null;
         if (question.getAnswerOptions() != null) {
             correctAnswer = question.getAnswerOptions().stream()
@@ -586,10 +578,8 @@ public class LessonService {
 
         boolean isCorrect = false;
         if (submission.getSelectedOptionId() != null && correctAnswer != null) {
-            // For multiple choice or true/false questions
             isCorrect = correctAnswer.getId().equals(submission.getSelectedOptionId());
         } else if (submission.getTextAnswer() != null && correctAnswer != null) {
-            // For fill-in-blank questions, compare text (case-insensitive, trimmed)
             isCorrect = submission.getTextAnswer().trim().equalsIgnoreCase(correctAnswer.getOptionText().trim());
         }
 

@@ -33,7 +33,7 @@ public class RecommendationService {
     @Transactional(readOnly = true)
     public List<Lesson> getRecommendedLessons(Long accountId) {
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found with id: " + accountId));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với ID: " + accountId));
 
         int userEloRating = account.getEloRating() != null ? account.getEloRating() : 1500;
 
@@ -98,7 +98,7 @@ public class RecommendationService {
     @Transactional(readOnly = true)
     public List<LessonWithSimilarity> getRecommendedLessonsWithSimilarity(Long accountId) {
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found with id: " + accountId));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với ID: " + accountId));
 
         int userEloRating = account.getEloRating() != null ? account.getEloRating() : 1500;
 
@@ -196,14 +196,14 @@ public class RecommendationService {
     @Transactional
     public void processSessionResult(LessonSessionResult sessionResult) {
         if (sessionResult == null) {
-            throw new IllegalArgumentException("LessonSessionResult cannot be null");
+            throw new IllegalArgumentException("LessonSessionResult không được phép là null");
         }
         
         Account account = accountRepository.findById(sessionResult.getUserId())
-                .orElseThrow(() -> new RuntimeException("Account not found with id: " + sessionResult.getUserId()));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với ID: " + sessionResult.getUserId()));
         
         Lesson lesson = lessonRepository.findById(sessionResult.getLessonId())
-                .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + sessionResult.getLessonId()));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học với ID: " + sessionResult.getLessonId()));
         
         double actualScore = sessionResult.getActualScore();
         
@@ -263,10 +263,10 @@ public class RecommendationService {
     @Transactional
     public void processLessonResult(Long accountId, Long lessonId, boolean isPassed) {
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found with id: " + accountId));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với ID: " + accountId));
         
         Lesson lesson = lessonRepository.findById(lessonId)
-                .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + lessonId));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài học với ID: " + lessonId));
 
         int userElo = account.getEloRating() != null ? account.getEloRating() : 1500;
         int lessonDifficulty = lesson.getDifficultyRating() != null 
@@ -324,7 +324,7 @@ public class RecommendationService {
     @Transactional
     public void processTestResult(Long accountId, Long testId, double scorePercentage) {
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found with id: " + accountId));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với ID: " + accountId));
         
         Test test = testRepository.findById(testId)
                 .orElseThrow(() -> new RuntimeException("Test not found with id: " + testId));
