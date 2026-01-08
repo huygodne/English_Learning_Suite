@@ -31,44 +31,43 @@ SET FOREIGN_KEY_CHECKS = 0;
     INSERT INTO accounts (id, username, password, full_name, role, elo_rating, grammar_proficiency, vocab_proficiency, listening_proficiency) VALUES
     (1, 'admin', '$2a$10$Qktiagu59ee0qVAUE5O8KOQRDUIyevteKYhr6xcrpyDkTInGK9I/6', 'Administrator', 'ADMIN', 1500, 0.0, 0.0, 0.0),
     (2, 'testuser', '$2a$10$g.jV/nAGUS2yY.4qBNo5fedTfXG9nprb3s1gMCXtE7gdwOBweVjCe', 'Test User', 'USER', 1500, 0.0, 0.0, 0.0),
-    (3, 'teacher1', '$2a$10$g.jV/nAGUS2yY.4qBNo5fedTfXG9nprb3s1gMCXtE7gdwOBweVjCe', 'Teacher One', 'TEACHER', 1500, 0.0, 0.0, 0.0);
 
     -- ============================================================
     -- BƯỚC 3: TẠO 25 BÀI HỌC VỚI ĐẦY ĐỦ TRƯỜNG RECOMMENDATION
     -- ============================================================
     INSERT INTO lessons (id, lesson_number, level, name, audio_url, difficulty_rating, grammar_weight, vocab_weight, listening_weight, is_active, is_private, teacher_id, total_attempts, total_correct_answers) VALUES 
     -- LEVEL 1: TỪ LOẠI & THÌ CƠ BẢN (difficulty: 1100-1220, grammar: 0.4, vocab: 0.4, listening: 0.2)
-    (1, 1, 1, 'Nouns & Articles (Danh từ & Mạo từ)', 'audio/l1.mp3', 1100, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
-    (2, 2, 1, 'Pronouns & Present Simple (Đại từ & HT Đơn)', 'audio/l2.mp3', 1120, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
-    (3, 3, 1, 'Verbs & Present Continuous (Động từ & HT Tiếp diễn)', 'audio/l3.mp3', 1140, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
-    (4, 4, 1, 'Adjectives & Comparisons (Tính từ & So sánh)', 'audio/l4.mp3', 1160, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
-    (5, 5, 1, 'Adverbs & Word Order (Trạng từ & Trật tự từ)', 'audio/l5.mp3', 1180, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
-    (6, 6, 1, 'Prepositions & Conjunctions (Giới từ & Liên từ)', 'audio/l6.mp3', 1200, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
+    (1, 1, 1, 'Nouns & Articles', 'audio/l1.mp3', 1100, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
+    (2, 2, 1, 'Pronouns & Present Simple', 'audio/l2.mp3', 1120, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
+    (3, 3, 1, 'Verbs & Present Continuous', 'audio/l3.mp3', 1140, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
+    (4, 4, 1, 'Adjectives & Comparisons', 'audio/l4.mp3', 1160, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
+    (5, 5, 1, 'Adverbs & Word Order', 'audio/l5.mp3', 1180, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
+    (6, 6, 1, 'Prepositions & Conjunctions', 'audio/l6.mp3', 1200, 0.4, 0.4, 0.2, TRUE, FALSE, NULL, 0, 0),
 
     -- LEVEL 2: THÌ QUÁ KHỨ, TƯƠNG LAI & CẤU TRÚC CÂU (difficulty: 1300-1450, grammar: 0.35, vocab: 0.35, listening: 0.3)
-    (7, 7, 2, 'Past Simple (Quá khứ đơn)', 'audio/l7.mp3', 1300, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
-    (8, 8, 2, 'Future & Be Going To (Tương lai đơn & Gần)', 'audio/l8.mp3', 1330, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
-    (9, 9, 2, 'Passive Voice (Câu bị động)', 'audio/l9.mp3', 1360, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
-    (10, 10, 2, 'Conditional Sentences (Câu điều kiện)', 'audio/l10.mp3', 1390, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
-    (11, 11, 2, 'Relative Clauses (Mệnh đề quan hệ)', 'audio/l11.mp3', 1420, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
-    (12, 12, 2, 'Reported Speech (Câu tường thuật)', 'audio/l12.mp3', 1450, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
+    (7, 7, 2, 'Past Simple', 'audio/l7.mp3', 1300, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
+    (8, 8, 2, 'Future & Be Going To', 'audio/l8.mp3', 1330, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
+    (9, 9, 2, 'Passive Voice', 'audio/l9.mp3', 1360, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
+    (10, 10, 2, 'Conditional Sentences', 'audio/l10.mp3', 1390, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
+    (11, 11, 2, 'Relative Clauses', 'audio/l11.mp3', 1420, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
+    (12, 12, 2, 'Reported Speech', 'audio/l12.mp3', 1450, 0.35, 0.35, 0.3, TRUE, FALSE, NULL, 0, 0),
 
     -- LEVEL 3: NÂNG CAO (MỆNH ĐỀ & SỰ HÒA HỢP) (difficulty: 1500-1740, grammar: 0.3, vocab: 0.3, listening: 0.4)
-    (13, 13, 3, 'Subject-Verb Agreement (Hòa hợp Chủ-Vị)', 'audio/l13.mp3', 1500, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
-    (14, 14, 3, 'Parallel Structure (Cấu trúc song song)', 'audio/l14.mp3', 1540, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
-    (15, 15, 3, 'Noun Clauses (Mệnh đề danh từ)', 'audio/l15.mp3', 1580, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
-    (16, 16, 3, 'Adverbial Clauses (Mệnh đề trạng ngữ)', 'audio/l16.mp3', 1620, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
-    (17, 17, 3, 'Sequence of Tenses (Sự phối hợp thì)', 'audio/l17.mp3', 1660, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
-    (18, 18, 3, 'Connectors & Linking Words (Từ nối)', 'audio/l18.mp3', 1700, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (13, 13, 3, 'Subject-Verb Agreement', 'audio/l13.mp3', 1500, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (14, 14, 3, 'Parallel Structure', 'audio/l14.mp3', 1540, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (15, 15, 3, 'Noun Clauses', 'audio/l15.mp3', 1580, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (16, 16, 3, 'Adverbial Clauses', 'audio/l16.mp3', 1620, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (17, 17, 3, 'Sequence of Tenses', 'audio/l17.mp3', 1660, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (18, 18, 3, 'Connectors & Linking Words', 'audio/l18.mp3', 1700, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
 
     -- LEVEL 4 & 5: CÁC CHỦ ĐỀ THỰC HÀNH KHÁC (difficulty: 1800-2150, grammar: 0.25-0.3, vocab: 0.3, listening: 0.4-0.45)
-    (19, 19, 4, 'Perfect Tenses (Các thì hoàn thành)', 'audio/l19.mp3', 1800, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
-    (20, 20, 4, 'Modal Verbs (Động từ khuyết thiếu)', 'audio/l20.mp3', 1850, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
-    (21, 21, 4, 'Gerunds & Infinitives (V-ing & To V)', 'audio/l21.mp3', 1900, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
-    (22, 22, 5, 'Inversion (Đảo ngữ)', 'audio/l22.mp3', 2000, 0.25, 0.3, 0.45, TRUE, FALSE, NULL, 0, 0),
-    (23, 23, 5, 'Phrasal Verbs (Cụm động từ)', 'audio/l23.mp3', 2050, 0.25, 0.3, 0.45, TRUE, FALSE, NULL, 0, 0),
-    (24, 24, 5, 'Idioms (Thành ngữ)', 'audio/l24.mp3', 2100, 0.25, 0.3, 0.45, TRUE, FALSE, NULL, 0, 0),
-    (25, 25, 5, 'Collocations (Các cụm từ cố định)', 'audio/l25.mp3', 2150, 0.25, 0.3, 0.45, TRUE, FALSE, NULL, 0, 0);
+    (19, 19, 4, 'Perfect Tenses', 'audio/l19.mp3', 1800, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (20, 20, 4, 'Modal Verbs', 'audio/l20.mp3', 1850, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (21, 21, 4, 'Gerunds & Infinitives', 'audio/l21.mp3', 1900, 0.3, 0.3, 0.4, TRUE, FALSE, NULL, 0, 0),
+    (22, 22, 5, 'Inversion', 'audio/l22.mp3', 2000, 0.25, 0.3, 0.45, TRUE, FALSE, NULL, 0, 0),
+    (23, 23, 5, 'Phrasal Verbs', 'audio/l23.mp3', 2050, 0.25, 0.3, 0.45, TRUE, FALSE, NULL, 0, 0),
+    (24, 24, 5, 'Idioms', 'audio/l24.mp3', 2100, 0.25, 0.3, 0.45, TRUE, FALSE, NULL, 0, 0),
+    (25, 25, 5, 'Collocations', 'audio/l25.mp3', 2150, 0.25, 0.3, 0.45, TRUE, FALSE, NULL, 0, 0);
 
     -- ============================================================
     -- BƯỚC 3: CHI TIẾT NỘI DUNG (TỪ BÀI 1 ĐẾN BÀI 4)
@@ -77,14 +76,14 @@ SET FOREIGN_KEY_CHECKS = 0;
     -- --- BÀI 1: DANH TỪ & MẠO TỪ (NOUNS & ARTICLES) ---
     -- 10 Từ vựng
     INSERT INTO vocabularies (lesson_id, word_english, phonetic_spelling, vietnamese_meaning, example_sentence_english, example_sentence_vietnamese) VALUES 
-    (1, 'Apple', '/ˈæp.l̩/', 'Quả táo (Danh từ đếm được)', 'I have an apple.', 'Tôi có một quả táo.'),
-    (1, 'Water', '/ˈwɔː.tər/', 'Nước (Danh từ không đếm được)', 'Water is essential.', 'Nước rất cần thiết.'),
-    (1, 'The Sun', '/ðə sʌn/', 'Mặt trời (Dùng mạo từ The)', 'The sun is hot.', 'Mặt trời thì nóng.'),
+    (1, 'Apple', '/ˈæp.l̩/', 'Quả táo', 'I have an apple.', 'Tôi có một quả táo.'),
+    (1, 'Water', '/ˈwɔː.tər/', 'Nước', 'Water is essential.', 'Nước rất cần thiết.'),
+    (1, 'The Sun', '/ðə sʌn/', 'Mặt trời', 'The sun is hot.', 'Mặt trời thì nóng.'),
     (1, 'Student', '/ˈstjuː.dənt/', 'Học sinh', 'He is a student.', 'Cậu ấy là một học sinh.'),
-    (1, 'Hour', '/ˈaʊər/', 'Giờ (Dùng "an")', 'Wait an hour.', 'Đợi một tiếng nhé.'),
-    (1, 'University', '/ˌjuː.nɪˈvɜː.sə.ti/', 'Đại học (Dùng "a")', 'A university in Hanoi.', 'Một trường đại học ở Hà Nội.'),
-    (1, 'Information', '/ˌɪn.fəˈmeɪ.ʃən/', 'Thông tin (Không đếm được)', 'I need some information.', 'Tôi cần một vài thông tin.'),
-    (1, 'Women', '/ˈwɪm.ɪn/', 'Phụ nữ (Số nhiều bất quy tắc)', 'Two women are talking.', 'Hai người phụ nữ đang nói chuyện.'),
+    (1, 'Hour', '/ˈaʊər/', 'Giờ', 'Wait an hour.', 'Đợi một tiếng nhé.'),
+    (1, 'University', '/ˌjuː.nɪˈvɜː.sə.ti/', 'Đại học', 'A university in Hanoi.', 'Một trường đại học ở Hà Nội.'),
+    (1, 'Information', '/ˌɪn.fəˈmeɪ.ʃən/', 'Thông tin', 'I need some information.', 'Tôi cần một vài thông tin.'),
+    (1, 'Women', '/ˈwɪm.ɪn/', 'Phụ nữ', 'Two women are talking.', 'Hai người phụ nữ đang nói chuyện.'),
     (1, 'City', '/ˈsɪt.i/', 'Thành phố', 'Hanoi is a big city.', 'Hà Nội là một thành phố lớn.'),
     (1, 'Knowledge', '/ˈnɒl.ɪdʒ/', 'Kiến thức', 'Knowledge is power.', 'Kiến thức là sức mạnh.');
 
@@ -103,11 +102,11 @@ SET FOREIGN_KEY_CHECKS = 0;
     -- --- BÀI 2: ĐẠI TỪ & THÌ HIỆN TẠI ĐƠN (PRONOUNS & PRESENT SIMPLE) ---
     -- 10 Từ vựng
     INSERT INTO vocabularies (lesson_id, word_english, phonetic_spelling, vietnamese_meaning, example_sentence_english, example_sentence_vietnamese) VALUES 
-    (2, 'I', '/aɪ/', 'Tôi (Đại từ nhân xưng)', 'I am a teacher.', 'Tôi là giáo viên.'),
-    (2, 'Them', '/ðem/', 'Họ (Tân ngữ)', 'I give them a gift.', 'Tôi tặng họ một món quà.'),
-    (2, 'Myself', '/maɪˈself/', 'Chính tôi (Đại từ phản thân)', 'I look at myself.', 'Tôi nhìn chính mình.'),
-    (2, 'Hers', '/hɜːz/', 'Của cô ấy (Đại từ sở hữu)', 'This bag is hers.', 'Cái túi này là của cô ấy.'),
-    (2, 'Always', '/ˈɔːl.weɪz/', 'Luôn luôn (Trạng từ tần suất)', 'He always runs.', 'Anh ấy luôn chạy bộ.'),
+    (2, 'I', '/aɪ/', 'Tôi', 'I am a teacher.', 'Tôi là giáo viên.'),
+    (2, 'Them', '/ðem/', 'Họ', 'I give them a gift.', 'Tôi tặng họ một món quà.'),
+    (2, 'Myself', '/maɪˈself/', 'Chính tôi', 'I look at myself.', 'Tôi nhìn chính mình.'),
+    (2, 'Hers', '/hɜːz/', 'Của cô ấy', 'This bag is hers.', 'Cái túi này là của cô ấy.'),
+    (2, 'Always', '/ˈɔːl.weɪz/', 'Luôn luôn', 'He always runs.', 'Anh ấy luôn chạy bộ.'),
     (2, 'Usually', '/ˈjuː.ʒu.ə.li/', 'Thường xuyên', 'I usually sleep late.', 'Tôi thường ngủ muộn.'),
     (2, 'Work', '/wɜːk/', 'Làm việc', 'She works at a bank.', 'Cô ấy làm việc tại ngân hàng.'),
     (2, 'Study', '/ˈstʌd.i/', 'Học tập', 'We study English.', 'Chúng tôi học tiếng Anh.'),
@@ -130,12 +129,12 @@ SET FOREIGN_KEY_CHECKS = 0;
     -- --- BÀI 3: ĐỘNG TỪ & HIỆN TẠI TIẾP DIỄN (VERBS & PRESENT CONTINUOUS) ---
     -- 10 Từ vựng
     INSERT INTO vocabularies (lesson_id, word_english, phonetic_spelling, vietnamese_meaning, example_sentence_english, example_sentence_vietnamese) VALUES 
-    (3, 'Run', '/rʌn/', 'Chạy (Động từ)', 'He is running.', 'Anh ấy đang chạy.'),
+    (3, 'Run', '/rʌn/', 'Chạy', 'He is running.', 'Anh ấy đang chạy.'),
     (3, 'Eat', '/iːt/', 'Ăn', 'They are eating lunch.', 'Họ đang ăn trưa.'),
     (3, 'Sleep', '/sliːp/', 'Ngủ', 'The baby is sleeping.', 'Em bé đang ngủ.'),
     (3, 'Write', '/raɪt/', 'Viết', 'I am writing an email.', 'Tôi đang viết email.'),
     (3, 'Listen', '/ˈlɪs.ən/', 'Nghe', 'Are you listening?', 'Bạn có đang nghe không?'),
-    (3, 'Now', '/naʊ/', 'Bây giờ (Dấu hiệu nhận biết)', 'Do it now.', 'Làm ngay bây giờ đi.'),
+    (3, 'Now', '/naʊ/', 'Bây giờ', 'Do it now.', 'Làm ngay bây giờ đi.'),
     (3, 'At the moment', '/æt ðə ˈməʊ.mənt/', 'Ngay lúc này', 'She is busy at the moment.', 'Lúc này cô ấy đang bận.'),
     (3, 'Look', '/lʊk/', 'Nhìn kìa!', 'Look! The bus is coming.', 'Nhìn kìa! Xe buýt đang tới.'),
     (3, 'Watch', '/wɒtʃ/', 'Xem', 'We are watching TV.', 'Chúng tôi đang xem TV.'),
@@ -182,16 +181,16 @@ SET FOREIGN_KEY_CHECKS = 0;
 
     -- --- BÀI 5: TRẠNG TỪ & TRẬT TỰ TỪ (ADVERBS & WORD ORDER) ---
     INSERT INTO vocabularies (lesson_id, word_english, phonetic_spelling, vietnamese_meaning, example_sentence_english, example_sentence_vietnamese) VALUES 
-    (5, 'Quickly', '/ˈkwɪk.li/', 'Một cách nhanh chóng (Trạng từ)', 'He runs quickly.', 'Anh ấy chạy nhanh.'),
+    (5, 'Quickly', '/ˈkwɪk.li/', 'Một cách nhanh chóng', 'He runs quickly.', 'Anh ấy chạy nhanh.'),
     (5, 'Happily', '/ˈhæp.ɪ.li/', 'Một cách vui vẻ', 'They lived happily.', 'Họ sống vui vẻ.'),
-    (5, 'Well', '/wel/', 'Tốt (Trạng từ của Good)', 'She sings well.', 'Cô ấy hát hay.'),
+    (5, 'Well', '/wel/', 'Tốt', 'She sings well.', 'Cô ấy hát hay.'),
     (5, 'Carefully', '/ˈkeə.fəl.i/', 'Một cách cẩn thận', 'Drive carefully.', 'Lái xe cẩn thận nhé.'),
-    (5, 'Hard', '/hɑːd/', 'Chăm chỉ/Vất vả (Tính/Trạng từ giống nhau)', 'He works hard.', 'Anh ấy làm việc chăm chỉ.'),
+    (5, 'Hard', '/hɑːd/', 'Chăm chỉ/Vất vả', 'He works hard.', 'Anh ấy làm việc chăm chỉ.'),
     (5, 'Never', '/ˈnev.ər/', 'Không bao giờ', 'I never smoke.', 'Tôi không bao giờ hút thuốc.'),
     (5, 'Often', '/ˈɒf.ən/', 'Thường xuyên', 'Do you often travel?', 'Bạn có hay đi du lịch không?'),
-    (5, 'Yesterday', '/ˈjes.tə.deɪ/', 'Hôm qua (Trạng từ thời gian)', 'I saw him yesterday.', 'Tôi thấy anh ấy hôm qua.'),
-    (5, 'Here', '/hɪər/', 'Ở đây (Trạng từ nơi chốn)', 'Come here.', 'Lại đây.'),
-    (5, 'Really', '/ˈrɪə.li/', 'Thực sự (Trạng từ mức độ)', 'I am really tired.', 'Tôi thực sự mệt.');
+    (5, 'Yesterday', '/ˈjes.tə.deɪ/', 'Hôm qua ', 'I saw him yesterday.', 'Tôi thấy anh ấy hôm qua.'),
+    (5, 'Here', '/hɪər/', 'Ở đây', 'Come here.', 'Lại đây.'),
+    (5, 'Really', '/ˈrɪə.li/', 'Thực sự', 'I am really tired.', 'Tôi thực sự mệt.');
 
     INSERT INTO grammars (lesson_id, explanation_english, explanation_vietnamese) VALUES 
     (5, 'Adverbs of Manner', 'Trạng từ chỉ cách thức thường đứng sau động từ. Cấu trúc: Adj + ly (Quick -> Quickly). Bất quy tắc: Good -> Well, Hard -> Hard.'),
@@ -207,11 +206,11 @@ SET FOREIGN_KEY_CHECKS = 0;
 
     -- --- BÀI 6: GIỚI TỪ & LIÊN TỪ (PREPOSITIONS & CONJUNCTIONS) ---
     INSERT INTO vocabularies (lesson_id, word_english, phonetic_spelling, vietnamese_meaning, example_sentence_english, example_sentence_vietnamese) VALUES 
-    (6, 'In', '/ɪn/', 'Trong (Giới từ)', 'The cat is in the box.', 'Con mèo ở trong hộp.'),
+    (6, 'In', '/ɪn/', 'Trong', 'The cat is in the box.', 'Con mèo ở trong hộp.'),
     (6, 'On', '/ɒn/', 'Trên', 'The book is on the table.', 'Quyển sách ở trên bàn.'),
-    (6, 'At', '/æt/', 'Tại (Thời gian/Địa điểm cụ thể)', 'Meet me at 5 PM.', 'Gặp tôi lúc 5 giờ chiều.'),
+    (6, 'At', '/æt/', 'Tại ', 'Meet me at 5 PM.', 'Gặp tôi lúc 5 giờ chiều.'),
     (6, 'Under', '/ˈʌn.dər/', 'Dưới', 'Under the tree.', 'Ở dưới gốc cây.'),
-    (6, 'And', '/ænd/', 'Và (Liên từ)', 'You and I.', 'Bạn và tôi.'),
+    (6, 'And', '/ænd/', 'Và', 'You and I.', 'Bạn và tôi.'),
     (6, 'But', '/bʌt/', 'Nhưng', 'I like it, but it is expensive.', 'Tôi thích nó, nhưng nó đắt.'),
     (6, 'Because', '/bɪˈkɒz/', 'Bởi vì', 'I stay home because it rains.', 'Tôi ở nhà vì trời mưa.'),
     (6, 'So', '/səʊ/', 'Vì vậy/Nên', 'He was sick, so he slept.', 'Anh ấy ốm nên anh ấy đã ngủ.'),
@@ -231,16 +230,16 @@ SET FOREIGN_KEY_CHECKS = 0;
 
     -- --- BÀI 7: QUÁ KHỨ ĐƠN (PAST SIMPLE) ---
     INSERT INTO vocabularies (lesson_id, word_english, phonetic_spelling, vietnamese_meaning, example_sentence_english, example_sentence_vietnamese) VALUES 
-    (7, 'Went', '/went/', 'Đã đi (Qúa khứ của Go)', 'I went to Paris.', 'Tôi đã đi Paris.'),
-    (7, 'Did', '/dɪd/', 'Đã làm (Qúa khứ của Do)', 'I did my homework.', 'Tôi đã làm bài tập.'),
-    (7, 'Was/Were', '/wɒz/', 'Đã là/Đã ở (Qúa khứ của To Be)', 'He was happy.', 'Anh ấy đã rất vui.'),
-    (7, 'Bought', '/bɔːt/', 'Đã mua (Qúa khứ của Buy)', 'She bought a car.', 'Cô ấy đã mua xe.'),
-    (7, 'Saw', '/sɔː/', 'Đã thấy (Qúa khứ của See)', 'I saw a ghost.', 'Tôi đã thấy ma.'),
+    (7, 'Went', '/went/', 'Đã đi', 'I went to Paris.', 'Tôi đã đi Paris.'),
+    (7, 'Did', '/dɪd/', 'Đã làm', 'I did my homework.', 'Tôi đã làm bài tập.'),
+    (7, 'Was/Were', '/wɒz/', 'Đã là/Đã ở', 'He was happy.', 'Anh ấy đã rất vui.'),
+    (7, 'Bought', '/bɔːt/', 'Đã mua', 'She bought a car.', 'Cô ấy đã mua xe.'),
+    (7, 'Saw', '/sɔː/', 'Đã thấy', 'I saw a ghost.', 'Tôi đã thấy ma.'),
     (7, 'Yesterday', '/ˈjes.tə.deɪ/', 'Hôm qua', 'Yesterday was fun.', 'Hôm qua rất vui.'),
     (7, 'Last night', '/lɑːst naɪt/', 'Tối qua', 'I slept late last night.', 'Tối qua tôi ngủ muộn.'),
     (7, 'Ago', '/əˈɡəʊ/', 'Cách đây', 'Two years ago.', 'Cách đây 2 năm.'),
-    (7, 'Visited', '/ˈvɪz.ɪ.tɪd/', 'Đã thăm (Có quy tắc)', 'We visited the museum.', 'Chúng tôi đã thăm bảo tàng.'),
-    (7, 'Played', '/pleɪd/', 'Đã chơi (Có quy tắc)', 'He played soccer.', 'Anh ấy đã chơi bóng đá.');
+    (7, 'Visited', '/ˈvɪz.ɪ.tɪd/', 'Đã thăm', 'We visited the museum.', 'Chúng tôi đã thăm bảo tàng.'),
+    (7, 'Played', '/pleɪd/', 'Đã chơi', 'He played soccer.', 'Anh ấy đã chơi bóng đá.');
 
     INSERT INTO grammars (lesson_id, explanation_english, explanation_vietnamese) VALUES 
     (7, 'Past Simple Tense', 'Diễn tả hành động đã chấm dứt trong quá khứ. Động từ có quy tắc thêm -ED (Play -> Played). Bất quy tắc phải học thuộc (Go -> Went, See -> Saw). Dấu hiệu: Yesterday, Last..., Ago.'),
@@ -623,21 +622,21 @@ SET FOREIGN_KEY_CHECKS = 0;
     -- KHỞI TẠO 15 BÀI KIỂM TRA
     -- ============================================================
     INSERT INTO tests (id, name, level, audio_url, is_private, teacher_id, difficulty_rating) VALUES 
-    (1, 'Test 1: Basic Grammar (Easy)', 1, 'audio/t1.mp3', FALSE, NULL, 1100),
-    (2, 'Test 2: Tenses Review (Easy)', 1, 'audio/t2.mp3', FALSE, NULL, 1120),
-    (3, 'Test 3: Nouns & Pronouns (Easy)', 1, 'audio/t3.mp3', FALSE, NULL, 1140),
-    (4, 'Test 4: Adjectives (Easy)', 1, 'audio/t4.mp3', FALSE, NULL, 1160),
-    (5, 'Test 5: Vocabulary Check (Easy)', 1, 'audio/t5.mp3', FALSE, NULL, 1180),
-    (6, 'Test 6: Passive & Future (Medium)', 2, 'audio/t6.mp3', FALSE, NULL, 1300),
-    (7, 'Test 7: Conditionals (Medium)', 2, 'audio/t7.mp3', FALSE, NULL, 1330),
-    (8, 'Test 8: Reported Speech (Medium)', 2, 'audio/t8.mp3', FALSE, NULL, 1360),
-    (9, 'Test 9: Relative Clauses (Medium)', 2, 'audio/t9.mp3', FALSE, NULL, 1390),
-    (10, 'Test 10: Mixed Grammar (Medium)', 2, 'audio/t10.mp3', FALSE, NULL, 1420),
-    (11, 'Test 11: Advanced Structure (Hard)', 3, 'audio/t11.mp3', FALSE, NULL, 1500),
-    (12, 'Test 12: Inversion & Emphasis (Hard)', 3, 'audio/t12.mp3', FALSE, NULL, 1540),
-    (13, 'Test 13: Idioms & Phrasal Verbs (Hard)', 3, 'audio/t13.mp3', FALSE, NULL, 1580),
-    (14, 'Test 14: Complex Clauses (Hard)', 3, 'audio/t14.mp3', FALSE, NULL, 1620),
-    (15, 'Test 15: Proficiency Final (Hard)', 3, 'audio/t15.mp3', FALSE, NULL, 1660);
+    (1, 'Test 1: Basic Grammar', 1, 'audio/t1.mp3', FALSE, NULL, 1100),
+    (2, 'Test 2: Tenses Review', 1, 'audio/t2.mp3', FALSE, NULL, 1120),
+    (3, 'Test 3: Nouns & Pronouns', 1, 'audio/t3.mp3', FALSE, NULL, 1140),
+    (4, 'Test 4: Adjectives', 1, 'audio/t4.mp3', FALSE, NULL, 1160),
+    (5, 'Test 5: Vocabulary Check', 1, 'audio/t5.mp3', FALSE, NULL, 1180),
+    (6, 'Test 6: Passive & Future', 2, 'audio/t6.mp3', FALSE, NULL, 1300),
+    (7, 'Test 7: Conditionals', 2, 'audio/t7.mp3', FALSE, NULL, 1330),
+    (8, 'Test 8: Reported Speech', 2, 'audio/t8.mp3', FALSE, NULL, 1360),
+    (9, 'Test 9: Relative Clauses', 2, 'audio/t9.mp3', FALSE, NULL, 1390),
+    (10, 'Test 10: Mixed Grammar', 2, 'audio/t10.mp3', FALSE, NULL, 1420),
+    (11, 'Test 11: Advanced Structure', 3, 'audio/t11.mp3', FALSE, NULL, 1500),
+    (12, 'Test 12: Inversion & Emphasis', 3, 'audio/t12.mp3', FALSE, NULL, 1540),
+    (13, 'Test 13: Idioms & Phrasal Verbs', 3, 'audio/t13.mp3', FALSE, NULL, 1580),
+    (14, 'Test 14: Complex Clauses', 3, 'audio/t14.mp3', FALSE, NULL, 1620),
+    (15, 'Test 15: Proficiency Final', 3, 'audio/t15.mp3', FALSE, NULL, 1660);
 
     -- ============================================================
     -- NỘI DUNG TEST 1 (EASY) - NGỮ PHÁP CƠ BẢN
