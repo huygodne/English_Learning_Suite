@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../../hooks/useConfirm';
-import { classroomService, ClassMemberDTO, lessonService, testService, LessonSummary, TestSummary, LessonProgressDetail, TestProgressDetail, ClassroomAnalytics } from '../../services/api';
+import { classroomService, ClassMemberDTO, lessonService, testService } from '../../services/api';
+import { LessonSummary, TestSummary, LessonProgressDetail, TestProgressDetail, ClassroomAnalytics } from '../../types';
 import LessonEditor from '../../components/LessonEditor';
 import TestEditor from '../../components/TestEditor';
+import Pagination from '../../components/Pagination';
 
 interface Classroom {
   id: number;
@@ -15,6 +17,7 @@ interface Classroom {
   teacherFullName: string;
   createdAt: string;
   memberCount: number;
+  announcement?: string;
 }
 
 interface ClassStatistics {
@@ -73,13 +76,89 @@ const TeacherDashboard: React.FC = () => {
   const [classroomAnalytics, setClassroomAnalytics] = useState<ClassroomAnalytics | null>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [announcements, setAnnouncements] = useState<string[]>([]);
+  const [editingAnnouncementIndex, setEditingAnnouncementIndex] = useState<number | null>(null);
+  const [newAnnouncementText, setNewAnnouncementText] = useState('');
+  const [savingAnnouncement, setSavingAnnouncement] = useState(false);
   const { isTeacher } = useAuth();
   const { showSuccess, showError, showInfo } = useToast();
   const { confirm, ConfirmComponent } = useConfirm();
 
+  // Pagination state for classrooms
+  const [classroomPage, setClassroomPage] = useState(1);
+  const [classroomSize] = useState(6);
+
+  // Pagination state for lessons and tests in detail view
+  const [lessonPage, setLessonPage] = useState(1);
+  const [lessonSize] = useState(5);
+  const [lessonTotal, setLessonTotal] = useState(0);
+  const [testPage, setTestPage] = useState(1);
+  const [testSize] = useState(5);
+  const [testTotal, setTestTotal] = useState(0);
+
   useEffect(() => {
     fetchClassrooms();
   }, []);
+
+  // Load announcements when classroom is selected
+  useEffect(() => {
+    if (selectedClassroom) {
+      const classroom = classrooms.find(c => c.id === selectedClassroom.id);
+      if (classroom?.announcement !== undefined) {
+        try {
+          // Try to parse as JSON array, fallback to single string
+          const parsed = JSON.parse(classroom.announcement || '[]');
+          if (Array.isArray(parsed)) {
+            setAnnouncements(parsed);
+          } else if (typeof parsed === 'string') {
+            // Legacy single announcement
+            setAnnouncements(parsed ? [parsed] : []);
+          } else {
+            setAnnouncements([]);
+          }
+        } catch {
+          // If not JSON, treat as single string (backward compatibility)
+          setAnnouncements(classroom.announcement ? [classroom.announcement] : []);
+        }
+      } else {
+        setAnnouncements([]);
+      }
+      setEditingAnnouncementIndex(null);
+      setNewAnnouncementText('');
+    }
+  }, [selectedClassroom, classrooms]);
+
+  // Reload classroom content when pagination changes
+  useEffect(() => {
+    if (selectedClassroom) {
+      const loadContent = async () => {
+        setLoadingContent(true);
+        try {
+          const content = await classroomService.getTeacherClassroomContent(
+            selectedClassroom.id, 
+            lessonPage - 1, 
+            lessonSize, 
+            testPage - 1, 
+            testSize
+          );
+          setClassroomLessons(content?.lessons || []);
+          setClassroomTests(content?.tests || []);
+          setLessonTotal(content?.lessonTotal || 0);
+          setTestTotal(content?.testTotal || 0);
+        } catch (err: any) {
+          console.error('Error fetching classroom content:', err);
+          setClassroomLessons([]);
+          setClassroomTests([]);
+          setLessonTotal(0);
+          setTestTotal(0);
+        } finally {
+          setLoadingContent(false);
+        }
+      };
+      loadContent();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonPage, testPage, selectedClassroom?.id]);
 
   const fetchClassrooms = async () => {
     try {
@@ -133,11 +212,29 @@ const TeacherDashboard: React.FC = () => {
     setLoadingMembers(true);
     setLoadingContent(true);
     setSelectedClassroom(classroom);
+    // Reset pagination when switching classrooms
+    setLessonPage(1);
+    setTestPage(1);
+    // Load announcements if exists
+    try {
+      const parsed = JSON.parse(classroom.announcement || '[]');
+      if (Array.isArray(parsed)) {
+        setAnnouncements(parsed);
+      } else if (typeof parsed === 'string') {
+        setAnnouncements(parsed ? [parsed] : []);
+      } else {
+        setAnnouncements([]);
+      }
+    } catch {
+      setAnnouncements(classroom.announcement ? [classroom.announcement] : []);
+    }
+    setEditingAnnouncementIndex(null);
+    setNewAnnouncementText('');
 
     // Load statistics and members separately to handle partial failures
-    let statsError = null;
-    let membersError = null;
-    let contentError = null;
+    let statsError: any = null;
+    let membersError: any = null;
+    let contentError: any = null;
 
     // Load statistics
     try {
@@ -169,16 +266,20 @@ const TeacherDashboard: React.FC = () => {
       setLoadingMembers(false);
     }
 
-    // Load classroom content (lessons and tests)
+    // Load classroom content (lessons and tests) with pagination
     try {
-      const content = await classroomService.getTeacherClassroomContent(classroom.id);
+      const content = await classroomService.getTeacherClassroomContent(classroom.id, lessonPage - 1, lessonSize, testPage - 1, testSize);
       setClassroomLessons(content?.lessons || []);
       setClassroomTests(content?.tests || []);
+      setLessonTotal(content?.lessonTotal || 0);
+      setTestTotal(content?.testTotal || 0);
     } catch (err: any) {
       contentError = err;
       console.error('Error fetching classroom content:', err);
       setClassroomLessons([]);
       setClassroomTests([]);
+      setLessonTotal(0);
+      setTestTotal(0);
     } finally {
       setLoadingContent(false);
     }
@@ -308,8 +409,9 @@ const TeacherDashboard: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {classrooms.map((classroom) => (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {classrooms.slice((classroomPage - 1) * classroomSize, classroomPage * classroomSize).map((classroom) => (
               <div
                 key={classroom.id}
                 className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow"
@@ -354,7 +456,19 @@ const TeacherDashboard: React.FC = () => {
                 </button>
               </div>
             ))}
-          </div>
+            </div>
+            {classrooms.length > classroomSize && (
+              <div className="mt-6">
+                <Pagination
+                  currentPage={classroomPage}
+                  totalPages={Math.ceil(classrooms.length / classroomSize)}
+                  onPageChange={setClassroomPage}
+                  itemsPerPage={classroomSize}
+                  totalItems={classrooms.length}
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -477,6 +591,9 @@ const TeacherDashboard: React.FC = () => {
                   setLessonProgress([]);
                   setTestProgress([]);
                   setShowAnalytics(false);
+                  setAnnouncements([]);
+                  setEditingAnnouncementIndex(null);
+                  setNewAnnouncementText('');
                 }}
                 className="text-slate-500 hover:text-slate-700 text-2xl"
               >
@@ -503,6 +620,9 @@ const TeacherDashboard: React.FC = () => {
                     setLessonProgress([]);
                     setTestProgress([]);
                     setShowAnalytics(false);
+                    setAnnouncements([]);
+                    setEditingAnnouncementIndex(null);
+                    setNewAnnouncementText('');
                   }}
                   className="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 transition-colors"
                 >
@@ -511,6 +631,151 @@ const TeacherDashboard: React.FC = () => {
               </div>
             ) : (
               <>
+                {/* Announcement Section */}
+                <div className="mb-5">
+                  <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-6 shadow-lg relative">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span>📢</span>
+                        <span>Lời nhắn từ giáo viên</span>
+                      </h3>
+                      {editingAnnouncementIndex === null && announcements.length < 3 && (
+                        <button
+                          onClick={() => {
+                            setEditingAnnouncementIndex(-1); // -1 means adding new
+                            setNewAnnouncementText('');
+                          }}
+                          className="w-8 h-8 flex items-center justify-center text-lg font-bold text-amber-700 bg-amber-100 rounded-full hover:bg-amber-200 transition-colors shadow-sm"
+                          title="Thêm lời nhắn mới"
+                        >
+                          +
+                        </button>
+                      )}
+                    </div>
+                    
+                    {editingAnnouncementIndex !== null ? (
+                      <div className="space-y-3">
+                        <textarea
+                          value={newAnnouncementText}
+                          onChange={(e) => setNewAnnouncementText(e.target.value)}
+                          placeholder="Nhập thông báo cho học sinh..."
+                          className="w-full px-4 py-3 border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none resize-none"
+                          rows={4}
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            onClick={async () => {
+                              if (!selectedClassroom) return;
+                              if (!newAnnouncementText.trim()) {
+                                showError('Vui lòng nhập nội dung thông báo');
+                                return;
+                              }
+                              try {
+                                setSavingAnnouncement(true);
+                                const updatedAnnouncements = [...announcements];
+                                if (editingAnnouncementIndex === -1) {
+                                  // Adding new
+                                  updatedAnnouncements.push(newAnnouncementText.trim());
+                                } else {
+                                  // Editing existing
+                                  updatedAnnouncements[editingAnnouncementIndex] = newAnnouncementText.trim();
+                                }
+                                const announcementJson = JSON.stringify(updatedAnnouncements);
+                                const updated = await classroomService.updateAnnouncement(selectedClassroom.id, announcementJson);
+                                setAnnouncements(updatedAnnouncements);
+                                setClassrooms(classrooms.map(c => c.id === updated.id ? { ...c, announcement: updated.announcement } : c));
+                                setEditingAnnouncementIndex(null);
+                                setNewAnnouncementText('');
+                                showSuccess(editingAnnouncementIndex === -1 ? 'Đã thêm thông báo thành công' : 'Đã cập nhật thông báo thành công');
+                              } catch (err: any) {
+                                showError('Không thể cập nhật thông báo: ' + (err.response?.data || err.message));
+                              } finally {
+                                setSavingAnnouncement(false);
+                              }
+                            }}
+                            disabled={savingAnnouncement}
+                            className="px-4 py-2 bg-amber-600 text-white rounded-lg font-semibold hover:bg-amber-700 transition-colors disabled:bg-amber-300 disabled:cursor-not-allowed"
+                          >
+                            {savingAnnouncement ? 'Đang lưu...' : 'Lưu'}
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingAnnouncementIndex(null);
+                              setNewAnnouncementText('');
+                            }}
+                            disabled={savingAnnouncement}
+                            className="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg font-semibold hover:bg-slate-300 transition-colors disabled:opacity-50"
+                          >
+                            Hủy
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {announcements.length === 0 ? (
+                          <p className="text-slate-600 italic">
+                            Chưa có thông báo nào. Nhấn nút "+" ở góc phải để thêm thông báo cho học sinh.
+                          </p>
+                        ) : (
+                          announcements.map((announcement, index) => (
+                            <div key={index} className="bg-white/60 rounded-xl p-4 border border-amber-200 relative group">
+                              <p className="text-slate-700 whitespace-pre-wrap break-words pr-12">
+                                {announcement}
+                              </p>
+                              <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button
+                                  onClick={() => {
+                                    setEditingAnnouncementIndex(index);
+                                    setNewAnnouncementText(announcement);
+                                  }}
+                                  className="w-7 h-7 flex items-center justify-center text-xs text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
+                                  title="Sửa"
+                                >
+                                  ✏️
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    const confirmed = await confirm({
+                                      title: 'Xác nhận xóa',
+                                      message: 'Bạn có chắc chắn muốn xóa lời nhắn này?',
+                                      confirmText: 'Xóa',
+                                      cancelText: 'Hủy',
+                                      type: 'danger',
+                                    });
+                                    if (!confirmed || !selectedClassroom) return;
+                                    try {
+                                      setSavingAnnouncement(true);
+                                      const updatedAnnouncements = announcements.filter((_, i) => i !== index);
+                                      const announcementJson = JSON.stringify(updatedAnnouncements);
+                                      const updated = await classroomService.updateAnnouncement(selectedClassroom.id, announcementJson);
+                                      setAnnouncements(updatedAnnouncements);
+                                      setClassrooms(classrooms.map(c => c.id === updated.id ? { ...c, announcement: updated.announcement } : c));
+                                      showSuccess('Đã xóa thông báo thành công');
+                                    } catch (err: any) {
+                                      showError('Không thể xóa thông báo: ' + (err.response?.data || err.message));
+                                    } finally {
+                                      setSavingAnnouncement(false);
+                                    }
+                                  }}
+                                  className="w-7 h-7 flex items-center justify-center text-xs text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
+                                  title="Xóa"
+                                >
+                                  🗑️
+                                </button>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                        {announcements.length >= 3 && (
+                          <p className="text-xs text-amber-600 italic">
+                            Đã đạt tối đa 3 lời nhắn. Vui lòng xóa một lời nhắn để thêm mới.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* Class Info */}
                 <div className="mb-5 p-4 bg-slate-50 rounded-xl">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -576,12 +841,20 @@ const TeacherDashboard: React.FC = () => {
                     <div className="space-y-4">
                       {/* Lessons Section */}
                       <div>
-                        <h4 className="text-md font-semibold text-slate-700 mb-2">📚 Bài học ({classroomLessons.length})</h4>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-md font-semibold text-slate-700">📚 Bài học</h4>
+                          {lessonTotal > 0 && (
+                            <span className="text-sm text-slate-500">
+                              Hiển thị {classroomLessons.length} / {lessonTotal} bài học
+                            </span>
+                          )}
+                        </div>
                         {classroomLessons.length === 0 ? (
                           <p className="text-sm text-slate-500 italic">Chưa có bài học nào</p>
                         ) : (
-                          <div className="space-y-2">
-                            {classroomLessons.map((lesson) => (
+                          <>
+                            <div className="space-y-2">
+                              {classroomLessons.map((lesson) => (
                               <div key={lesson.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                                 <div className="flex-1">
                                   <p className="font-medium text-slate-800">{lesson.name}</p>
@@ -629,7 +902,20 @@ const TeacherDashboard: React.FC = () => {
                                       if (confirmed) {
                                         try {
                                           await lessonService.deleteLesson(lesson.id);
-                                          setClassroomLessons(classroomLessons.filter(l => l.id !== lesson.id));
+                                          // Reload content after deletion
+                                          if (selectedClassroom) {
+                                            const content = await classroomService.getTeacherClassroomContent(
+                                              selectedClassroom.id, 
+                                              lessonPage - 1, 
+                                              lessonSize, 
+                                              testPage - 1, 
+                                              testSize
+                                            );
+                                            setClassroomLessons(content?.lessons || []);
+                                            setClassroomTests(content?.tests || []);
+                                            setLessonTotal(content?.lessonTotal || 0);
+                                            setTestTotal(content?.testTotal || 0);
+                                          }
                                           showSuccess('Đã xóa bài học thành công');
                                         } catch (err: any) {
                                           showError('Không thể xóa bài học: ' + (err.response?.data || err.message));
@@ -644,17 +930,37 @@ const TeacherDashboard: React.FC = () => {
                               </div>
                             ))}
                           </div>
+                            {lessonTotal > 0 && Math.ceil(lessonTotal / lessonSize) > 1 && (
+                              <div className="mt-4">
+                                <Pagination
+                                  currentPage={lessonPage}
+                                  totalPages={Math.ceil(lessonTotal / lessonSize)}
+                                  onPageChange={setLessonPage}
+                                  itemsPerPage={lessonSize}
+                                  totalItems={lessonTotal}
+                                />
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
 
                       {/* Tests Section */}
                       <div>
-                        <h4 className="text-md font-semibold text-slate-700 mb-2">📝 Bài kiểm tra ({classroomTests.length})</h4>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-md font-semibold text-slate-700">📝 Bài kiểm tra</h4>
+                          {testTotal > 0 && (
+                            <span className="text-sm text-slate-500">
+                              Hiển thị {classroomTests.length} / {testTotal} bài kiểm tra
+                            </span>
+                          )}
+                        </div>
                         {classroomTests.length === 0 ? (
                           <p className="text-sm text-slate-500 italic">Chưa có bài kiểm tra nào</p>
                         ) : (
-                          <div className="space-y-2">
-                            {classroomTests.map((test) => (
+                          <>
+                            <div className="space-y-2">
+                              {classroomTests.map((test) => (
                               <div key={test.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                                 <div className="flex-1">
                                   <p className="font-medium text-slate-800">{test.name}</p>
@@ -702,7 +1008,20 @@ const TeacherDashboard: React.FC = () => {
                                       if (confirmed) {
                                         try {
                                           await testService.deleteTest(test.id);
-                                          setClassroomTests(classroomTests.filter(t => t.id !== test.id));
+                                          // Reload content after deletion
+                                          if (selectedClassroom) {
+                                            const content = await classroomService.getTeacherClassroomContent(
+                                              selectedClassroom.id, 
+                                              lessonPage - 1, 
+                                              lessonSize, 
+                                              testPage - 1, 
+                                              testSize
+                                            );
+                                            setClassroomLessons(content?.lessons || []);
+                                            setClassroomTests(content?.tests || []);
+                                            setLessonTotal(content?.lessonTotal || 0);
+                                            setTestTotal(content?.testTotal || 0);
+                                          }
                                           showSuccess('Đã xóa bài kiểm tra thành công');
                                         } catch (err: any) {
                                           showError('Không thể xóa bài kiểm tra: ' + (err.response?.data || err.message));
@@ -717,6 +1036,18 @@ const TeacherDashboard: React.FC = () => {
                               </div>
                             ))}
                           </div>
+                            {testTotal > 0 && Math.ceil(testTotal / testSize) > 1 && (
+                              <div className="mt-4">
+                                <Pagination
+                                  currentPage={testPage}
+                                  totalPages={Math.ceil(testTotal / testSize)}
+                                  onPageChange={setTestPage}
+                                  itemsPerPage={testSize}
+                                  totalItems={testTotal}
+                                />
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
@@ -1001,6 +1332,9 @@ const TeacherDashboard: React.FC = () => {
                       setLessonProgress([]);
                       setTestProgress([]);
                       setShowAnalytics(false);
+                      setAnnouncements([]);
+                      setEditingAnnouncementIndex(null);
+                      setNewAnnouncementText('');
                     }}
                     className="px-6 py-3 border border-slate-300 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-colors"
                   >

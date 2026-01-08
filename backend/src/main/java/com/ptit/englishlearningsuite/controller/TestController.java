@@ -32,8 +32,34 @@ public class TestController {
     private TestRepository testRepository;
 
     @GetMapping
-    public List<TestSummaryDTO> getAllTests() {
-        return testService.getAllTests();
+    public ResponseEntity<?> getAllTests(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        List<TestSummaryDTO> allTests = testService.getAllTests();
+        
+        // Nếu không có pagination params, trả về array như cũ (backward compatible)
+        if (page == null && size == null) {
+            return ResponseEntity.ok(allTests);
+        }
+        
+        // Có pagination params, trả về object với pagination info
+        int pageNum = page != null ? page : 0;
+        int sizeNum = size != null ? size : 10;
+        int total = allTests.size();
+        int start = pageNum * sizeNum;
+        int end = Math.min(start + sizeNum, total);
+        List<TestSummaryDTO> paginatedTests = start < total 
+                ? allTests.subList(start, end)
+                : new java.util.ArrayList<>();
+        
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("tests", paginatedTests);
+        response.put("total", total);
+        response.put("page", pageNum);
+        response.put("size", sizeNum);
+        response.put("totalPages", (int) Math.ceil((double) total / sizeNum));
+        
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")

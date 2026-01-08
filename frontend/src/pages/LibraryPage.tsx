@@ -33,7 +33,9 @@ const LibraryPage: React.FC = () => {
     const fetchAllData = async () => {
       try {
         setLoading(true);
-        const lessons: LessonSummary[] = await lessonService.getAllLessons();
+        const lessonsData = await lessonService.getAllLessons();
+        // Xử lý response có thể là array hoặc object paginated
+        const lessons: LessonSummary[] = Array.isArray(lessonsData) ? lessonsData : (lessonsData as any)?.lessons || [];
         
         // Fetch all lesson details
         const lessonDetailsPromises = lessons.map(lesson => 

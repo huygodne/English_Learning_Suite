@@ -34,10 +34,14 @@ const UniversalSearchBar: React.FC<UniversalSearchBarProps> = ({ className = '' 
       }
 
       try {
-        const [lessons, tests] = await Promise.all([
+        const [lessonsData, testsData] = await Promise.all([
           lessonService.getAllLessons(),
           testService.getAllTests()
         ]);
+
+        // Xử lý response có thể là array hoặc object paginated
+        const lessons = Array.isArray(lessonsData) ? lessonsData : (lessonsData as any)?.lessons || [];
+        const tests = Array.isArray(testsData) ? testsData : (testsData as any)?.tests || [];
 
         const query = searchQuery.toLowerCase();
         const filteredLessons = lessons.filter(

@@ -4,9 +4,10 @@ import { classroomService } from '../services/api';
 
 interface JoinClassroomProps {
   onJoinSuccess?: () => void;
+  compact?: boolean;
 }
 
-const JoinClassroom: React.FC<JoinClassroomProps> = ({ onJoinSuccess }) => {
+const JoinClassroom: React.FC<JoinClassroomProps> = ({ onJoinSuccess, compact = false }) => {
   const navigate = useNavigate();
   const [classCode, setClassCode] = useState('');
   const [joining, setJoining] = useState(false);
@@ -76,6 +77,56 @@ const JoinClassroom: React.FC<JoinClassroomProps> = ({ onJoinSuccess }) => {
       setJoining(false);
     }
   };
+
+  if (compact) {
+    return (
+      <form onSubmit={handleJoin} className="space-y-3">
+        <div>
+          <label className="block text-xs font-medium text-slate-700 mb-1.5">
+            Nhập mã lớp học (6 ký tự)
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={classCode}
+              onChange={(e) => {
+                setClassCode(e.target.value.toUpperCase().trim());
+                setError(null);
+                setSuccess(false);
+              }}
+              placeholder="VD: ABC123"
+              maxLength={6}
+              className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none font-mono text-sm tracking-wider text-center uppercase"
+              disabled={joining}
+            />
+            <button
+              type="submit"
+              disabled={joining || !classCode.trim()}
+              className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-semibold hover:bg-primary-700 transition-colors disabled:bg-slate-300 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              {joining ? '...' : 'Tham gia'}
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-xs">
+            Đã tham gia thành công!
+          </div>
+        )}
+
+        <p className="text-[10px] text-slate-500 leading-tight">
+          💡 Nhận mã từ giáo viên để tham gia lớp học và truy cập bài học riêng tư.
+        </p>
+      </form>
+    );
+  }
 
   return (
     <div className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-6 shadow-lg">

@@ -6,6 +6,7 @@ import DashboardLessonsList from '../../../components/DashboardLessonsList';
 import DashboardTestsList from '../../../components/DashboardTestsList';
 import EnhancedLeaderboard from '../../../components/EnhancedLeaderboard';
 import JoinClassroom from '../../../components/JoinClassroom';
+import Pagination from '../../../components/Pagination';
 import { LessonSummary, TestSummary, UserLessonProgress, UserTestProgress, UserProgressSummary } from '../../../types';
 
 type DashboardSectionProps = {
@@ -46,6 +47,96 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
     // Tìm bài học đầu tiên chưa hoàn thành
     return lessons.find(lesson => !completedLessonIds.has(lesson.id)) || null;
   }, [lessons, completedLessonIds]);
+
+  // Tính toán duration ước tính dựa trên level
+  const estimateLessonDuration = React.useCallback((lesson: LessonSummary | null): string => {
+    if (!lesson) return '20 phút';
+    // Ước tính: level 1 = 15-20 phút, level 2 = 20-25 phút, level 3+ = 25-30 phút
+    const baseMinutes = 15 + (lesson.level * 3);
+    const maxMinutes = baseMinutes + 5;
+    return `${baseMinutes}-${maxMinutes} phút`;
+  }, []);
+
+  // Type cho hoạt động gần đây
+  type RecentLesson = {
+    id: number;
+    name: string;
+    level: number;
+    completedAt: string;
+  };
+
+  type RecentTest = {
+    id: number;
+    name: string;
+    level: number;
+    completedAt: string;
+    score: number;
+  };
+
+  // Lấy các bài học đã hoàn thành gần đây, sắp xếp theo thời gian
+  const recentLessons = React.useMemo(() => {
+    return lessonProgress
+      .filter(p => p.isCompleted && p.completedAt)
+      .map(p => {
+        const lesson = lessons.find(l => l.id === p.lessonId);
+        return lesson && p.completedAt ? {
+          id: lesson.id,
+          name: lesson.name,
+          level: lesson.level,
+          completedAt: p.completedAt,
+        } : null;
+      })
+      .filter((l): l is RecentLesson => l !== null)
+      .sort((a, b) => {
+        const dateA = new Date(a.completedAt).getTime();
+        const dateB = new Date(b.completedAt).getTime();
+        return dateB - dateA; // Mới nhất trước
+      });
+  }, [lessonProgress, lessons]);
+
+  // Lấy các bài kiểm tra đã hoàn thành gần đây, sắp xếp theo thời gian
+  const recentTests = React.useMemo(() => {
+    return testProgress
+      .filter(p => p.completedAt)
+      .map(p => {
+        const test = tests.find(t => t.id === p.testId);
+        return test && p.completedAt ? {
+          id: test.id,
+          name: test.name,
+          level: test.level,
+          completedAt: p.completedAt,
+          score: p.score,
+        } : null;
+      })
+      .filter((t): t is RecentTest => t !== null)
+      .sort((a, b) => {
+        const dateA = new Date(a.completedAt).getTime();
+        const dateB = new Date(b.completedAt).getTime();
+        return dateB - dateA; // Mới nhất trước
+      });
+  }, [testProgress, tests]);
+
+  // Tab và phân trang cho hoạt động gần đây
+  const [activityTab, setActivityTab] = React.useState<'lessons' | 'tests'>('lessons');
+  const [lessonActivityPage, setLessonActivityPage] = React.useState(1);
+  const [testActivityPage, setTestActivityPage] = React.useState(1);
+  const itemsPerPage = 5;
+
+  // Phân trang cho bài học
+  const totalLessonPages = Math.ceil(recentLessons.length / itemsPerPage);
+  const paginatedLessons = React.useMemo(() => {
+    const start = (lessonActivityPage - 1) * itemsPerPage;
+    const end = start + itemsPerPage;
+    return recentLessons.slice(start, end);
+  }, [recentLessons, lessonActivityPage]);
+
+  // Phân trang cho bài kiểm tra
+  const totalTestPages = Math.ceil(recentTests.length / itemsPerPage);
+  const paginatedTests = React.useMemo(() => {
+    const start = (testActivityPage - 1) * itemsPerPage;
+    const end = start + itemsPerPage;
+    return recentTests.slice(start, end);
+  }, [recentTests, testActivityPage]);
 
   const [activeTab, setActiveTab] = React.useState<'lessons' | 'tests'>('lessons');
 
@@ -140,17 +231,6 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
         </div>
       </div>
 
-      {/* Join Classroom Section - Only for USER role */}
-      {!isTeacher && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-6"
-        >
-          <JoinClassroom onJoinSuccess={onReloadLessons} />
-        </motion.div>
-      )}
-
       {/* Main layout: 12-column grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10">
         {/* Left column (main content) */}
@@ -160,49 +240,206 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
         >
-          {/* Hero: tiếp tục học - Hidden for ADMIN and TEACHER */}
+          {/* Hero: tiếp tục học + hoạt động gần đây - Hidden for ADMIN and TEACHER */}
           {!shouldHideFeatures && nextLesson ? (
-            <div className="rounded-3xl p-6 bg-gradient-to-br from-primary-500/10 via-primary-50 to-secondary-50 border border-primary-100 shadow-lg flex flex-col md:flex-row md:items-center gap-5">
-              <div className="flex-1 space-y-2">
-                <p className="text-xs font-semibold text-primary-600 uppercase tracking-[0.3em]">
-                  Tiếp tục học
-                </p>
-                <h3 className="text-2xl font-bold text-slate-900">
-                  {nextLesson.lessonNumber ? `Bài ${nextLesson.lessonNumber}: ` : ''}{nextLesson.name}
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Hoàn thành bài học hôm nay để duy trì chuỗi ngày học và mở khóa thêm nhiều nội dung thú vị.
-                </p>
-
-                <Link
-                  to={`/lessons/${nextLesson.id}`}
-                  className="mt-4 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold shadow hover:bg-primary-700 transition-colors w-full sm:w-auto"
-                >
-                  Học ngay
-                  <span className="ml-2 text-lg">→</span>
-                </Link>
-              </div>
-              <div className="min-w-[200px] self-stretch rounded-2xl bg-white/80 border border-primary-100 px-5 py-5 flex flex-col justify-center text-sm text-primary-700 shadow-sm">
-                <span className="text-xs uppercase tracking-widest text-primary-400 mb-1">
-                  Bài tiếp theo
-                </span>
-                {nextLesson.lessonNumber && (
-                  <span className="text-lg font-bold text-primary-600 mb-1">
-                    Bài {nextLesson.lessonNumber}
-                  </span>
-                )}
-                <span className="text-base font-semibold text-slate-900 mb-1">
-                  Cấp độ {nextLesson.level}
-                </span>
-                <span className="text-xs text-slate-500">
-                  Thời lượng ~ {nextLesson.duration || '20 phút'}
-                </span>
-                <div className="mt-4 rounded-xl bg-primary-50/70 px-3 py-2">
-                  <p className="text-[11px] text-primary-700">
-                    Gợi ý: Học 2–3 bài/ngày để hoàn thành mục tiêu tuần của bạn.
+            <div className="rounded-3xl p-6 bg-gradient-to-br from-primary-500/10 via-primary-50 to-secondary-50 border border-primary-100 shadow-lg">
+              <div className="flex flex-col md:flex-row md:items-start gap-6 mb-6">
+                <div className="flex-1 space-y-3">
+                  <p className="text-xs font-semibold text-primary-600 uppercase tracking-[0.3em]">
+                    Tiếp tục học
                   </p>
+                  <h3 className="text-2xl font-bold text-slate-900">
+                    {nextLesson.lessonNumber ? `Bài ${nextLesson.lessonNumber}: ` : ''}{nextLesson.name}
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Hoàn thành bài học hôm nay để duy trì chuỗi ngày học và mở khóa thêm nhiều nội dung thú vị.
+                  </p>
+
+                  <Link
+                    to={`/lessons/${nextLesson.id}`}
+                    className="mt-4 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold shadow hover:bg-primary-700 transition-colors w-full sm:w-auto"
+                  >
+                    Học ngay
+                    <span className="ml-2 text-lg">→</span>
+                  </Link>
+                </div>
+                <div className="min-w-[200px] rounded-2xl bg-white/80 border border-primary-100 px-5 py-5 flex flex-col justify-center text-sm text-primary-700 shadow-sm">
+                  <span className="text-xs uppercase tracking-widest text-primary-400 mb-2">
+                    Bài tiếp theo
+                  </span>
+                  {nextLesson.lessonNumber && nextLesson.lessonNumber > 0 ? (
+                    <span className="text-lg font-bold text-primary-600 mb-2">
+                      Bài {nextLesson.lessonNumber}
+                    </span>
+                  ) : (
+                    <span className="text-sm font-medium text-slate-600 mb-2">
+                      Bài học mới
+                    </span>
+                  )}
+                  <span className="text-base font-semibold text-slate-900 mb-2">
+                    Cấp độ {nextLesson.level || 1}
+                  </span>
+                  <span className="text-xs text-slate-500 mb-3">
+                    Thời lượng ~ {estimateLessonDuration(nextLesson)}
+                  </span>
+                  <div className="rounded-xl bg-primary-50/70 px-3 py-2">
+                    <p className="text-[11px] text-primary-700">
+                      Gợi ý: Học 2–3 bài/ngày để hoàn thành mục tiêu tuần của bạn.
+                    </p>
+                  </div>
                 </div>
               </div>
+
+              {/* Hoạt động gần đây - chia riêng bài học và bài kiểm tra */}
+              {(recentLessons.length > 0 || recentTests.length > 0) && (
+                <div className="border-t border-primary-100 pt-5 mt-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">📊</span>
+                      <h4 className="text-sm font-semibold text-slate-700">Hoạt động gần đây</h4>
+                    </div>
+                    {/* Tabs để chuyển đổi giữa bài học và bài kiểm tra */}
+                    <div className="inline-flex rounded-full bg-slate-100 p-1 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActivityTab('lessons');
+                          setLessonActivityPage(1);
+                        }}
+                        className={`px-3 py-1 rounded-full font-semibold transition-colors ${
+                          activityTab === 'lessons'
+                            ? 'bg-white text-primary-700 shadow-sm'
+                            : 'text-slate-600 hover:text-primary-600'
+                        }`}
+                      >
+                        Bài học {recentLessons.length > 0 && `(${recentLessons.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActivityTab('tests');
+                          setTestActivityPage(1);
+                        }}
+                        className={`px-3 py-1 rounded-full font-semibold transition-colors ${
+                          activityTab === 'tests'
+                            ? 'bg-white text-amber-700 shadow-sm'
+                            : 'text-slate-600 hover:text-amber-600'
+                        }`}
+                      >
+                        Bài kiểm tra {recentTests.length > 0 && `(${recentTests.length})`}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Hiển thị bài học */}
+                  {activityTab === 'lessons' && (
+                    <>
+                      {recentLessons.length > 0 ? (
+                        <>
+                          <div className="space-y-2">
+                            {paginatedLessons.map((lesson) => (
+                              <Link
+                                key={lesson.id}
+                                to={`/lessons/${lesson.id}`}
+                                className="flex items-center gap-3 p-3 rounded-xl bg-white/60 border border-slate-200 hover:border-primary-300 hover:bg-white/80 transition-all group"
+                              >
+                                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-400 to-green-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                                  📖
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <h5 className="text-sm font-semibold text-slate-900 truncate group-hover:text-primary-600 transition-colors">
+                                    {lesson.name}
+                                  </h5>
+                                  <p className="text-xs text-slate-500">
+                                    Bài học • Level {lesson.level} • {new Date(lesson.completedAt).toLocaleDateString('vi-VN', { 
+                                      day: 'numeric', 
+                                      month: 'short',
+                                      hour: '2-digit',
+                                      minute: '2-digit'
+                                    })}
+                                  </p>
+                                </div>
+                                <svg className="w-5 h-5 text-slate-400 group-hover:text-primary-600 transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                </svg>
+                              </Link>
+                            ))}
+                          </div>
+                          {totalLessonPages > 1 && (
+                            <div className="mt-4">
+                              <Pagination
+                                currentPage={lessonActivityPage}
+                                totalPages={totalLessonPages}
+                                onPageChange={setLessonActivityPage}
+                                itemsPerPage={itemsPerPage}
+                                totalItems={recentLessons.length}
+                              />
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-6 text-sm text-slate-500">
+                          Chưa có bài học nào đã hoàn thành
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {/* Hiển thị bài kiểm tra */}
+                  {activityTab === 'tests' && (
+                    <>
+                      {recentTests.length > 0 ? (
+                        <>
+                          <div className="space-y-2">
+                            {paginatedTests.map((test) => (
+                              <Link
+                                key={test.id}
+                                to={`/tests/${test.id}`}
+                                className="flex items-center gap-3 p-3 rounded-xl bg-white/60 border border-slate-200 hover:border-amber-300 hover:bg-white/80 transition-all group"
+                              >
+                                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                                  📝
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <h5 className="text-sm font-semibold text-slate-900 truncate group-hover:text-amber-600 transition-colors">
+                                    {test.name}
+                                  </h5>
+                                  <p className="text-xs text-slate-500">
+                                    Bài kiểm tra • Level {test.level} • Điểm: {test.score}/100 • {new Date(test.completedAt).toLocaleDateString('vi-VN', { 
+                                      day: 'numeric', 
+                                      month: 'short',
+                                      hour: '2-digit',
+                                      minute: '2-digit'
+                                    })}
+                                  </p>
+                                </div>
+                                <svg className="w-5 h-5 text-slate-400 group-hover:text-amber-600 transition-colors flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                </svg>
+                              </Link>
+                            ))}
+                          </div>
+                          {totalTestPages > 1 && (
+                            <div className="mt-4">
+                              <Pagination
+                                currentPage={testActivityPage}
+                                totalPages={totalTestPages}
+                                onPageChange={setTestActivityPage}
+                                itemsPerPage={itemsPerPage}
+                                totalItems={recentTests.length}
+                              />
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-6 text-sm text-slate-500">
+                          Chưa có bài kiểm tra nào đã hoàn thành
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           ) : lessons.length > 0 ? (
             <div className="rounded-3xl p-6 bg-gradient-to-br from-emerald-500/10 via-emerald-50 to-green-50 border border-emerald-100 shadow-lg">
@@ -265,16 +502,27 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
 
         </motion.div>
 
-        {/* Right column: leaderboard + lịch streak bên dưới */}
+        {/* Right column: Join Classroom + leaderboard + lịch streak */}
         <motion.div
           className="lg:col-span-4 space-y-5"
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
+          {/* Join Classroom Section - Compact version - Only for USER role */}
+          {!isTeacher && (
+            <div className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-4 shadow-lg">
+              <h3 className="text-base font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                <span>🎓</span>
+                <span>Tham gia lớp học</span>
+              </h3>
+              <JoinClassroom onJoinSuccess={onReloadLessons} compact />
+            </div>
+          )}
+
           <EnhancedLeaderboard />
 
-          {/* Lịch streak tuần này – chiều cao tăng nhẹ để cân với ô mục tiêu */}
+          {/* Lịch streak tuần này */}
           <div className="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm flex flex-col justify-between min-h-[160px]">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
@@ -304,8 +552,8 @@ const DashboardSection: React.FC<DashboardSectionProps> = ({
         </motion.div>
       </div>
 
-      {/* Recent Activity Section with tabs - Hidden for ADMIN and TEACHER */}
-      {!shouldHideFeatures && (
+      {/* Recent Activity Section with tabs - Only show if no next lesson or if we want to show tests separately - Hidden for ADMIN and TEACHER */}
+      {!shouldHideFeatures && !nextLesson && (
         <motion.div
           className="mt-2 rounded-2xl p-5 bg-white border border-slate-200 shadow-md"
           initial={{ opacity: 0, y: 20 }}

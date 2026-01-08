@@ -36,8 +36,11 @@ const TestsPage: React.FC = () => {
           user?.id ? userProgressService.getTestProgress(user.id).catch(() => []) : Promise.resolve([])
         ]);
         
+        // Xử lý response có thể là array hoặc object paginated
+        const testsArray = Array.isArray(testsData) ? testsData : (testsData as any)?.tests || [];
+        
         // Sort theo level (dễ -> khó) và process tên
-        const processed = testsData
+        const processed = testsArray
           .map(test => ({ ...test }))
           .sort((a, b) => a.level - b.level);
         setAllTests(processed);

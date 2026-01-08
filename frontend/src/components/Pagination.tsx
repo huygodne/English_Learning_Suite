@@ -62,7 +62,13 @@ const Pagination: React.FC<PaginationProps> = ({
   const endItem = Math.min(currentPage * itemsPerPage, totalItems);
 
   return (
-    <div className="w-full flex flex-col items-center justify-center gap-4 mt-12 mb-8 px-4">
+    <div className="w-full flex flex-col items-center justify-center gap-3 mt-4 mb-2">
+      {/* Thông tin số lượng */}
+      {totalItems && (
+        <div className="text-sm text-slate-600 font-medium">
+          Trang {currentPage} / {totalPages} ({totalItems} {totalItems === 1 ? 'mục' : 'mục'})
+        </div>
+      )}
       {/* Nút phân trang */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
         {/* Nút Trước */}

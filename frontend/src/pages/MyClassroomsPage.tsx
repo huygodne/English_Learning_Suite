@@ -15,6 +15,7 @@ import SiteHeader from '../components/SiteHeader';
 import LessonList from '../components/LessonList';
 import ClassroomLeaderboard from '../components/ClassroomLeaderboard';
 import JoinClassroom from '../components/JoinClassroom';
+import Pagination from '../components/Pagination';
 
 const MyClassroomsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -28,16 +29,46 @@ const MyClassroomsPage: React.FC = () => {
   const [testProgress, setTestProgress] = useState<UserTestProgress[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
+  const [announcements, setAnnouncements] = useState<string[]>([]);
+  
+  // Pagination state
+  const [lessonPage, setLessonPage] = useState(0);
+  const [lessonSize] = useState(6);
+  const [lessonTotal, setLessonTotal] = useState(0);
+  const [testPage, setTestPage] = useState(0);
+  const [testSize] = useState(6);
+  const [testTotal, setTestTotal] = useState(0);
 
   useEffect(() => {
     fetchClassrooms();
   }, [user?.id]);
 
+  // Parse announcement whenever selectedClassroom changes
+  useEffect(() => {
+    if (!selectedClassroom?.announcement) {
+      setAnnouncements([]);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(selectedClassroom.announcement);
+      if (Array.isArray(parsed)) {
+        setAnnouncements(parsed.filter((v) => typeof v === 'string' && v.trim().length > 0));
+      } else if (typeof parsed === 'string') {
+        setAnnouncements(parsed ? [parsed] : []);
+      } else {
+        setAnnouncements([]);
+      }
+    } catch {
+      // Fallback legacy plain string
+      setAnnouncements(selectedClassroom.announcement ? [selectedClassroom.announcement] : []);
+    }
+  }, [selectedClassroom?.announcement]);
+
   useEffect(() => {
     if (selectedClassroom) {
       fetchClassroomData();
     }
-  }, [selectedClassroom?.id, user?.id]);
+  }, [selectedClassroom?.id, user?.id, lessonPage, testPage]);
 
   const fetchClassrooms = async () => {
     if (!user?.id) {
@@ -53,6 +84,9 @@ const MyClassroomsPage: React.FC = () => {
       if (classroomsData.length > 0 && !selectedClassroom) {
         setSelectedClassroom(classroomsData[0]);
       }
+      // Reset pagination when switching classrooms
+      setLessonPage(0);
+      setTestPage(0);
     } catch (err: any) {
       console.error('Error fetching classrooms:', err);
       setError('Không thể tải danh sách lớp học: ' + (err.message || 'Unknown error'));
@@ -68,7 +102,7 @@ const MyClassroomsPage: React.FC = () => {
       // Fetch classroom content and progress in parallel
       // Leaderboard được fetch bởi component ClassroomLeaderboard
       const [contentData, lessonProgressData, testProgressData] = await Promise.all([
-        classroomService.getClassroomContent(selectedClassroom.id),
+        classroomService.getClassroomContent(selectedClassroom.id, lessonPage, lessonSize, testPage, testSize),
         userProgressService.getLessonProgress(user.id),
         userProgressService.getTestProgress(user.id)
       ]);
@@ -77,6 +111,14 @@ const MyClassroomsPage: React.FC = () => {
       setClassroomTests(contentData.tests);
       setLessonProgress(lessonProgressData);
       setTestProgress(testProgressData);
+      
+      // Update pagination totals if available
+      if (contentData.lessonTotal !== undefined) {
+        setLessonTotal(contentData.lessonTotal);
+      }
+      if (contentData.testTotal !== undefined) {
+        setTestTotal(contentData.testTotal);
+      }
     } catch (err: any) {
       console.error('Error fetching classroom data:', err);
       setError('Không thể tải dữ liệu lớp học: ' + (err.message || 'Unknown error'));
@@ -250,24 +292,44 @@ const MyClassroomsPage: React.FC = () => {
 
               {/* Teacher's Assignments - Private Lessons */}
               <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-                    <span>🔒</span>
-                    <span>Bài tập lớp</span>
-                  </h2>
-                  <span className="px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-sm font-semibold">
-                    {classroomLessons.length} bài học
-                  </span>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                      <span>🔒</span>
+                      <span>Bài học</span>
+                    </h2>
+                    <span className="px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-sm font-semibold">
+                      {classroomLessons.length} bài học
+                    </span>
+                  </div>
+                  {lessonTotal > 0 && (
+                    <span className="text-sm text-slate-500">
+                      Hiển thị {classroomLessons.length} / {lessonTotal} bài học
+                    </span>
+                  )}
                 </div>
 
                 {classroomLessons.length > 0 ? (
-                  <div className="bg-white/90 backdrop-blur-xl border-2 border-primary-200 rounded-2xl p-6 shadow-lg">
-                    <LessonList 
-                      lessons={classroomLessons} 
-                      progressByLesson={progressByLesson}
-                      loadingProgress={false}
-                    />
-                  </div>
+                  <>
+                    <div className="bg-white/90 backdrop-blur-xl border-2 border-primary-200 rounded-2xl p-6 shadow-lg">
+                      <LessonList 
+                        lessons={classroomLessons} 
+                        progressByLesson={progressByLesson}
+                        loadingProgress={false}
+                      />
+                    </div>
+                    {lessonTotal > 0 && Math.ceil(lessonTotal / lessonSize) > 1 && (
+                      <div className="mt-4">
+                        <Pagination
+                          currentPage={lessonPage + 1}
+                          totalPages={Math.ceil(lessonTotal / lessonSize)}
+                          onPageChange={(page) => setLessonPage(page - 1)}
+                          itemsPerPage={lessonSize}
+                          totalItems={lessonTotal}
+                        />
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-12 text-center">
                     <div className="text-4xl mb-4">📖</div>
@@ -278,65 +340,87 @@ const MyClassroomsPage: React.FC = () => {
 
               {/* Class Tests */}
               <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-                    <span>📝</span>
-                    <span>Bài kiểm tra</span>
-                  </h2>
-                  <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-sm font-semibold">
-                    {classroomTests.length} bài kiểm tra
-                  </span>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                      <span>📝</span>
+                      <span>Bài kiểm tra</span>
+                    </h2>
+                    <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-sm font-semibold">
+                      {classroomTests.length} bài kiểm tra
+                    </span>
+                  </div>
+                  {testTotal > 0 && (
+                    <span className="text-sm text-slate-500">
+                      Hiển thị {classroomTests.length} / {testTotal} bài kiểm tra
+                    </span>
+                  )}
                 </div>
 
                 {classroomTests.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {classroomTests.map(test => {
-                      const progress = progressByTest[test.id];
-                      const bestScore = progress?.score || 0;
-                      const isCompleted = !!progress;
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {classroomTests.map(test => {
+                        const progress = progressByTest[test.id];
+                        const bestScore = progress?.score || 0;
+                        const isCompleted = !!progress;
 
-                      return (
-                        <div
-                          key={test.id}
-                          className="bg-white/90 backdrop-blur-xl border-2 border-amber-200 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer"
-                          onClick={() => navigate(`/tests/${test.id}`)}
-                        >
-                          <div className="flex items-start justify-between mb-4 gap-2">
-                            <h3 className="text-lg font-semibold text-slate-800 flex-1 break-words min-w-0">
-                              {test.name}
-                            </h3>
-                            {isCompleted && (
-                              <span className="px-2 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold flex-shrink-0">
-                                ✓ Đã làm
-                              </span>
-                            )}
-                          </div>
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-sm text-slate-600">
-                              <span>📊</span>
-                              <span>Cấp độ: {test.level}</span>
-                            </div>
-                            {isCompleted && (
-                              <div className="flex items-center gap-2 text-sm">
-                                <span className="font-semibold text-primary-600">
-                                  Điểm: {bestScore}/100
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                          <button
-                            className="mt-4 w-full px-4 py-2 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition-colors"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/tests/${test.id}`);
-                            }}
+                        return (
+                          <div
+                            key={test.id}
+                            className="bg-white/90 backdrop-blur-xl border-2 border-amber-200 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer flex flex-col h-full"
+                            onClick={() => navigate(`/tests/${test.id}`)}
                           >
-                            {isCompleted ? 'Làm lại' : 'Bắt đầu làm'}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                            <div className="flex items-start justify-between mb-4 gap-2">
+                              <h3 className="text-lg font-semibold text-slate-800 flex-1 break-words min-w-0">
+                                {test.name}
+                              </h3>
+                              {isCompleted && (
+                                <span className="px-2 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold flex-shrink-0">
+                                  ✓ Đã làm
+                                </span>
+                              )}
+                            </div>
+                            <div className="space-y-2 flex-grow">
+                              <div className="flex items-center gap-2 text-sm text-slate-600">
+                                <span>📊</span>
+                                <span>Cấp độ: {test.level}</span>
+                              </div>
+                              {isCompleted ? (
+                                <div className="flex items-center gap-2 text-sm">
+                                  <span className="font-semibold text-primary-600">
+                                    Điểm: {bestScore}/100
+                                  </span>
+                                </div>
+                              ) : (
+                                <div className="h-5"></div>
+                              )}
+                            </div>
+                            <button
+                              className="mt-4 w-full px-4 py-2 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition-colors"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/tests/${test.id}`);
+                              }}
+                            >
+                              {isCompleted ? 'Làm lại' : 'Bắt đầu làm'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {testTotal > 0 && Math.ceil(testTotal / testSize) > 1 && (
+                      <div className="mt-4">
+                        <Pagination
+                          currentPage={testPage + 1}
+                          totalPages={Math.ceil(testTotal / testSize)}
+                          onPageChange={(page) => setTestPage(page - 1)}
+                          itemsPerPage={testSize}
+                          totalItems={testTotal}
+                        />
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className="bg-white/90 backdrop-blur-xl border border-slate-200 rounded-2xl p-12 text-center">
                     <div className="text-4xl mb-4">📋</div>
@@ -386,15 +470,19 @@ const MyClassroomsPage: React.FC = () => {
               </div>
 
               {/* Teacher's Note */}
-              {selectedClassroom.announcement && (
+              {announcements.length > 0 && (
                 <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-6 shadow-lg">
                   <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
                     <span>📢</span>
                     <span>Lời nhắn từ giáo viên</span>
                   </h3>
-                  <p className="text-slate-700 whitespace-pre-wrap break-words">
-                    {selectedClassroom.announcement}
-                  </p>
+                  <div className="space-y-2 text-slate-700">
+                    {announcements.map((note, idx) => (
+                      <div key={idx} className="whitespace-pre-wrap break-words">
+                        • {note}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 

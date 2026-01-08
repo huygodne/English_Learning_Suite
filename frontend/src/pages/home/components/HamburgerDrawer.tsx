@@ -154,7 +154,9 @@ const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({ isOpen, onClose }) =>
       try {
         setLibraryLoading(true);
         setLibraryError(null);
-        const lessons: LessonSummary[] = await lessonService.getAllLessons();
+        const lessonsData = await lessonService.getAllLessons();
+        // Xử lý response có thể là array hoặc object paginated
+        const lessons: LessonSummary[] = Array.isArray(lessonsData) ? lessonsData : (lessonsData as any)?.lessons || [];
         const lessonDetailsPromises = lessons.map((lesson) =>
           lessonService.getLessonById(lesson.id).catch(() => null)
         );

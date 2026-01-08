@@ -97,8 +97,12 @@ const HomePage: React.FC = () => {
         userProgressService.getTestProgress(user.id).catch(() => [])
       ]);
 
-      setLessons([...lessonsData].sort((a, b) => a.level - b.level));
-      setTests([...testsData].sort((a, b) => a.level - b.level));
+      // Xử lý response có thể là array hoặc object paginated
+      const lessonsArray = Array.isArray(lessonsData) ? lessonsData : (lessonsData as any)?.lessons || [];
+      const testsArray = Array.isArray(testsData) ? testsData : (testsData as any)?.tests || [];
+
+      setLessons([...lessonsArray].sort((a, b) => a.level - b.level));
+      setTests([...testsArray].sort((a, b) => a.level - b.level));
       if (summaryData) {
         setSummary(summaryData);
       } else {

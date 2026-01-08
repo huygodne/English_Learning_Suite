@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts';
 import { useAuth } from '../contexts/AuthContext';
 import { recommendationService } from '../services/api';
 import { UserStats, RecommendedLesson } from '../types';
@@ -9,6 +8,7 @@ import Toast from '../components/Toast';
 import ScenicBackground from '../components/ScenicBackground';
 import SiteHeader from '../components/SiteHeader';
 import Breadcrumb from '../components/Breadcrumb';
+import SkillRadarChart from '../components/SkillRadarChart';
 
 interface ToastState {
   message: string;
@@ -104,26 +104,15 @@ const RecommendedLessons: React.FC = () => {
     }
   };
 
-  // Prepare radar chart data
-  const radarData = userStats
-    ? [
-        {
-          subject: 'Grammar',
-          value: (userStats.grammarProficiency * 100).toFixed(0),
-          fullMark: 100,
-        },
-        {
-          subject: 'Vocabulary',
-          value: (userStats.vocabProficiency * 100).toFixed(0),
-          fullMark: 100,
-        },
-        {
-          subject: 'Listening',
-          value: (userStats.listeningProficiency * 100).toFixed(0),
-          fullMark: 100,
-        },
-      ]
-    : [];
+  // Prepare radar chart data - sử dụng tiếng Việt
+  // Prepare skill data for SkillRadarChart
+  const skillData = userStats
+    ? {
+        grammar: (userStats.grammarProficiency * 100),
+        vocabulary: (userStats.vocabProficiency * 100),
+        listening: (userStats.listeningProficiency * 100),
+      }
+    : { grammar: 0, vocabulary: 0, listening: 0 };
 
   // Get Elo badge color
   const getEloBadgeColor = (elo: number) => {
@@ -538,62 +527,10 @@ const RecommendedLessons: React.FC = () => {
                   📊
                 </div>
                 <h3 className="text-xl md:text-2xl font-bold text-gray-800">
-                  Vector Năng Lực
+                  Biểu đồ Kỹ năng
               </h3>
               </div>
-              {radarData.length > 0 ? (
-                <div className="bg-white/60 backdrop-blur-sm rounded-xl p-4 mb-4">
-                <ResponsiveContainer width="100%" height={300}>
-                  <RadarChart data={radarData}>
-                      <PolarGrid stroke="#cbd5e1" />
-                      <PolarAngleAxis 
-                        dataKey="subject" 
-                        tick={{ fill: '#475569', fontSize: 13, fontWeight: 600 }} 
-                      />
-                      <PolarRadiusAxis 
-                        angle={90} 
-                        domain={[0, 100]} 
-                        tick={{ fill: '#64748b', fontSize: 11 }} 
-                      />
-                    <Radar
-                      name="Proficiency"
-                      dataKey="value"
-                        stroke="#8b5cf6"
-                        fill="#8b5cf6"
-                        fillOpacity={0.7}
-                        strokeWidth={3}
-                    />
-                  </RadarChart>
-                </ResponsiveContainer>
-                </div>
-              ) : (
-                <div className="flex items-center justify-center h-[300px] text-gray-500 bg-white/60 backdrop-blur-sm rounded-xl">
-                  <div className="text-center">
-                    <span className="text-4xl mb-2 block">📊</span>
-                    <p>Chưa có dữ liệu</p>
-                  </div>
-                </div>
-              )}
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                <div className="bg-white/60 backdrop-blur-sm rounded-xl p-3 text-center">
-                  <p className="text-gray-600 text-xs font-medium mb-1">Ngữ Pháp</p>
-                  <p className="font-bold text-lg text-purple-600">
-                    {((userStats?.grammarProficiency || 0) * 100).toFixed(0)}%
-                  </p>
-                </div>
-                <div className="bg-white/60 backdrop-blur-sm rounded-xl p-3 text-center">
-                  <p className="text-gray-600 text-xs font-medium mb-1">Từ Vựng</p>
-                  <p className="font-bold text-lg text-blue-600">
-                    {((userStats?.vocabProficiency || 0) * 100).toFixed(0)}%
-                  </p>
-                </div>
-                <div className="bg-white/60 backdrop-blur-sm rounded-xl p-3 text-center">
-                  <p className="text-gray-600 text-xs font-medium mb-1">Nghe Hiểu</p>
-                  <p className="font-bold text-lg text-green-600">
-                    {((userStats?.listeningProficiency || 0) * 100).toFixed(0)}%
-                  </p>
-                </div>
-              </div>
+              <SkillRadarChart data={skillData} loading={loading} noWrapper />
             </motion.div>
           </div>
         </motion.div>

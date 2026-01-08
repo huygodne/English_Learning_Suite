@@ -366,7 +366,12 @@ public class ClassroomController {
 
     @GetMapping("/classes/{classId}/content")
     @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<?> getClassroomContent(@PathVariable Long classId) {
+    public ResponseEntity<?> getClassroomContent(
+            @PathVariable Long classId,
+            @RequestParam(required = false, defaultValue = "0") Integer lessonPage,
+            @RequestParam(required = false, defaultValue = "10") Integer lessonSize,
+            @RequestParam(required = false, defaultValue = "0") Integer testPage,
+            @RequestParam(required = false, defaultValue = "10") Integer testSize) {
         try {
             Account user = SecurityUtils.getAuthenticatedAccount();
             Classroom classroom = classroomRepository.findById(classId)
@@ -381,11 +386,27 @@ public class ClassroomController {
             }
 
             // Query lessons và tests trực tiếp theo classroom_id
-            List<Lesson> classroomLessons = lessonRepository.findByClassroomId(classId);
-            List<Test> classroomTests = testRepository.findByClassroomId(classId);
+            List<Lesson> allClassroomLessons = lessonRepository.findByClassroomId(classId);
+            List<Test> allClassroomTests = testRepository.findByClassroomId(classId);
+            
+            // Pagination cho lessons
+            int lessonTotal = allClassroomLessons.size();
+            int lessonStart = lessonPage * lessonSize;
+            int lessonEnd = Math.min(lessonStart + lessonSize, lessonTotal);
+            List<Lesson> paginatedLessons = lessonStart < lessonTotal 
+                    ? allClassroomLessons.subList(lessonStart, lessonEnd)
+                    : new java.util.ArrayList<>();
+            
+            // Pagination cho tests
+            int testTotal = allClassroomTests.size();
+            int testStart = testPage * testSize;
+            int testEnd = Math.min(testStart + testSize, testTotal);
+            List<Test> paginatedTests = testStart < testTotal 
+                    ? allClassroomTests.subList(testStart, testEnd)
+                    : new java.util.ArrayList<>();
             
             // Convert sang DTO
-            List<LessonSummaryDTO> lessons = classroomLessons.stream()
+            List<LessonSummaryDTO> lessons = paginatedLessons.stream()
                     .map(lesson -> {
                         LessonSummaryDTO dto = new LessonSummaryDTO();
                         dto.setId(lesson.getId());
@@ -400,7 +421,7 @@ public class ClassroomController {
                     })
                     .collect(Collectors.toList());
 
-            List<TestSummaryDTO> tests = classroomTests.stream()
+            List<TestSummaryDTO> tests = paginatedTests.stream()
                     .map(test -> {
                         TestSummaryDTO dto = new TestSummaryDTO();
                         dto.setId(test.getId());
@@ -417,6 +438,14 @@ public class ClassroomController {
             Map<String, Object> response = new HashMap<>();
             response.put("lessons", lessons);
             response.put("tests", tests);
+            response.put("lessonTotal", lessonTotal);
+            response.put("lessonPage", lessonPage);
+            response.put("lessonSize", lessonSize);
+            response.put("lessonTotalPages", (int) Math.ceil((double) lessonTotal / lessonSize));
+            response.put("testTotal", testTotal);
+            response.put("testPage", testPage);
+            response.put("testSize", testSize);
+            response.put("testTotalPages", (int) Math.ceil((double) testTotal / testSize));
 
             return ResponseEntity.ok(response);
         } catch (ClassNotFoundException e) {
@@ -567,7 +596,12 @@ public class ClassroomController {
 
     @GetMapping("/teacher/classes/{classId}/content")
     @PreAuthorize("hasRole('TEACHER') or hasRole('ADMIN')")
-    public ResponseEntity<?> getTeacherClassroomContent(@PathVariable Long classId) {
+    public ResponseEntity<?> getTeacherClassroomContent(
+            @PathVariable Long classId,
+            @RequestParam(required = false, defaultValue = "0") Integer lessonPage,
+            @RequestParam(required = false, defaultValue = "10") Integer lessonSize,
+            @RequestParam(required = false, defaultValue = "0") Integer testPage,
+            @RequestParam(required = false, defaultValue = "10") Integer testSize) {
         System.out.println("=== getTeacherClassroomContent called with classId: " + classId + " ===");
         try {
             Account teacher = SecurityUtils.getAuthenticatedAccount();
@@ -590,22 +624,38 @@ public class ClassroomController {
             System.out.println("getTeacherClassroomContent - Authenticated Teacher ID: " + authenticatedTeacherId);
             System.out.println("getTeacherClassroomContent - Classroom Teacher ID: " + (classroom.getTeacher() != null ? classroom.getTeacher().getId() : "NULL"));
             
-            List<com.ptit.englishlearningsuite.entity.Lesson> teacherLessonsEntities =
+            List<com.ptit.englishlearningsuite.entity.Lesson> allTeacherLessonsEntities =
                     lessonRepository.findAllLessonsByTeacher(authenticatedTeacherId);
-            List<com.ptit.englishlearningsuite.entity.Test> teacherTestsEntities = 
+            List<com.ptit.englishlearningsuite.entity.Test> allTeacherTestsEntities = 
                     testRepository.findAllTestsByTeacher(authenticatedTeacherId);
             
-            teacherLessonsEntities = teacherLessonsEntities.stream()
+            allTeacherLessonsEntities = allTeacherLessonsEntities.stream()
                     .filter(l -> l.getIsPrivate() != null && l.getIsPrivate())
                     .filter(l -> l.getClassroom() != null && l.getClassroom().getId().equals(classId))
                     .collect(Collectors.toList());
-            teacherTestsEntities = teacherTestsEntities.stream()
+            allTeacherTestsEntities = allTeacherTestsEntities.stream()
                     .filter(t -> t.getIsPrivate() != null && t.getIsPrivate())
                     .filter(t -> t.getClassroom() != null && t.getClassroom().getId().equals(classId))
                     .collect(Collectors.toList());
             
-            System.out.println("getTeacherClassroomContent - Found " + teacherLessonsEntities.size() + " lessons");
-            System.out.println("getTeacherClassroomContent - Found " + teacherTestsEntities.size() + " tests");
+            System.out.println("getTeacherClassroomContent - Found " + allTeacherLessonsEntities.size() + " lessons");
+            System.out.println("getTeacherClassroomContent - Found " + allTeacherTestsEntities.size() + " tests");
+            
+            // Pagination cho lessons
+            int lessonTotal = allTeacherLessonsEntities.size();
+            int lessonStart = lessonPage * lessonSize;
+            int lessonEnd = Math.min(lessonStart + lessonSize, lessonTotal);
+            List<com.ptit.englishlearningsuite.entity.Lesson> teacherLessonsEntities = lessonStart < lessonTotal 
+                    ? allTeacherLessonsEntities.subList(lessonStart, lessonEnd)
+                    : new java.util.ArrayList<>();
+            
+            // Pagination cho tests
+            int testTotal = allTeacherTestsEntities.size();
+            int testStart = testPage * testSize;
+            int testEnd = Math.min(testStart + testSize, testTotal);
+            List<com.ptit.englishlearningsuite.entity.Test> teacherTestsEntities = testStart < testTotal 
+                    ? allTeacherTestsEntities.subList(testStart, testEnd)
+                    : new java.util.ArrayList<>();
             
             for (com.ptit.englishlearningsuite.entity.Lesson lesson : teacherLessonsEntities) {
                 System.out.println("Lesson: ID=" + lesson.getId() + ", Name=" + lesson.getName() + 
@@ -650,6 +700,14 @@ public class ClassroomController {
             Map<String, Object> response = new HashMap<>();
             response.put("lessons", teacherLessons);
             response.put("tests", teacherTests);
+            response.put("lessonTotal", lessonTotal);
+            response.put("lessonPage", lessonPage);
+            response.put("lessonSize", lessonSize);
+            response.put("lessonTotalPages", (int) Math.ceil((double) lessonTotal / lessonSize));
+            response.put("testTotal", testTotal);
+            response.put("testPage", testPage);
+            response.put("testSize", testSize);
+            response.put("testTotalPages", (int) Math.ceil((double) testTotal / testSize));
 
             System.out.println("getTeacherClassroomContent - Returning response with " + teacherLessons.size() + " lessons and " + teacherTests.size() + " tests");
             return ResponseEntity.ok(response);
@@ -833,6 +891,36 @@ public class ClassroomController {
             analytics.put("mostMissedQuestions", new java.util.ArrayList<>());
 
             return ResponseEntity.ok(analytics);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error: " + e.getMessage());
+        }
+    }
+
+    @PutMapping("/teacher/classes/{classId}/announcement")
+    @PreAuthorize("hasRole('TEACHER') or hasRole('ADMIN')")
+    public ResponseEntity<?> updateAnnouncement(
+            @PathVariable Long classId,
+            @RequestBody Map<String, String> request) {
+        try {
+            Account teacher = SecurityUtils.getAuthenticatedAccount();
+            Classroom classroom = classroomRepository.findById(classId)
+                    .orElseThrow(() -> new ClassNotFoundException("Class not found"));
+
+            boolean isAdmin = "ADMIN".equalsIgnoreCase(teacher.getRole());
+            if (!isAdmin && (classroom.getTeacher() == null || !classroom.getTeacher().getId().equals(teacher.getId()))) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body("Bạn không có quyền cập nhật thông báo của lớp học này");
+            }
+
+            String announcement = request.get("announcement");
+            classroom.setAnnouncement(announcement);
+            classroomRepository.save(classroom);
+
+            ClassroomDTO dto = convertToDTO(classroom);
+            return ResponseEntity.ok(dto);
+        } catch (ClassNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error: " + e.getMessage());

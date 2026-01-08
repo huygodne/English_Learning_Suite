@@ -145,9 +145,18 @@ export const authService = {
 
 // Lesson Services
 export const lessonService = {
-  getAllLessons: async (): Promise<LessonSummary[]> => {
+  getAllLessons: async (page?: number, size?: number): Promise<{ lessons: LessonSummary[]; total: number; page: number; size: number; totalPages: number } | LessonSummary[]> => {
+    if (page !== undefined && size !== undefined) {
+      const response = await apiClient.get('/lessons', { params: { page, size } });
+      return response.data;
+    }
     const response = await apiClient.get('/lessons');
-    return response.data;
+    // Backward compatibility: if response is array, return it; otherwise extract lessons from paginated response
+    if (Array.isArray(response.data)) {
+      return response.data;
+    }
+    // Nếu là object paginated, trả về array lessons
+    return (response.data as any).lessons || [];
   },
 
   getLessonById: async (id: number): Promise<LessonDetail> => {
@@ -177,9 +186,18 @@ export const lessonService = {
 
 // Test Services
 export const testService = {
-  getAllTests: async (): Promise<TestSummary[]> => {
+  getAllTests: async (page?: number, size?: number): Promise<{ tests: TestSummary[]; total: number; page: number; size: number; totalPages: number } | TestSummary[]> => {
+    if (page !== undefined && size !== undefined) {
+      const response = await apiClient.get('/tests', { params: { page, size } });
+      return response.data;
+    }
     const response = await apiClient.get('/tests');
-    return response.data;
+    // Backward compatibility: if response is array, return it; otherwise extract tests from paginated response
+    if (Array.isArray(response.data)) {
+      return response.data;
+    }
+    // Nếu là object paginated, trả về array tests
+    return (response.data as any).tests || [];
   },
 
   getTestById: async (id: number): Promise<TestDetail> => {
@@ -486,8 +504,30 @@ export const classroomService = {
     await apiClient.delete(`/classes/${classId}/members/${accountId}`);
   },
 
-  getClassroomContent: async (classId: number): Promise<{ lessons: LessonSummary[]; tests: TestSummary[] }> => {
-    const response = await apiClient.get(`/classes/${classId}/content`);
+  getClassroomContent: async (
+    classId: number,
+    lessonPage?: number,
+    lessonSize?: number,
+    testPage?: number,
+    testSize?: number
+  ): Promise<{ 
+    lessons: LessonSummary[]; 
+    tests: TestSummary[];
+    lessonTotal?: number;
+    lessonPage?: number;
+    lessonSize?: number;
+    lessonTotalPages?: number;
+    testTotal?: number;
+    testPage?: number;
+    testSize?: number;
+    testTotalPages?: number;
+  }> => {
+    const params: any = {};
+    if (lessonPage !== undefined) params.lessonPage = lessonPage;
+    if (lessonSize !== undefined) params.lessonSize = lessonSize;
+    if (testPage !== undefined) params.testPage = testPage;
+    if (testSize !== undefined) params.testSize = testSize;
+    const response = await apiClient.get(`/classes/${classId}/content`, { params });
     return response.data;
   },
 
@@ -502,8 +542,30 @@ export const classroomService = {
     return response.data;
   },
 
-  getTeacherClassroomContent: async (classId: number): Promise<{ lessons: LessonSummary[]; tests: TestSummary[] }> => {
-    const response = await apiClient.get(`/teacher/classes/${classId}/content`);
+  getTeacherClassroomContent: async (
+    classId: number,
+    lessonPage?: number,
+    lessonSize?: number,
+    testPage?: number,
+    testSize?: number
+  ): Promise<{ 
+    lessons: LessonSummary[]; 
+    tests: TestSummary[];
+    lessonTotal?: number;
+    lessonPage?: number;
+    lessonSize?: number;
+    lessonTotalPages?: number;
+    testTotal?: number;
+    testPage?: number;
+    testSize?: number;
+    testTotalPages?: number;
+  }> => {
+    const params: any = {};
+    if (lessonPage !== undefined) params.lessonPage = lessonPage;
+    if (lessonSize !== undefined) params.lessonSize = lessonSize;
+    if (testPage !== undefined) params.testPage = testPage;
+    if (testSize !== undefined) params.testSize = testSize;
+    const response = await apiClient.get(`/teacher/classes/${classId}/content`, { params });
     return response.data;
   },
 
@@ -519,6 +581,11 @@ export const classroomService = {
 
   getClassroomAnalytics: async (classId: number): Promise<ClassroomAnalytics> => {
     const response = await apiClient.get(`/teacher/classes/${classId}/analytics`);
+    return response.data;
+  },
+
+  updateAnnouncement: async (classId: number, announcement: string): Promise<ClassroomDTO> => {
+    const response = await apiClient.put(`/teacher/classes/${classId}/announcement`, { announcement });
     return response.data;
   },
 };

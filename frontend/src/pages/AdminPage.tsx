@@ -103,6 +103,14 @@ const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'activity' | 'content'>('overview');
   const [currentUserPage, setCurrentUserPage] = useState(1);
   const usersPerPage = 5;
+  
+  // Pagination for lessons and tests
+  const [lessonPage, setLessonPage] = useState(0);
+  const [lessonSize] = useState(10);
+  const [lessonTotal, setLessonTotal] = useState(0);
+  const [testPage, setTestPage] = useState(0);
+  const [testSize] = useState(10);
+  const [testTotal, setTestTotal] = useState(0);
 
   // Calculate paginated users
   const totalUserPages = Math.ceil(users.length / usersPerPage);
@@ -257,14 +265,27 @@ const AdminPage: React.FC = () => {
           adminService.getAllUsers(),
           adminService.getDashboard(),
           mediaService.list(),
-          lessonService.getAllLessons(),
-          testService.getAllTests()
+          lessonService.getAllLessons(lessonPage, lessonSize),
+          testService.getAllTests(testPage, testSize)
         ]);
         setUsers(usersData);
         setDashboard(dashboardData);
         setMediaAssets(mediaData);
-        setLessons(lessonsData);
-        setTests(testsData);
+        
+        // Handle paginated response
+        if (Array.isArray(lessonsData)) {
+          setLessons(lessonsData);
+        } else {
+          setLessons(lessonsData.lessons || []);
+          setLessonTotal(lessonsData.total || 0);
+        }
+        
+        if (Array.isArray(testsData)) {
+          setTests(testsData);
+        } else {
+          setTests(testsData.tests || []);
+          setTestTotal(testsData.total || 0);
+        }
       } catch (err: any) {
         setError('Không thể tải dữ liệu quản trị');
       } finally {
@@ -273,7 +294,7 @@ const AdminPage: React.FC = () => {
     };
 
     fetchData();
-  }, []);
+  }, [lessonPage, lessonSize, testPage, testSize]);
 
   // Tự động load detailed statistics khi vào tab statistics
   useEffect(() => {
@@ -436,8 +457,13 @@ const AdminPage: React.FC = () => {
   // Lesson management functions
   const loadLessons = async () => {
     try {
-      const data = await lessonService.getAllLessons();
-      setLessons(data);
+      const data = await lessonService.getAllLessons(lessonPage, lessonSize);
+      if (Array.isArray(data)) {
+        setLessons(data);
+      } else {
+        setLessons(data.lessons || []);
+        setLessonTotal(data.total || 0);
+      }
     } catch (err) {
       setError('Không thể tải danh sách bài học');
     }
@@ -614,8 +640,13 @@ const AdminPage: React.FC = () => {
   // Test management functions
   const loadTests = async () => {
     try {
-      const data = await testService.getAllTests();
-      setTests(data);
+      const data = await testService.getAllTests(testPage, testSize);
+      if (Array.isArray(data)) {
+        setTests(data);
+      } else {
+        setTests(data.tests || []);
+        setTestTotal(data.total || 0);
+      }
     } catch (err) {
       setError('Không thể tải danh sách bài kiểm tra');
     }
@@ -1128,6 +1159,17 @@ const AdminPage: React.FC = () => {
                 <p className="text-gray-500">Chưa có bài học nào.</p>
               </div>
             )}
+            {lessonTotal > lessonSize && (
+              <div className="mt-6">
+                <Pagination
+                  currentPage={lessonPage + 1}
+                  totalPages={Math.ceil(lessonTotal / lessonSize)}
+                  onPageChange={(page) => setLessonPage(page - 1)}
+                  itemsPerPage={lessonSize}
+                  totalItems={lessonTotal}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -1209,6 +1251,17 @@ const AdminPage: React.FC = () => {
             ) : (
               <div className="text-center py-12">
                 <p className="text-gray-500">Chưa có bài kiểm tra nào.</p>
+              </div>
+            )}
+            {testTotal > testSize && (
+              <div className="mt-6">
+                <Pagination
+                  currentPage={testPage + 1}
+                  totalPages={Math.ceil(testTotal / testSize)}
+                  onPageChange={(page) => setTestPage(page - 1)}
+                  itemsPerPage={testSize}
+                  totalItems={testTotal}
+                />
               </div>
             )}
           </div>

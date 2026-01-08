@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { lessonService, userProgressService } from '../services/api';
+import { lessonService, userProgressService, recommendationService } from '../services/api';
 import { LessonSummary, UserLessonProgress, UserTestProgress, UserProgressSummary } from '../types';
 import ScenicBackground from '../components/ScenicBackground';
 import SiteHeader from '../components/SiteHeader';
@@ -27,11 +27,12 @@ const formatDuration = (seconds: number) => {
 };
 
 const ProfilePage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isTeacher, isAdmin } = useAuth();
   const [lessonProgress, setLessonProgress] = useState<UserLessonProgress[]>([]);
   const [testProgress, setTestProgress] = useState<UserTestProgress[]>([]);
   const [summary, setSummary] = useState<UserProgressSummary | null>(null);
   const [allLessons, setAllLessons] = useState<LessonSummary[]>([]);
+  const [userStats, setUserStats] = useState<{ grammarProficiency: number; vocabProficiency: number; listeningProficiency: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [pendingRewards, setPendingRewards] = useState<Array<{ type: RewardType; amount?: number; badgeName?: string; message?: string }>>([]);
   const [activeReward, setActiveReward] = useState<{ type: RewardType; amount?: number; badgeName?: string; message?: string } | null>(null);
@@ -45,16 +46,26 @@ const ProfilePage: React.FC = () => {
       }
 
       try {
-        const [lessons, tests, summaryData, lessonSummaries] = await Promise.all([
+        const [lessons, tests, summaryData, lessonSummaries, stats] = await Promise.all([
           userProgressService.getLessonProgress(user.id),
           userProgressService.getTestProgress(user.id),
           userProgressService.getSummary(user.id),
-          lessonService.getAllLessons()
+          lessonService.getAllLessons(),
+          recommendationService.getUserStats(user.id).catch(() => null)
         ]);
         setLessonProgress(lessons);
         setTestProgress(tests);
         setSummary(summaryData);
-        setAllLessons(lessonSummaries);
+        // Xử lý response có thể là array hoặc object paginated
+        const lessonsArray = Array.isArray(lessonSummaries) ? lessonSummaries : (lessonSummaries as any)?.lessons || [];
+        setAllLessons(lessonsArray);
+        if (stats) {
+          setUserStats({
+            grammarProficiency: stats.grammarProficiency || 0,
+            vocabProficiency: stats.vocabProficiency || 0,
+            listeningProficiency: stats.listeningProficiency || 0
+          });
+        }
       } catch (error) {
         console.error('Error fetching progress:', error);
         setLessonProgress([]);
@@ -67,6 +78,13 @@ const ProfilePage: React.FC = () => {
 
     fetchProgress();
   }, [user?.id]);
+
+  // Reset to overview if Teacher/Admin and trying to access lessons/tests tab
+  useEffect(() => {
+    if ((isTeacher || isAdmin) && (activeTab === 'lessons' || activeTab === 'tests')) {
+      setActiveTab('overview');
+    }
+  }, [isTeacher, isAdmin, activeTab]);
 
   const completedLessons = summary?.completedLessons ?? lessonProgress.filter(l => l.isCompleted).length;
   const totalLessons = summary?.totalLessons ?? (allLessons.length || lessonProgress.length);
@@ -95,17 +113,27 @@ const ProfilePage: React.FC = () => {
     ? ((testProgress[testProgress.length - 1]?.score || 0) - (testProgress[0]?.score || 0)) / testProgress.length
     : 0;
 
+  // Sử dụng userStats từ backend (thống nhất với RecommendedLessons)
   const skillData = useMemo(() => {
+    if (userStats) {
+      // Sử dụng proficiency từ backend (giá trị từ 0.0 đến 1.0, chuyển sang 0-100)
+      return {
+        grammar: Math.round(userStats.grammarProficiency * 100),
+        vocabulary: Math.round(userStats.vocabProficiency * 100),
+        listening: Math.round(userStats.listeningProficiency * 100)
+      };
+    }
+    // Fallback nếu chưa có userStats (tính toán tạm thời)
     const grammar = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0;
-    const vocabulary = completedLessons * 4; // xấp xỉ số lượng từ / vốn từ
-    const listening = lessonTimeSpentSeconds / 60; // mỗi phút ~1%
+    const vocabulary = completedLessons * 4;
+    const listening = lessonTimeSpentSeconds / 60;
 
     return {
       grammar: Math.min(100, Math.round(grammar)),
       vocabulary: Math.min(100, Math.round(vocabulary)),
       listening: Math.min(100, Math.round(listening))
     };
-  }, [completedLessons, totalLessons, lessonTimeSpentSeconds]);
+  }, [userStats, completedLessons, totalLessons, lessonTimeSpentSeconds]);
 
   const mergedLessons = useMemo(() => {
     if (allLessons.length === 0) {
@@ -360,94 +388,93 @@ const ProfilePage: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Stats Cards - Enhanced */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6 mb-8">
-          <motion.div
-            className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            whileHover={{ scale: 1.05, y: -5 }}
-          >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
-            <div className="relative z-10">
-              <div className="text-3xl font-bold mb-1">{completedLessons}/{totalLessons}</div>
-              <div className="text-sm text-gray-700">Bài học</div>
-              <div className="text-xs text-gray-600 mt-1">Hoàn thành</div>
-            </div>
-
-          </motion.div>
-
-          <motion.div
-            className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            whileHover={{ scale: 1.05, y: -5 }}
-          >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
-            <div className="relative z-10">
-              <div className="text-3xl font-bold mb-1">{testProgress.length}</div>
-              <div className="text-sm text-gray-700">Bài kiểm tra</div>
-              <div className="text-xs text-gray-600 mt-1">Đã làm</div>
-            </div>
-          </motion.div>
-
-          <motion.div
-            className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            whileHover={{ scale: 1.05, y: -5 }}
-          >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
-            <div className="relative z-10">
-              <div className="text-3xl font-bold mb-1">
-                {isNaN(averageTestScore) ? '0.0' : Math.min(averageTestScore, 100).toFixed(1)}
+        {/* Stats Cards - Enhanced - Hidden for Teacher/Admin */}
+        {!(isTeacher || isAdmin) && (
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6 mb-8">
+            <motion.div
+              className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              whileHover={{ scale: 1.05, y: -5 }}
+            >
+              <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
+              <div className="relative z-10">
+                <div className="text-3xl font-bold mb-1">{completedLessons}/{totalLessons}</div>
+                <div className="text-sm text-gray-700 leading-tight">Bài học đã hoàn thành</div>
               </div>
-              <div className="text-sm text-gray-700">Điểm TB</div>
-              <div className="text-xs text-gray-600 mt-1">Tất cả bài</div>
-            </div>
-          </motion.div>
 
-          <motion.div
-            className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-            whileHover={{ scale: 1.05, y: -5 }}
-          >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
-            <div className="relative z-10">
-              <div className="text-3xl font-bold mb-1">{isNaN(bestScore) ? '0' : bestScore}</div>
-              <div className="text-sm text-gray-700">Điểm cao nhất</div>
-              <div className="text-xs text-gray-600 mt-1">Xuất sắc!</div>
-            </div>
-          </motion.div>
+            </motion.div>
 
-          <motion.div
-            className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-            whileHover={{ scale: 1.05, y: -5 }}
-          >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
-            <div className="relative z-10">
-              <div className="text-3xl font-bold mb-1">{formatDuration(lessonTimeSpentSeconds)}</div>
-              <div className="text-sm text-gray-700">Thời gian học</div>
-              <div className="text-xs text-gray-600 mt-1">Tổng cộng</div>
-            </div>
-          </motion.div>
-        </div>
+            <motion.div
+              className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              whileHover={{ scale: 1.05, y: -5 }}
+            >
+              <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
+              <div className="relative z-10">
+                <div className="text-3xl font-bold mb-1">{testProgress.length}</div>
+                <div className="text-sm text-gray-700 leading-tight">Bài kiểm tra đã làm</div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              whileHover={{ scale: 1.05, y: -5 }}
+            >
+              <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
+              <div className="relative z-10">
+                <div className="text-3xl font-bold mb-1">
+                  {isNaN(averageTestScore) ? '0.0' : Math.min(averageTestScore, 100).toFixed(1)}
+                </div>
+                <div className="text-sm text-gray-700 leading-tight">Điểm TB tất cả bài</div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              whileHover={{ scale: 1.05, y: -5 }}
+            >
+              <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
+              <div className="relative z-10">
+                <div className="text-3xl font-bold mb-1">{isNaN(bestScore) ? '0' : bestScore}</div>
+                <div className="text-sm text-gray-700 leading-tight">Điểm cao nhất</div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              className="bg-white rounded-2xl p-6 text-gray-800 shadow-md relative overflow-hidden border border-gray-100"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.5 }}
+              whileHover={{ scale: 1.05, y: -5 }}
+            >
+              <div className="absolute top-0 right-0 w-24 h-24 bg-white/30 rounded-full -mr-12 -mt-12"></div>
+              <div className="relative z-10">
+                <div className="text-3xl font-bold mb-1">{formatDuration(lessonTimeSpentSeconds)}</div>
+                <div className="text-sm text-gray-700 leading-tight">Thời gian học tổng cộng</div>
+              </div>
+            </motion.div>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="mb-6">
           <div className="flex flex-wrap gap-2 bg-white/80 backdrop-blur-sm rounded-2xl p-2 shadow-lg border border-white/50">
             {[
               { id: 'overview', label: 'Tổng quan', icon: '📊' },
-              { id: 'lessons', label: 'Bài học', icon: '📚' },
-              { id: 'tests', label: 'Kiểm tra', icon: '📝' },
+              ...(isTeacher || isAdmin ? [] : [
+                { id: 'lessons', label: 'Bài học', icon: '📚' },
+                { id: 'tests', label: 'Kiểm tra', icon: '📝' }
+              ]),
               { id: 'achievements', label: 'Thành tích', icon: '🏆' }
             ].map((tab) => (
               <button
@@ -600,14 +627,15 @@ const ProfilePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Recent Activity */}
-              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/50">
-                <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-                  <span>🕐</span>
-                  Hoạt động gần đây
-                </h3>
-                <div className="space-y-3">
-                  {testProgress.slice(-5).reverse().map((test, index) => (
+              {/* Recent Activity - Hidden for Teacher/Admin */}
+              {!(isTeacher || isAdmin) && (
+                <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/50">
+                  <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                    <span>🕐</span>
+                    Hoạt động gần đây
+                  </h3>
+                  <div className="space-y-3">
+                    {testProgress.slice(-5).reverse().map((test, index) => (
                     <motion.div 
                       key={test.id} 
                       className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-white rounded-xl hover:shadow-md transition-all border border-gray-100"
@@ -652,15 +680,16 @@ const ProfilePage: React.FC = () => {
                       </div>
                     </motion.div>
                   ))}
-                  {testProgress.length === 0 && (
-                    <p className="text-gray-600 text-center py-8">Chưa có hoạt động nào</p>
-                  )}
+                    {testProgress.length === 0 && (
+                      <p className="text-gray-600 text-center py-8">Chưa có hoạt động nào</p>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </motion.div>
           )}
 
-          {activeTab === 'lessons' && (
+          {activeTab === 'lessons' && !(isTeacher || isAdmin) && (
             <motion.div
               key="lessons"
               initial={{ opacity: 0, y: 20 }}
@@ -747,7 +776,7 @@ const ProfilePage: React.FC = () => {
             </motion.div>
           )}
 
-          {activeTab === 'tests' && (
+          {activeTab === 'tests' && !(isTeacher || isAdmin) && (
             <motion.div
               key="tests"
               initial={{ opacity: 0, y: 20 }}

@@ -38,7 +38,9 @@ const LessonsPage: React.FC = () => {
     const fetchLessons = async () => {
       try {
         const data = await lessonService.getAllLessons();
-        const sorted = [...data].sort((a, b) => a.id - b.id);
+        // Xử lý response có thể là array hoặc object paginated
+        const lessonsArray = Array.isArray(data) ? data : (data as any)?.lessons || [];
+        const sorted = [...lessonsArray].sort((a, b) => a.id - b.id);
         setAllLessons(sorted);
         setCurrentPage(1);
       } catch (err: any) {

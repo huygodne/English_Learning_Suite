@@ -10,17 +10,19 @@ interface SkillData {
 interface SkillRadarChartProps {
   data: SkillData;
   loading?: boolean;
+  noWrapper?: boolean; // If true, don't render the outer wrapper div
 }
 
 const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
   data = { grammar: 75, vocabulary: 82, listening: 68 },
-  loading = false
+  loading = false,
+  noWrapper = false
 }) => {
   const maxValue = 100;
   const svgSize = 280;
   const center = svgSize / 2;
   const radius = 100;
-  const gridLevels = [20, 40, 60, 80, 100];
+  const gridLevels = [25, 50, 75, 100];
 
   const skills = [
     { name: 'Ngữ pháp', value: data.grammar, color: '#8b5cf6' },
@@ -55,18 +57,8 @@ const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
     return { level, points };
   });
 
-  return (
-    <motion.div
-      className="relative rounded-3xl p-6 bg-white border border-slate-200 shadow-lg"
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5 }}
-    >
-      <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-        <span className="text-xl">📊</span>
-        Biểu đồ Kỹ năng
-      </h3>
-
+  const content = (
+    <>
       {loading ? (
         <div className="flex items-center justify-center h-64">
           <motion.div
@@ -111,10 +103,42 @@ const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
                 <circle key={skill.name} cx={x} cy={y} r={4} fill={skill.color} stroke="#fff" strokeWidth={1.5} />
               );
             })}
+            {/* Grid level labels (25, 50, 75, 100) - placed at left side of top axis to avoid skill label */}
+            {gridLevels.map((level) => {
+              // Place labels at the top-left (angle = -90 degrees = -Math.PI/2, but offset to left)
+              const angle = -Math.PI / 2;
+              const levelRadius = (radius * level) / maxValue;
+              // Position label to the left of the axis line
+              const labelRadius = levelRadius - 5;
+              // Use the same offsetX for all numbers to align them vertically
+              const offsetX = -18;
+              const x = center + Math.cos(angle) * labelRadius + offsetX;
+              const y = center + Math.sin(angle) * labelRadius;
+              return (
+                <text
+                  key={`level-${level}`}
+                  x={x}
+                  y={y}
+                  textAnchor="end"
+                  dominantBaseline="middle"
+                  fill="#94a3b8"
+                  fontSize="10"
+                  fontWeight={500}
+                >
+                  {level}
+                </text>
+              );
+            })}
+            {/* Skill labels - positioned further out and to the right to avoid grid number labels */}
             {skills.map((skill, index) => {
               const angle = index * angleStep - Math.PI / 2;
-              const labelRadius = radius + 28;
-              const x = center + Math.cos(angle) * labelRadius;
+              // Increase label radius to move labels further out
+              // For the first skill (top), move it even further and to the right to avoid number 100
+              const baseLabelRadius = radius + 32;
+              const labelRadius = index === 0 ? baseLabelRadius + 6 : baseLabelRadius;
+              // For top skill, shift to the right to avoid number 100
+              const offsetX = index === 0 ? 10 : 0;
+              const x = center + Math.cos(angle) * labelRadius + offsetX;
               const y = center + Math.sin(angle) * labelRadius;
               return (
                 <text
@@ -154,6 +178,25 @@ const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (noWrapper) {
+    return <div className="relative">{content}</div>;
+  }
+
+  return (
+    <motion.div
+      className="relative rounded-3xl p-6 bg-white border border-slate-200 shadow-lg"
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.5 }}
+    >
+      <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <span className="text-xl">📊</span>
+        Biểu đồ Kỹ năng
+      </h3>
+      {content}
     </motion.div>
   );
 };

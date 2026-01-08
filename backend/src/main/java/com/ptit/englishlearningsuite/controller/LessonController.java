@@ -31,8 +31,34 @@ public class LessonController {
     private LessonRepository lessonRepository;
 
     @GetMapping
-    public List<LessonSummaryDTO> getAllLessons() {
-        return lessonService.getAllLessons();
+    public ResponseEntity<?> getAllLessons(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        List<LessonSummaryDTO> allLessons = lessonService.getAllLessons();
+        
+        // Nếu không có pagination params, trả về array như cũ (backward compatible)
+        if (page == null && size == null) {
+            return ResponseEntity.ok(allLessons);
+        }
+        
+        // Có pagination params, trả về object với pagination info
+        int pageNum = page != null ? page : 0;
+        int sizeNum = size != null ? size : 10;
+        int total = allLessons.size();
+        int start = pageNum * sizeNum;
+        int end = Math.min(start + sizeNum, total);
+        List<LessonSummaryDTO> paginatedLessons = start < total 
+                ? allLessons.subList(start, end)
+                : new java.util.ArrayList<>();
+        
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("lessons", paginatedLessons);
+        response.put("total", total);
+        response.put("page", pageNum);
+        response.put("size", sizeNum);
+        response.put("totalPages", (int) Math.ceil((double) total / sizeNum));
+        
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")
