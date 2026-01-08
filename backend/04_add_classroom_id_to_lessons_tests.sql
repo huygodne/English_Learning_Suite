@@ -1,16 +1,5 @@
--- ============================================================
--- Migration: Thêm cột classroom_id vào bảng lessons và tests
--- Mục đích: Để các lớp học có thể độc lập với nhau
--- An toàn: Script này có thể chạy nhiều lần mà không gây lỗi
--- ============================================================
-
 USE `englishwebsite`;
 
--- ============================================================
--- XỬ LÝ BẢNG LESSONS
--- ============================================================
-
--- Kiểm tra và thêm cột classroom_id vào bảng lessons
 SET @col_exists = (
     SELECT COUNT(*) 
     FROM INFORMATION_SCHEMA.COLUMNS 
@@ -27,7 +16,6 @@ PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
--- Kiểm tra và thêm index
 SET @idx_exists = (
     SELECT COUNT(*) 
     FROM INFORMATION_SCHEMA.STATISTICS 
@@ -44,7 +32,6 @@ PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
--- Kiểm tra và thêm foreign key constraint
 SET @fk_exists = (
     SELECT COUNT(*) 
     FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE 
@@ -61,11 +48,6 @@ PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
--- ============================================================
--- XỬ LÝ BẢNG TESTS
--- ============================================================
-
--- Kiểm tra và thêm cột classroom_id vào bảng tests
 SET @col_exists = (
     SELECT COUNT(*) 
     FROM INFORMATION_SCHEMA.COLUMNS 
@@ -82,7 +64,6 @@ PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
--- Kiểm tra và thêm index
 SET @idx_exists = (
     SELECT COUNT(*) 
     FROM INFORMATION_SCHEMA.STATISTICS 
@@ -99,7 +80,6 @@ PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
--- Kiểm tra và thêm foreign key constraint
 SET @fk_exists = (
     SELECT COUNT(*) 
     FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE 
@@ -115,9 +95,5 @@ SET @sql = IF(@fk_exists = 0,
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
-
--- ============================================================
--- HOÀN TẤT
--- ============================================================
 
 SELECT '✓ Migration completed: classroom_id has been added to lessons and tests tables' AS Status;

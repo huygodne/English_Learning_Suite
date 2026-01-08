@@ -28,9 +28,9 @@ SET FOREIGN_KEY_CHECKS = 0;
     -- ============================================================
     -- BƯỚC 2: TẠO TÀI KHOẢN MẪU
     -- ============================================================
-    INSERT INTO accounts (id, username, password, full_name, role, elo_rating, grammar_proficiency, vocab_proficiency, listening_proficiency) VALUES
-    (1, 'admin', '$2a$10$Qktiagu59ee0qVAUE5O8KOQRDUIyevteKYhr6xcrpyDkTInGK9I/6', 'Administrator', 'ADMIN', 1500, 0.0, 0.0, 0.0),
-    (2, 'testuser', '$2a$10$g.jV/nAGUS2yY.4qBNo5fedTfXG9nprb3s1gMCXtE7gdwOBweVjCe', 'Test User', 'USER', 1500, 0.0, 0.0, 0.0),
+    INSERT INTO accounts (id, username, password, full_name, role, elo_rating, grammar_proficiency, vocab_proficiency, listening_proficiency, email) VALUES
+        (1, 'admin', '$2a$10$Qktiagu59ee0qVAUE5O8KOQRDUIyevteKYhr6xcrpyDkTInGK9I/6', 'Administrator', 'ADMIN', 1500, 0.0, 0.0, 0.0, "admin@gmail.com"),
+        (2, 'testuser', '$2a$10$g.jV/nAGUS2yY.4qBNo5fedTfXG9nprb3s1gMCXtE7gdwOBweVjCe', 'Test User', 'USER', 1500, 0.0, 0.0, 0.0, "testuser@gmail.com");
 
     -- ============================================================
     -- BƯỚC 3: TẠO 25 BÀI HỌC VỚI ĐẦY ĐỦ TRƯỜNG RECOMMENDATION
