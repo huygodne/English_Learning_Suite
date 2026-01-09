@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.*;
 
@@ -138,12 +139,23 @@ public class LessonAIService {
     }
     
     private LessonAnalysisResult analyzeWithGemini(Lesson lesson) {
+        System.out.println("LessonAIService.analyzeWithGemini - Starting analysis for lesson ID: " + lesson.getId());
+        
         if (apiKey == null || apiKey.trim().isEmpty() || apiKey.equals("YOUR_API_KEY_HERE")) {
+            System.err.println("LessonAIService.analyzeWithGemini - ERROR: Gemini API key not configured");
             throw new RuntimeException("Gemini API key not configured");
+        }
+        
+        if (apiUrl == null || apiUrl.trim().isEmpty()) {
+            System.err.println("LessonAIService.analyzeWithGemini - ERROR: Gemini API URL not configured");
+            throw new RuntimeException("Gemini API URL not configured");
         }
         
         String prompt = buildPrompt(lesson);
         String fullApiUrl = apiUrl + "?key=" + apiKey;
+        
+        System.out.println("LessonAIService.analyzeWithGemini - API URL: " + apiUrl);
+        System.out.println("LessonAIService.analyzeWithGemini - Prompt length: " + prompt.length() + " characters");
         
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -159,26 +171,57 @@ public class LessonAIService {
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
         
         try {
+            System.out.println("LessonAIService.analyzeWithGemini - Sending request to Gemini API...");
             Map<String, Object> response = restTemplate.postForObject(fullApiUrl, entity, Map.class);
             
-            if (response != null && response.containsKey("error")) {
+            if (response == null) {
+                System.err.println("LessonAIService.analyzeWithGemini - ERROR: Response is null");
+                throw new RuntimeException("Gemini API returned null response");
+            }
+            
+            System.out.println("LessonAIService.analyzeWithGemini - Response received, keys: " + response.keySet());
+            
+            if (response.containsKey("error")) {
+                System.err.println("LessonAIService.analyzeWithGemini - ERROR: " + response.get("error"));
                 throw new RuntimeException("Gemini API error: " + response.get("error"));
             }
             
-            if (response != null && response.containsKey("candidates")) {
+            if (response.containsKey("candidates")) {
                 List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.get("candidates");
+                System.out.println("LessonAIService.analyzeWithGemini - Found " + candidates.size() + " candidates");
+                
                 if (!candidates.isEmpty()) {
                     Map<String, Object> contentResponse = (Map<String, Object>) candidates.get(0).get("content");
-                    List<Map<String, Object>> parts = (List<Map<String, Object>>) contentResponse.get("parts");
-                    if (!parts.isEmpty()) {
-                        String rawText = (String) parts.get(0).get("text");
-                        String jsonText = extractJsonObject(rawText);
-                        return parseAndValidate(jsonText);
+                    if (contentResponse == null) {
+                        System.err.println("LessonAIService.analyzeWithGemini - ERROR: Content is null in candidate");
+                        throw new RuntimeException("Invalid response format: content is null");
                     }
+                    
+                    List<Map<String, Object>> parts = (List<Map<String, Object>>) contentResponse.get("parts");
+                    if (parts == null || parts.isEmpty()) {
+                        System.err.println("LessonAIService.analyzeWithGemini - ERROR: Parts is null or empty");
+                        throw new RuntimeException("Invalid response format: parts is null or empty");
+                    }
+                    
+                    String rawText = (String) parts.get(0).get("text");
+                    System.out.println("LessonAIService.analyzeWithGemini - Raw text received: " + (rawText != null ? rawText.substring(0, Math.min(200, rawText.length())) + "..." : "null"));
+                    
+                    String jsonText = extractJsonObject(rawText);
+                    System.out.println("LessonAIService.analyzeWithGemini - Extracted JSON: " + jsonText);
+                    
+                    LessonAnalysisResult result = parseAndValidate(jsonText);
+                    System.out.println("LessonAIService.analyzeWithGemini - Analysis result: difficulty=" + 
+                        result.getDifficultyRating() + ", grammar=" + result.getGrammarWeight() + 
+                        ", vocab=" + result.getVocabWeight() + ", listening=" + result.getListeningWeight());
+                    return result;
                 }
             }
+            
+            System.err.println("LessonAIService.analyzeWithGemini - ERROR: Invalid response format, no candidates found");
             throw new RuntimeException("Invalid response format from Gemini API");
         } catch (Exception e) {
+            System.err.println("LessonAIService.analyzeWithGemini - EXCEPTION: " + e.getMessage());
+            e.printStackTrace();
             log.error("Error calling Gemini API", e);
             throw new RuntimeException("Failed to analyze lesson with Gemini API", e);
         }
@@ -243,22 +286,102 @@ public class LessonAIService {
         int difficultyVariation = lesson.getLessonNumber() * 20;
         result.setDifficultyRating(Math.min(2500, baseDifficulty + difficultyVariation));
         
-        int vocabCount = lesson.getVocabularies() != null ? lesson.getVocabularies().size() : 0;
-        int grammarCount = lesson.getGrammars() != null ? lesson.getGrammars().size() : 0;
-        int conversationCount = lesson.getConversations() != null ? lesson.getConversations().size() : 0;
-        int questionCount = lesson.getPracticeQuestions() != null ? lesson.getPracticeQuestions().size() : 0;
+        // Tính trọng số dựa trên nội dung thực tế thay vì chỉ số lượng
+        // Điều này giúp tạo ra trọng số đa dạng hơn cho các bài học
         
-        int totalContent = vocabCount + grammarCount + conversationCount + questionCount;
-        if (totalContent == 0) {
+        // 1. Grammar weight: Dựa trên tổng độ dài của explanations
+        double grammarScore = 0.0;
+        if (lesson.getGrammars() != null) {
+            for (var grammar : lesson.getGrammars()) {
+                int explanationLength = 0;
+                if (grammar.getExplanationEnglish() != null) {
+                    explanationLength += grammar.getExplanationEnglish().length();
+                }
+                if (grammar.getExplanationVietnamese() != null) {
+                    explanationLength += grammar.getExplanationVietnamese().length();
+                }
+                // Mỗi grammar point có base score 100 + độ dài explanation
+                grammarScore += 100.0 + explanationLength * 0.1;
+            }
+        }
+        
+        // 2. Vocab weight: Dựa trên số lượng và độ dài example sentences
+        double vocabScore = 0.0;
+        if (lesson.getVocabularies() != null) {
+            for (var vocab : lesson.getVocabularies()) {
+                int exampleLength = 0;
+                if (vocab.getExampleSentenceEnglish() != null) {
+                    exampleLength += vocab.getExampleSentenceEnglish().length();
+                }
+                if (vocab.getExampleSentenceVietnamese() != null) {
+                    exampleLength += vocab.getExampleSentenceVietnamese().length();
+                }
+                // Mỗi vocabulary có base score 50 + độ dài example
+                vocabScore += 50.0 + exampleLength * 0.15;
+                // Thêm điểm cho word length (từ dài hơn = phức tạp hơn)
+                if (vocab.getWordEnglish() != null) {
+                    vocabScore += vocab.getWordEnglish().length() * 2.0;
+                }
+            }
+        }
+        
+        // 3. Listening weight: Dựa trên số conversations, số câu, và độ dài text
+        double listeningScore = 0.0;
+        if (lesson.getConversations() != null) {
+            for (var conversation : lesson.getConversations()) {
+                // Base score cho mỗi conversation
+                listeningScore += 150.0;
+                
+                // Thêm điểm cho số câu và độ dài text
+                if (conversation.getSentences() != null) {
+                    for (var sentence : conversation.getSentences()) {
+                        int sentenceLength = 0;
+                        if (sentence.getTextEnglish() != null) {
+                            sentenceLength += sentence.getTextEnglish().length();
+                        }
+                        if (sentence.getTextVietnamese() != null) {
+                            sentenceLength += sentence.getTextVietnamese().length();
+                        }
+                        // Mỗi câu có base score 30 + độ dài
+                        listeningScore += 30.0 + sentenceLength * 0.2;
+                    }
+                }
+                
+                // Thêm điểm nếu có audio
+                if (conversation.getAudioUrl() != null && !conversation.getAudioUrl().trim().isEmpty()) {
+                    listeningScore += 50.0;
+                }
+            }
+        }
+        
+        // Thêm practice questions vào listening score
+        if (lesson.getPracticeQuestions() != null) {
+            listeningScore += lesson.getPracticeQuestions().size() * 40.0;
+        }
+        
+        // Tính tổng score
+        double totalScore = grammarScore + vocabScore + listeningScore;
+        
+        if (totalScore == 0) {
+            // Nếu không có nội dung, dùng giá trị mặc định
             result.setGrammarWeight(0.33);
             result.setVocabWeight(0.33);
             result.setListeningWeight(0.34);
         } else {
-            result.setGrammarWeight((double) grammarCount / totalContent);
-            result.setVocabWeight((double) vocabCount / totalContent);
-            result.setListeningWeight((double) (conversationCount + questionCount) / totalContent);
+            // Tính trọng số dựa trên tỷ lệ score
+            result.setGrammarWeight(grammarScore / totalScore);
+            result.setVocabWeight(vocabScore / totalScore);
+            result.setListeningWeight(listeningScore / totalScore);
             result.normalize(); // Đảm bảo tổng = 1.0
         }
+        
+        System.out.println("LessonAIService.analyzeWithRules - Lesson ID: " + lesson.getId() + 
+            ", GrammarScore: " + grammarScore + 
+            ", VocabScore: " + vocabScore + 
+            ", ListeningScore: " + listeningScore +
+            ", Weights: grammar=" + result.getGrammarWeight() + 
+            ", vocab=" + result.getVocabWeight() + 
+            ", listening=" + result.getListeningWeight());
         
         return result;
     }
@@ -279,12 +402,24 @@ public class LessonAIService {
         );
     }
     
+    @Transactional
     public void applyAnalysisResult(Lesson lesson, LessonAnalysisResult result) {
-        lesson.setDifficultyRating(result.getDifficultyRating());
-        lesson.setGrammarWeight(result.getGrammarWeight());
-        lesson.setVocabWeight(result.getVocabWeight());
-        lesson.setListeningWeight(result.getListeningWeight());
-        lessonRepository.save(lesson);
+        // Reload lesson to ensure it's a managed entity
+        Lesson managedLesson = lessonRepository.findById(lesson.getId())
+                .orElseThrow(() -> new RuntimeException("Lesson not found with id: " + lesson.getId()));
+        
+        managedLesson.setDifficultyRating(result.getDifficultyRating());
+        managedLesson.setGrammarWeight(result.getGrammarWeight());
+        managedLesson.setVocabWeight(result.getVocabWeight());
+        managedLesson.setListeningWeight(result.getListeningWeight());
+        lessonRepository.save(managedLesson);
+        
+        log.info("Applied AI analysis to lesson {}: difficulty={}, grammar={}, vocab={}, listening={}", 
+                managedLesson.getId(), 
+                result.getDifficultyRating(),
+                result.getGrammarWeight(),
+                result.getVocabWeight(),
+                result.getListeningWeight());
     }
     
     private static class ValidationException extends RuntimeException {

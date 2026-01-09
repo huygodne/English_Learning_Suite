@@ -78,23 +78,115 @@ public class LessonController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public ResponseEntity<?> createLesson(@RequestBody LessonRequestDTO request) {
-        var lesson = lessonService.createLesson(request);
-
-        if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
+        try {
+            System.out.println("========================================");
+            System.out.println("LessonController.createLesson - ENTRY POINT");
+            System.out.println("Request received: name=" + request.getName() + 
+                ", analyzeWithAI=" + request.getAnalyzeWithAI() + 
+                ", lessonNumber=" + request.getLessonNumber() + 
+                ", level=" + request.getLevel());
+            System.out.println("Vocabularies count: " + (request.getVocabularies() != null ? request.getVocabularies().size() : 0));
+            System.out.println("Grammars count: " + (request.getGrammars() != null ? request.getGrammars().size() : 0));
+            System.out.println("Conversations count: " + (request.getConversations() != null ? request.getConversations().size() : 0));
+            
+            // Log authentication info
             try {
-                LessonAnalysisResult analysis = lessonAIService.analyzeLesson(lesson);
-
-                if (isDefaultAnalysis(analysis)) {
-                    analysis = lessonAIService.analyzeWithRules(lesson);
+                org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null) {
+                    System.out.println("Authentication: " + auth.getName() + ", Authorities: " + auth.getAuthorities());
+                } else {
+                    System.err.println("WARNING: No authentication found in SecurityContext!");
                 }
-
-                lessonAIService.applyAnalysisResult(lesson, analysis);
             } catch (Exception e) {
-                System.err.println("Phân tích AI đã thất bại trong bài học " + lesson.getId() + ": " + e.getMessage());
+                System.err.println("Error getting authentication: " + e.getMessage());
             }
-        }
+            
+            var lesson = lessonService.createLesson(request);
+            System.out.println("createLesson - Lesson created successfully: ID=" + lesson.getId());
 
-        return ResponseEntity.ok(lessonService.getLessonById(lesson.getId()));
+            // Phân tích AI nếu được yêu cầu
+            if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
+                System.out.println("createLesson - Starting AI analysis for lesson " + lesson.getId());
+                try {
+                    LessonAnalysisResult analysis = lessonAIService.analyzeLesson(lesson);
+                    System.out.println("createLesson - AI analysis completed: difficulty=" + 
+                        analysis.getDifficultyRating() + ", grammar=" + analysis.getGrammarWeight() + 
+                        ", vocab=" + analysis.getVocabWeight() + ", listening=" + analysis.getListeningWeight());
+
+                    if (isDefaultAnalysis(analysis)) {
+                        System.out.println("createLesson - AI returned default values, using rule-based analysis");
+                        analysis = lessonAIService.analyzeWithRules(lesson);
+                    }
+
+                    lessonAIService.applyAnalysisResult(lesson, analysis);
+                    System.out.println("createLesson - AI analysis applied successfully");
+                } catch (Exception e) {
+                    System.err.println("createLesson - AI analysis failed for lesson " + lesson.getId() + ": " + e.getMessage());
+                    e.printStackTrace();
+                    // Vẫn tiếp tục với rule-based analysis
+                    try {
+                        LessonAnalysisResult fallbackAnalysis = lessonAIService.analyzeWithRules(lesson);
+                        lessonAIService.applyAnalysisResult(lesson, fallbackAnalysis);
+                        System.out.println("createLesson - Applied rule-based analysis as fallback");
+                    } catch (Exception fallbackError) {
+                        System.err.println("createLesson - Fallback analysis also failed: " + fallbackError.getMessage());
+                    }
+                }
+            } else {
+                System.out.println("createLesson - AI analysis not requested, skipping");
+            }
+
+            // Lấy lesson details
+            LessonDetailDTO result = null;
+            try {
+                result = lessonService.getLessonById(lesson.getId());
+                System.out.println("LessonController.createLesson - SUCCESS: Lesson ID=" + lesson.getId() + 
+                    ", Name=" + result.getName());
+            } catch (Exception e) {
+                System.err.println("LessonController.createLesson - Error getting lesson details: " + e.getMessage());
+                e.printStackTrace();
+                // Tạo DTO đơn giản từ lesson entity
+                result = new LessonDetailDTO();
+                result.setId(lesson.getId());
+                result.setName(lesson.getName());
+                result.setLessonNumber(lesson.getLessonNumber());
+                result.setLevel(lesson.getLevel());
+            }
+            
+            // Log lesson details từ database
+            try {
+                Lesson savedLesson = lessonRepository.findById(lesson.getId()).orElse(null);
+                if (savedLesson != null) {
+                    System.out.println("LessonController.createLesson - Lesson details from DB: " +
+                        "Difficulty=" + savedLesson.getDifficultyRating() +
+                        ", GrammarWeight=" + savedLesson.getGrammarWeight() +
+                        ", VocabWeight=" + savedLesson.getVocabWeight() +
+                        ", ListeningWeight=" + savedLesson.getListeningWeight() +
+                        ", IsActive=" + savedLesson.getIsActive());
+                } else {
+                    System.err.println("LessonController.createLesson - WARNING: Lesson not found in DB after creation! ID=" + lesson.getId());
+                }
+            } catch (Exception e) {
+                System.err.println("LessonController.createLesson - Error loading lesson from DB: " + e.getMessage());
+            }
+            
+            System.out.println("========================================");
+            return ResponseEntity.ok(result);
+        } catch (RuntimeException e) {
+            System.err.println("========================================");
+            System.err.println("LessonController.createLesson - RuntimeException: " + e.getMessage());
+            e.printStackTrace();
+            System.err.println("========================================");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Lỗi khi tạo bài học: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("========================================");
+            System.err.println("LessonController.createLesson - Exception: " + e.getMessage());
+            e.printStackTrace();
+            System.err.println("========================================");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi máy chủ: " + e.getMessage());
+        }
     }
 
     @PutMapping("/{id}")
@@ -104,15 +196,19 @@ public class LessonController {
 
         if (Boolean.TRUE.equals(request.getAnalyzeWithAI())) {
             try {
+                System.out.println("Bắt đầu phân tích AI cho bài học ID: " + lesson.getId());
                 LessonAnalysisResult analysis = lessonAIService.analyzeLesson(lesson);
 
                 if (isDefaultAnalysis(analysis)) {
+                    System.out.println("Kết quả phân tích AI là mặc định, chuyển sang phân tích theo quy tắc");
                     analysis = lessonAIService.analyzeWithRules(lesson);
                 }
 
                 lessonAIService.applyAnalysisResult(lesson, analysis);
+                System.out.println("Phân tích AI hoàn tất cho bài học ID: " + lesson.getId());
             } catch (Exception e) {
                 System.err.println("Phân tích AI đã thất bại trong bài học " + lesson.getId() + ": " + e.getMessage());
+                e.printStackTrace();
             }
         }
 

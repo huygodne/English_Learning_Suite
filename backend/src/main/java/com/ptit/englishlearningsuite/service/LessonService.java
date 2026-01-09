@@ -213,8 +213,12 @@ public class LessonService {
 
     @Transactional
     public Lesson createLesson(LessonRequestDTO req) {
+        System.out.println("LessonService.createLesson - Starting: name=" + req.getName() + 
+            ", lessonNumber=" + req.getLessonNumber() + ", level=" + req.getLevel());
+        
         // Validate tên bài học
         if (req.getName() == null || req.getName().trim().isEmpty()) {
+            System.err.println("LessonService.createLesson - Validation failed: name is empty");
             throw new RuntimeException("Vui lòng nhập tên bài học");
         }
         
@@ -223,14 +227,21 @@ public class LessonService {
         boolean hasGrammars = req.getGrammars() != null && !req.getGrammars().isEmpty();
         boolean hasConversations = req.getConversations() != null && !req.getConversations().isEmpty();
         
+        System.out.println("LessonService.createLesson - Content check: vocabularies=" + hasVocabularies + 
+            ", grammars=" + hasGrammars + ", conversations=" + hasConversations);
+        
         if (!hasVocabularies && !hasGrammars && !hasConversations) {
+            System.err.println("LessonService.createLesson - Validation failed: no content provided");
             throw new RuntimeException("Vui lòng thêm ít nhất một trong: Từ vựng, Ngữ pháp, hoặc Hội thoại");
         }
         
         Account currentAccount = null;
         try {
             currentAccount = SecurityUtils.getAuthenticatedAccount();
+            System.out.println("LessonService.createLesson - Authenticated account: " + 
+                (currentAccount != null ? currentAccount.getUsername() + " (role: " + currentAccount.getRole() + ")" : "NULL"));
         } catch (RuntimeException e) {
+            System.out.println("LessonService.createLesson - No authenticated account: " + e.getMessage());
         }
 
         Lesson lesson = new Lesson();
@@ -238,24 +249,31 @@ public class LessonService {
         lesson.setLessonNumber(req.getLessonNumber());
         lesson.setLevel(req.getLevel());
         lesson.setAudioUrl(req.getAudioUrl());
+        lesson.setIsActive(true); // Đảm bảo lesson được active mặc định
         
         if (currentAccount != null) {
             String role = currentAccount.getRole() != null ? currentAccount.getRole().toUpperCase().trim() : "USER";
+            System.out.println("LessonService.createLesson - Processing role: " + role);
             if ("TEACHER".equals(role)) {
                 lesson.setTeacher(currentAccount);
                 lesson.setIsPrivate(true);
+                System.out.println("LessonService.createLesson - Set as teacher lesson (private)");
             } else if ("ADMIN".equals(role)) {
                 lesson.setTeacher(null);
                 lesson.setIsPrivate(req.getIsPrivate() != null ? req.getIsPrivate() : false);
+                System.out.println("LessonService.createLesson - Set as admin lesson (isPrivate=" + lesson.getIsPrivate() + ")");
             } else {
                 lesson.setIsPrivate(false);
+                System.out.println("LessonService.createLesson - Set as public lesson (user role)");
             }
         } else {
             lesson.setTeacher(null);
             lesson.setIsPrivate(false);
+            System.out.println("LessonService.createLesson - Set as public lesson (no auth)");
         }
         
         if (req.getClassroomId() != null) {
+            System.out.println("LessonService.createLesson - Assigning to classroom: " + req.getClassroomId());
             Classroom classroom = classroomRepository.findById(req.getClassroomId())
                     .orElseThrow(() -> new RuntimeException("Classroom not found with id: " + req.getClassroomId()));
             // Kiểm tra quyền: chỉ giáo viên của lớp mới có thể gán bài học cho lớp đó
@@ -270,20 +288,24 @@ public class LessonService {
         
         Lesson savedLesson = lessonRepository.save(lesson);
         
-        System.out.println("createLesson - Saved lesson: ID=" + savedLesson.getId() +
+        System.out.println("LessonService.createLesson - Saved lesson: ID=" + savedLesson.getId() +
             ", Name=" + savedLesson.getName() + 
             ", isPrivate=" + savedLesson.getIsPrivate() + 
+            ", isActive=" + savedLesson.getIsActive() +
             ", Teacher=" + (savedLesson.getTeacher() != null ? savedLesson.getTeacher().getId() + " (" + savedLesson.getTeacher().getUsername() + ")" : "NULL"));
 
-        if (req.getVocabularies() != null) {
+        if (req.getVocabularies() != null && !req.getVocabularies().isEmpty()) {
+            System.out.println("LessonService.createLesson - Saving " + req.getVocabularies().size() + " vocabularies");
             int vocabIndex = 0;
             for (VocabularyDTO vDto : req.getVocabularies()) {
                 vocabIndex++;
                 // Validate từ vựng
                 if (vDto.getWordEnglish() == null || vDto.getWordEnglish().trim().isEmpty()) {
+                    System.err.println("LessonService.createLesson - Vocabulary " + vocabIndex + " validation failed: wordEnglish is empty");
                     throw new RuntimeException("Từ vựng thứ " + vocabIndex + ": Vui lòng nhập từ tiếng Anh");
                 }
                 if (vDto.getVietnameseMeaning() == null || vDto.getVietnameseMeaning().trim().isEmpty()) {
+                    System.err.println("LessonService.createLesson - Vocabulary " + vocabIndex + " validation failed: vietnameseMeaning is empty");
                     throw new RuntimeException("Từ vựng thứ " + vocabIndex + ": Vui lòng nhập nghĩa tiếng Việt");
                 }
                 
@@ -296,11 +318,16 @@ public class LessonService {
                 v.setExampleSentenceVietnamese(vDto.getExampleSentenceVietnamese());
                 v.setImageUrl(vDto.getImageUrl());
                 v.setAudioUrl(vDto.getAudioUrl());
-                vocabularyRepository.save(v);
+                Vocabulary savedVocab = vocabularyRepository.save(v);
+                System.out.println("LessonService.createLesson - Saved vocabulary " + vocabIndex + ": ID=" + savedVocab.getId() + ", word=" + savedVocab.getWordEnglish());
             }
+            System.out.println("LessonService.createLesson - All vocabularies saved successfully");
+        } else {
+            System.out.println("LessonService.createLesson - No vocabularies to save");
         }
 
-        if (req.getGrammars() != null) {
+        if (req.getGrammars() != null && !req.getGrammars().isEmpty()) {
+            System.out.println("LessonService.createLesson - Saving " + req.getGrammars().size() + " grammars");
             int grammarIndex = 0;
             for (GrammarDTO gDto : req.getGrammars()) {
                 grammarIndex++;
@@ -308,6 +335,7 @@ public class LessonService {
                 boolean hasEnglish = gDto.getExplanationEnglish() != null && !gDto.getExplanationEnglish().trim().isEmpty();
                 boolean hasVietnamese = gDto.getExplanationVietnamese() != null && !gDto.getExplanationVietnamese().trim().isEmpty();
                 if (!hasEnglish && !hasVietnamese) {
+                    System.err.println("LessonService.createLesson - Grammar " + grammarIndex + " validation failed: no explanation");
                     throw new RuntimeException("Ngữ pháp thứ " + grammarIndex + ": Vui lòng nhập giải thích bằng tiếng Anh hoặc tiếng Việt");
                 }
                 
@@ -315,19 +343,26 @@ public class LessonService {
                 g.setLesson(savedLesson);
                 g.setExplanationEnglish(gDto.getExplanationEnglish());
                 g.setExplanationVietnamese(gDto.getExplanationVietnamese());
-                grammarRepository.save(g);
+                Grammar savedGrammar = grammarRepository.save(g);
+                System.out.println("LessonService.createLesson - Saved grammar " + grammarIndex + ": ID=" + savedGrammar.getId());
             }
+            System.out.println("LessonService.createLesson - All grammars saved successfully");
+        } else {
+            System.out.println("LessonService.createLesson - No grammars to save");
         }
 
-        if (req.getConversations() != null) {
+        if (req.getConversations() != null && !req.getConversations().isEmpty()) {
+            System.out.println("LessonService.createLesson - Saving " + req.getConversations().size() + " conversations");
             int convIndex = 0;
             for (LessonRequestDTO.ConversationRequestDTO cDto : req.getConversations()) {
                 convIndex++;
                 // Validate hội thoại
                 if (cDto.getTitle() == null || cDto.getTitle().trim().isEmpty()) {
+                    System.err.println("LessonService.createLesson - Conversation " + convIndex + " validation failed: title is empty");
                     throw new RuntimeException("Hội thoại thứ " + convIndex + ": Vui lòng nhập tiêu đề");
                 }
                 if (cDto.getSentences() == null || cDto.getSentences().isEmpty()) {
+                    System.err.println("LessonService.createLesson - Conversation " + convIndex + " validation failed: no sentences");
                     throw new RuntimeException("Hội thoại thứ " + convIndex + ": Vui lòng thêm ít nhất một câu");
                 }
                 
@@ -336,6 +371,7 @@ public class LessonService {
                 conv.setTitle(cDto.getTitle());
                 conv.setAudioUrl(cDto.getAudioUrl());
                 Conversation savedConv = conversationRepository.save(conv);
+                System.out.println("LessonService.createLesson - Saved conversation " + convIndex + ": ID=" + savedConv.getId() + ", title=" + savedConv.getTitle());
 
                 int sentenceIndex = 0;
                 for (LessonRequestDTO.SentenceRequestDTO sDto : cDto.getSentences()) {
@@ -343,6 +379,7 @@ public class LessonService {
                     boolean hasEnglish = sDto.getTextEnglish() != null && !sDto.getTextEnglish().trim().isEmpty();
                     boolean hasVietnamese = sDto.getTextVietnamese() != null && !sDto.getTextVietnamese().trim().isEmpty();
                     if (!hasEnglish && !hasVietnamese) {
+                        System.err.println("LessonService.createLesson - Conversation " + convIndex + ", sentence " + sentenceIndex + " validation failed: no content");
                         throw new RuntimeException("Hội thoại thứ " + convIndex + ", câu thứ " + sentenceIndex + ": Vui lòng nhập nội dung bằng tiếng Anh hoặc tiếng Việt");
                     }
                     
@@ -351,10 +388,19 @@ public class LessonService {
                     s.setCharacterName(sDto.getCharacterName());
                     s.setTextEnglish(sDto.getTextEnglish());
                     s.setTextVietnamese(sDto.getTextVietnamese());
-                    sentenceRepository.save(s);
+                    Sentence savedSentence = sentenceRepository.save(s);
+                    System.out.println("LessonService.createLesson - Saved sentence " + sentenceIndex + " in conversation " + convIndex + ": ID=" + savedSentence.getId());
                 }
             }
+            System.out.println("LessonService.createLesson - All conversations saved successfully");
+        } else {
+            System.out.println("LessonService.createLesson - No conversations to save");
         }
+
+        System.out.println("LessonService.createLesson - Completed successfully: ID=" + savedLesson.getId() + 
+            ", Total vocabularies=" + (req.getVocabularies() != null ? req.getVocabularies().size() : 0) +
+            ", Total grammars=" + (req.getGrammars() != null ? req.getGrammars().size() : 0) +
+            ", Total conversations=" + (req.getConversations() != null ? req.getConversations().size() : 0));
 
         return savedLesson;
     }
