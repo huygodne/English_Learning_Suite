@@ -58,7 +58,7 @@ public class LessonAIService {
         
         The JSON object MUST have exactly these fields:
         {
-          "difficulty_rating": <integer between 1000 and 2500>,
+          "difficulty_rating": <integer between 1000 and 1600>,
           "grammar_weight": <float between 0.0 and 1.0>,
           "vocab_weight": <float between 0.0 and 1.0>,
           "listening_weight": <float between 0.0 and 1.0>
@@ -72,11 +72,10 @@ public class LessonAIService {
         
         Guidelines:
         - difficulty_rating: Based on grammar complexity, number of new vocabulary items, and dialogue length.
-          + Level 1 (basic):    1100-1300
-          + Level 2 (medium):   1300-1500
-          + Level 3 (advanced): 1500-1700
-          + Level 4 (expert):   1700-2000
-          + Level 5 (master):   2000-2500
+          + Level 1 (basic):    1000-1200
+          + Level 2 (medium):   1200-1400
+          + Level 3 (advanced): 1400-1600
+          
         - weights:
           + If lesson focuses on grammar → grammar_weight higher.
           + If many new words → vocab_weight higher.

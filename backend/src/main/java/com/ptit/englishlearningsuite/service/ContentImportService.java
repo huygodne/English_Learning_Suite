@@ -1,5 +1,6 @@
 package com.ptit.englishlearningsuite.service;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ptit.englishlearningsuite.dto.AIImportLessonDTO;
@@ -34,7 +35,8 @@ public class ContentImportService {
     @Value("${gemini.api.url2}")
     private String apiUrl;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     private static final String LESSON_IMPORT_PROMPT = """
         You are a strict educational content extractor.
@@ -69,6 +71,7 @@ public class ContentImportService {
         IMPORTANT: 
         - If you find vocabulary but no grammar, leave "grammars": []. 
         - Do not hallucinate. Only extract what is in the text.
+        - If the text DOES NOT have phonetic spelling, you MUST generate the standard IPA transcription (e.g., /həˈləʊ/) for that word.
         """;
 
     private static final String TEST_IMPORT_PROMPT = """
@@ -234,7 +237,7 @@ public class ContentImportService {
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
-            log.error("Failed to parse JSON: {}", json);
+            log.error("Failed to parse JSON: " + json, e);
             throw new RuntimeException("Cấu trúc file PDF quá phức tạp hoặc AI không đọc được. Vui lòng thử file đơn giản hơn.");
         }
     }
