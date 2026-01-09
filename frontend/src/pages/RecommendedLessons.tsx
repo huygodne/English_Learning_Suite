@@ -572,12 +572,21 @@ const RecommendedLessons: React.FC = () => {
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {recommendedLessons.map((lesson, index) => {
-                const difficultyInfo = getDifficultyText(
-                  lesson.difficultyRating || 1500,
-                  userStats?.eloRating || 1500
-                );
-                const focusTag = getFocusTag(lesson);
-                const similarityPercent = ((lesson.similarity || 0) * 100).toFixed(1);
+                  const difficultyInfo = getDifficultyText(
+                    lesson.difficultyRating || 1500,
+                    userStats?.eloRating || 1500
+                  );
+                  const focusTag = getFocusTag(lesson);
+
+                  const userElo = userStats?.eloRating || 1500;
+                  const lessonElo = lesson.difficultyRating || 1500;
+                  const eloDiff = Math.abs(userElo - lessonElo);
+
+                  let calculatedPercent = 100 - (eloDiff * 0.25);
+
+                  calculatedPercent = Math.max(60, Math.min(99, calculatedPercent));
+
+                  const similarityPercent = Math.round(calculatedPercent);
 
                 return (
                   <motion.div
@@ -694,7 +703,7 @@ const RecommendedLessons: React.FC = () => {
                               </>
                             ) : (
                               <>
-                                <span>✓</span> Mô Phỏng ĐÚNG
+                                <span>✓</span> Đã thành thạo
                               </>
                             )}
                           </span>
@@ -718,7 +727,7 @@ const RecommendedLessons: React.FC = () => {
                               </>
                             ) : (
                               <>
-                                <span>✗</span> Mô Phỏng SAI
+                                <span>✗</span> Cần luyện thêm
                               </>
                             )}
                           </span>
