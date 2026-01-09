@@ -18,7 +18,7 @@ import java.util.function.Function;
 public class JwtUtil {
 
     private final SecretKey SECRET_KEY = Keys.hmacShaKeyFor(
-            "day_la_mot_chuoi_bi_mat_rat_dai_va_khong_the_doan_duoc_!@#$".getBytes(StandardCharsets.UTF_8)
+            "aW5kZXBlbmRlbnR0ZXN0b2ZmZXJub3RoaW5neW91bmdzd2VwdHNuYWtlcHVyZXNvdXQ=".getBytes(StandardCharsets.UTF_8)
     );
 
     public String extractUsername(String token) {
