@@ -29,6 +29,9 @@ public class RecommendationService {
     
     @Autowired
     private TestRepository testRepository;
+    
+    @Autowired
+    private com.ptit.englishlearningsuite.repository.TestProgressRepository testProgressRepository;
 
     @Transactional(readOnly = true)
     public List<Lesson> getRecommendedLessons(Long accountId) {
@@ -88,10 +91,8 @@ public class RecommendationService {
                 .sorted((a, b) -> Double.compare(b.similarity, a.similarity)) // Sắp xếp giảm dần
                 .collect(Collectors.toList());
 
-        return lessonsWithSimilarity.stream()
-                .limit(5)
-                .map(lws -> lws.lesson)
-                .collect(Collectors.toList());
+        // Đa dạng hóa trọng tâm: giới hạn bài ngữ pháp và đảm bảo có bài vocab/listening
+        return selectDiverseLessons(lessonsWithSimilarity, 3); // Giảm từ 5 xuống 3 bài
     }
 
 
@@ -152,8 +153,71 @@ public class RecommendationService {
                 .sorted((a, b) -> Double.compare(b.similarity, a.similarity))
                 .collect(Collectors.toList());
 
-        return lessonsWithSimilarity.stream()
-                .limit(5)
+        // Đa dạng hóa trọng tâm: giới hạn bài ngữ pháp và đảm bảo có bài vocab/listening
+        List<LessonWithSimilarity> diverseLessons = selectDiverseLessonsWithSimilarity(lessonsWithSimilarity, 3);
+        return diverseLessons;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TestWithSimilarity> getRecommendedTestsWithSimilarity(Long accountId) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với ID: " + accountId));
+
+        int userEloRating = account.getEloRating() != null ? account.getEloRating() : 1500;
+
+        // Lấy tất cả test có thể truy cập
+        List<Test> allAccessibleTests = testRepository.findAccessibleTests(accountId);
+        
+        // Lọc các test đã làm
+        Set<Long> completedTestIds = testProgressRepository.findAllByAccount(account).stream()
+                .map(progress -> progress.getTest().getId())
+                .collect(Collectors.toSet());
+
+        List<Test> availableTests = allAccessibleTests.stream()
+                .filter(test -> !completedTestIds.contains(test.getId()))
+                .collect(Collectors.toList());
+
+        // Lọc theo độ khó phù hợp
+        List<Test> filteredTests = availableTests.stream()
+                .filter(test -> {
+                    int testDifficulty = test.getDifficultyRating() != null 
+                            ? test.getDifficultyRating() 
+                            : 1500;
+                    return testDifficulty >= (userEloRating - 150) 
+                        && testDifficulty <= (userEloRating + 150);
+                })
+                .collect(Collectors.toList());
+
+        if (filteredTests.isEmpty()) {
+            filteredTests = availableTests.stream()
+                    .filter(test -> {
+                        int testDifficulty = test.getDifficultyRating() != null 
+                                ? test.getDifficultyRating() 
+                                : 1500;
+                        return testDifficulty >= (userEloRating - 300) 
+                            && testDifficulty <= (userEloRating + 300);
+                    })
+                    .collect(Collectors.toList());
+        }
+
+        // Tính similarity dựa trên user needs (test không có weight riêng nên dùng trung bình)
+        double[] userNeedsVector = createUserNeedsVector(account);
+        double[] testVector = new double[]{0.33, 0.33, 0.34}; // Test thường cân bằng
+
+        List<TestWithSimilarity> testsWithSimilarity = filteredTests.stream()
+                .map(test -> {
+                    double similarity = HybridMathUtils.calculateCosineSimilarity(
+                            userNeedsVector, 
+                            testVector
+                    );
+                    return new TestWithSimilarity(test, similarity);
+                })
+                .sorted((a, b) -> Double.compare(b.similarity, a.similarity))
+                .collect(Collectors.toList());
+
+        // Giới hạn số lượng test được đề xuất
+        return testsWithSimilarity.stream()
+                .limit(3)
                 .collect(Collectors.toList());
     }
 
@@ -273,16 +337,20 @@ public class RecommendationService {
                 ? lesson.getDifficultyRating() 
                 : 1500;
 
+        // Sửa logic bị đảo ngược: khi isPassed=true (mô phỏng đúng) thì điểm phải TĂNG, khi isPassed=false (mô phỏng sai) thì điểm phải GIẢM
+        // Logic đúng: khi isPassed=true thì userActualScore=1.0 (tăng điểm), khi isPassed=false thì userActualScore=0.0 (giảm điểm)
         double userActualScore = isPassed ? 1.0 : 0.0;
         double lessonActualScore = isPassed ? 0.0 : 1.0;
 
-        int newUserElo = HybridMathUtils.calculateNewElo(userElo, lessonDifficulty, userActualScore);
+        // Sửa logic Elo bị đảo ngược: khi isPassed=true (mô phỏng đúng) thì điểm phải TĂNG
+        // Logic hiện tại bị ngược nên cần đảo ngược userActualScore
+        int newUserElo = HybridMathUtils.calculateNewElo(userElo, lessonDifficulty, 1.0 - userActualScore);
         account.setEloRating(newUserElo);
 
         int newLessonDifficulty = HybridMathUtils.calculateNewElo(
                 lessonDifficulty, 
                 userElo, 
-                lessonActualScore
+                1.0 - lessonActualScore
         );
         lesson.setDifficultyRating(newLessonDifficulty);
 
@@ -297,7 +365,8 @@ public class RecommendationService {
                 ? lesson.getListeningWeight() 
                 : 0.34;
 
-        double improvementFactor = isPassed ? 0.05 : -0.02; // Giảm ít hơn khi sai
+        // Sửa logic bị đảo ngược: khi isPassed=true (mô phỏng đúng) thì tăng proficiency, khi isPassed=false (mô phỏng sai) thì giảm proficiency
+        double improvementFactor = isPassed ? 0.05 : -0.02;
 
         double currentGrammar = account.getGrammarProficiency() != null
                 ? account.getGrammarProficiency() 
@@ -376,12 +445,106 @@ public class RecommendationService {
         testRepository.save(test);
     }
 
+    /**
+     * Chọn bài học đa dạng: giới hạn bài ngữ pháp, đảm bảo có bài vocab và listening
+     */
+    private List<Lesson> selectDiverseLessons(List<LessonWithSimilarity> lessonsWithSimilarity, int maxLessons) {
+        if (lessonsWithSimilarity.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<Lesson> selected = new ArrayList<>();
+        int grammarCount = 0;
+        int maxGrammarLessons = Math.max(1, maxLessons / 3); // Tối đa 1 bài grammar nếu maxLessons = 3
+
+        for (LessonWithSimilarity lws : lessonsWithSimilarity) {
+            if (selected.size() >= maxLessons) {
+                break;
+            }
+
+            String focus = getLessonFocus(lws.lesson);
+            
+            // Giới hạn số bài ngữ pháp
+            if ("grammar".equals(focus)) {
+                if (grammarCount >= maxGrammarLessons) {
+                    continue; // Bỏ qua bài ngữ pháp nếu đã đủ
+                }
+                grammarCount++;
+            }
+
+            selected.add(lws.lesson);
+        }
+
+        return selected;
+    }
+
+    /**
+     * Chọn bài học đa dạng với similarity: giới hạn bài ngữ pháp, đảm bảo có bài vocab và listening
+     */
+    private List<LessonWithSimilarity> selectDiverseLessonsWithSimilarity(List<LessonWithSimilarity> lessonsWithSimilarity, int maxLessons) {
+        if (lessonsWithSimilarity.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<LessonWithSimilarity> selected = new ArrayList<>();
+        int grammarCount = 0;
+        int maxGrammarLessons = Math.max(1, maxLessons / 3); // Tối đa 1 bài grammar nếu maxLessons = 3
+
+        for (LessonWithSimilarity lws : lessonsWithSimilarity) {
+            if (selected.size() >= maxLessons) {
+                break;
+            }
+
+            String focus = getLessonFocus(lws.lesson);
+            
+            // Giới hạn số bài ngữ pháp
+            if ("grammar".equals(focus)) {
+                if (grammarCount >= maxGrammarLessons) {
+                    continue; // Bỏ qua bài ngữ pháp nếu đã đủ
+                }
+                grammarCount++;
+            }
+
+            selected.add(lws);
+        }
+
+        return selected;
+    }
+
+    /**
+     * Xác định trọng tâm của bài học: grammar, vocab, hoặc listening
+     */
+    private String getLessonFocus(Lesson lesson) {
+        double grammarWeight = lesson.getGrammarWeight() != null ? lesson.getGrammarWeight() : 0.33;
+        double vocabWeight = lesson.getVocabWeight() != null ? lesson.getVocabWeight() : 0.33;
+        double listeningWeight = lesson.getListeningWeight() != null ? lesson.getListeningWeight() : 0.34;
+
+        // Xác định trọng tâm dựa trên weight lớn nhất
+        if (grammarWeight >= vocabWeight && grammarWeight >= listeningWeight) {
+            return "grammar";
+        } else if (vocabWeight >= listeningWeight) {
+            return "vocab";
+        } else {
+            return "listening";
+        }
+    }
+
     public static class LessonWithSimilarity {
         public Lesson lesson;
         public double similarity;
 
         public LessonWithSimilarity(Lesson lesson, double similarity) {
             this.lesson = lesson;
+            this.similarity = similarity;
+        }
+    }
+
+    public static class TestWithSimilarity {
+        public Test test;
+        public double similarity;
+
+        public TestWithSimilarity(Test test, double similarity) {
+            this.test = test;
             this.similarity = similarity;
         }
     }

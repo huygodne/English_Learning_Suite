@@ -509,6 +509,14 @@ export interface RecommendedLesson extends LessonSummary {
   similarity?: number; // Cosine similarity score (0-1)
 }
 
+export interface RecommendedTest {
+  id: number;
+  level: number;
+  name: string;
+  difficultyRating?: number;
+  similarity?: number; // Cosine similarity score (0-1)
+}
+
 export interface SimulateLessonResultRequest {
   userId: number;
   lessonId: number;

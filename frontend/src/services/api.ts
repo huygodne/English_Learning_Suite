@@ -358,6 +358,12 @@ export const recommendationService = {
     return response.data;
   },
 
+  getRecommendedTests: async (userId?: number): Promise<RecommendedTest[]> => {
+    const config = userId ? { params: { userId } } : undefined;
+    const response = await apiClient.get('/recommendations/tests', config);
+    return response.data;
+  },
+
   simulateLessonResult: async (request: SimulateLessonResultRequest): Promise<string> => {
     const response = await apiClient.post('/recommendations/simulate', request);
     return response.data;

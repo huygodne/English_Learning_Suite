@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { recommendationService } from '../services/api';
-import { UserStats, RecommendedLesson } from '../types';
+import { UserStats, RecommendedLesson, RecommendedTest } from '../types';
 import Toast from '../components/Toast';
 import ScenicBackground from '../components/ScenicBackground';
 import SiteHeader from '../components/SiteHeader';
@@ -20,6 +20,7 @@ const RecommendedLessons: React.FC = () => {
   const navigate = useNavigate();
   const [userStats, setUserStats] = useState<UserStats | null>(null);
   const [recommendedLessons, setRecommendedLessons] = useState<RecommendedLesson[]>([]);
+  const [recommendedTests, setRecommendedTests] = useState<RecommendedTest[]>([]);
   const [loading, setLoading] = useState(true);
   const [simulating, setSimulating] = useState<number | null>(null); // lessonId being simulated
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -59,12 +60,14 @@ const RecommendedLessons: React.FC = () => {
       // Nếu có user đăng nhập, sử dụng user.id, nếu không thì để null (backend sẽ dùng user đầu tiên)
       const userId = user?.id || undefined;
       
-      const [stats, lessons] = await Promise.all([
+      const [stats, lessons, tests] = await Promise.all([
         recommendationService.getUserStats(userId),
         recommendationService.getRecommendedLessons(userId),
+        recommendationService.getRecommendedTests(userId),
       ]);
       setUserStats(stats);
       setRecommendedLessons(lessons);
+      setRecommendedTests(tests);
     } catch (error) {
       console.error('Error fetching data:', error);
       setToast({ message: 'Không thể tải dữ liệu. Vui lòng thử lại.', type: 'error' });
@@ -721,6 +724,158 @@ const RecommendedLessons: React.FC = () => {
                                 <span>✗</span> Mô Phỏng SAI
                               </>
                             )}
+                          </span>
+                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+                        </motion.button>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+        </motion.div>
+
+        {/* Section C: Recommended Tests */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 }}
+          className="mt-12"
+        >
+          <div className="text-center mb-8">
+            <motion.h2 
+              className="text-3xl md:text-4xl font-extrabold text-gray-800 mb-3"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.7 }}
+            >
+              📝 Bài Kiểm Tra Được Gợi Ý
+            </motion.h2>
+            <motion.p 
+              className="text-gray-600 text-lg"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.8 }}
+            >
+              Top {recommendedTests.length} bài kiểm tra phù hợp nhất với bạn
+            </motion.p>
+          </div>
+
+          {recommendedTests.length === 0 ? (
+            <motion.div 
+              className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-12 text-center border-2 border-purple-100"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+            >
+              <div className="text-6xl mb-4">📝</div>
+              <p className="text-gray-600 text-lg font-medium">Không có bài kiểm tra nào được gợi ý.</p>
+            </motion.div>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {recommendedTests.map((test, index) => {
+                const difficultyInfo = getDifficultyText(
+                  test.difficultyRating || 1500,
+                  userStats?.eloRating || 1500
+                );
+                const similarityPercent = ((test.similarity || 0) * 100).toFixed(1);
+
+                return (
+                  <motion.div
+                    key={test.id}
+                    initial={{ opacity: 0, y: 30, scale: 0.9 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ delay: index * 0.1 + 0.6, type: "spring", stiffness: 100 }}
+                    whileHover={{ y: -8, scale: 1.02 }}
+                    className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 border-blue-100 group flex flex-col h-full cursor-pointer"
+                    onClick={() => navigate(`/tests/${test.id}`)}
+                  >
+                    {/* Test Header with Gradient */}
+                    <div className="relative h-48 bg-gradient-to-br from-blue-400 via-indigo-400 to-purple-400 flex items-center justify-center overflow-hidden">
+                      {/* Animated background */}
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+                      <motion.span 
+                        className="text-7xl text-white relative z-10"
+                        animate={{ 
+                          rotate: [0, 5, -5, 0],
+                          scale: [1, 1.1, 1]
+                        }}
+                        transition={{ 
+                          duration: 3,
+                          repeat: Infinity,
+                          repeatDelay: 2
+                        }}
+                      >
+                        📝
+                      </motion.span>
+                      {/* Rank Badge */}
+                      <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-full w-10 h-10 flex items-center justify-center font-bold text-blue-600 shadow-lg">
+                        #{index + 1}
+                      </div>
+                    </div>
+
+                    <div className="p-6 flex flex-col flex-grow">
+                      <h3 className="text-xl font-bold text-gray-800 mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors min-h-[3.5rem]">
+                        {test.name}
+                      </h3>
+                      <div className="flex items-center gap-2 mb-4">
+                        <span className="text-xs font-semibold text-blue-600 bg-blue-100 px-2 py-1 rounded-full">
+                          Cấp độ {test.level}
+                        </span>
+                      </div>
+
+                      {/* Compatibility Score - Enhanced */}
+                      <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                            <span>🎯</span> Độ Phù Hợp
+                          </span>
+                          <span className="text-2xl font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                            {similarityPercent}%
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden shadow-inner">
+                          <motion.div
+                            className="bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 h-3 rounded-full relative overflow-hidden"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${similarityPercent}%` }}
+                            transition={{ duration: 1, delay: index * 0.1 + 0.9 }}
+                          >
+                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2s_infinite]"></div>
+                          </motion.div>
+                        </div>
+                      </div>
+
+                      {/* Difficulty Badge - Enhanced */}
+                      <div className="mb-4 p-3 bg-gray-50 rounded-xl">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                            <span>⚡</span> Độ Khó
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold text-gray-800">
+                              {test.difficultyRating || 1500}
+                            </span>
+                            <span className={`text-xs px-3 py-1 rounded-full font-semibold ${difficultyInfo.color} bg-opacity-20 border ${difficultyInfo.color.replace('text-', 'border-')}`}>
+                              {difficultyInfo.text}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Action Button */}
+                      <div className="mt-auto pt-4 border-t border-blue-50">
+                        <motion.button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/tests/${test.id}`);
+                          }}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          className="w-full bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white font-bold py-3 px-4 rounded-xl transition-all duration-300 text-sm shadow-lg relative overflow-hidden group"
+                        >
+                          <span className="relative z-10 flex items-center justify-center gap-2">
+                            <span>▶</span> Làm Bài Kiểm Tra
                           </span>
                           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
                         </motion.button>

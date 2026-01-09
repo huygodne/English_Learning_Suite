@@ -1,9 +1,11 @@
 package com.ptit.englishlearningsuite.controller;
 
 import com.ptit.englishlearningsuite.dto.RecommendedLessonDTO;
+import com.ptit.englishlearningsuite.dto.RecommendedTestDTO;
 import com.ptit.englishlearningsuite.dto.SimulateLessonResultDTO;
 import com.ptit.englishlearningsuite.entity.Account;
 import com.ptit.englishlearningsuite.entity.Lesson;
+import com.ptit.englishlearningsuite.entity.Test;
 import com.ptit.englishlearningsuite.repository.AccountRepository;
 import com.ptit.englishlearningsuite.service.RecommendationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -171,6 +173,45 @@ public class RecommendationController {
         }
     }
 
+    @GetMapping("/tests")
+    public ResponseEntity<?> getRecommendedTests(@RequestParam(required = false) Long userId) {
+        try {
+            Account account = null;
+            
+            if (userId != null) {
+                account = accountRepository.findById(userId)
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với ID: " + userId));
+            } else {
+                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+                if (authentication != null && authentication.isAuthenticated()) {
+                    String username = authentication.getName();
+                    account = accountRepository.findByUsername(username).orElse(null);
+                }
+                
+                if (account == null) {
+                    account = accountRepository.findAll().stream()
+                            .findFirst()
+                            .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng nào trong cơ sở dữ liệu."));
+                }
+            }
+
+            List<RecommendationService.TestWithSimilarity> testsWithSimilarity =
+                    recommendationService.getRecommendedTestsWithSimilarity(account.getId());
+
+            List<RecommendedTestDTO> testDTOs = testsWithSimilarity.stream()
+                    .map(this::convertToRecommendedTestDTO)
+                    .collect(Collectors.toList());
+
+            return ResponseEntity.ok(testDTOs);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Lỗi: " + e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi máy chủ nội bộ: " + e.getMessage());
+        }
+    }
+
     private RecommendedLessonDTO convertToRecommendedDTO(RecommendationService.LessonWithSimilarity lws) {
         Lesson lesson = lws.lesson;
         RecommendedLessonDTO dto = new RecommendedLessonDTO();
@@ -183,6 +224,17 @@ public class RecommendationController {
         dto.setVocabWeight(lesson.getVocabWeight());
         dto.setListeningWeight(lesson.getListeningWeight());
         dto.setSimilarity(lws.similarity);
+        return dto;
+    }
+
+    private RecommendedTestDTO convertToRecommendedTestDTO(RecommendationService.TestWithSimilarity tws) {
+        Test test = tws.test;
+        RecommendedTestDTO dto = new RecommendedTestDTO();
+        dto.setId(test.getId());
+        dto.setLevel(test.getLevel());
+        dto.setName(test.getName());
+        dto.setDifficultyRating(test.getDifficultyRating());
+        dto.setSimilarity(tws.similarity);
         return dto;
     }
 }
