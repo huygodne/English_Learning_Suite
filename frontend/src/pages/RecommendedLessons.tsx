@@ -469,68 +469,68 @@ const RecommendedLessons: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* Section A: User Stats */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-6 md:p-8 mb-8 border-2 border-purple-100"
-        >
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.2 }}
+                  className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-4 mb-8 border-2 border-purple-100"
+                >
           
-          <div className="grid md:grid-cols-2 gap-6 md:gap-8">
-            {/* Left Column: User Info */}
-            <div className="space-y-4">
-              <motion.div 
-                className="bg-gradient-to-br from-purple-500 via-pink-500 to-rose-500 rounded-2xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden"
-                whileHover={{ scale: 1.02 }}
-                transition={{ duration: 0.3 }}
-              >
-                {/* Decorative elements */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
-                <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full -ml-12 -mb-12"></div>
-                
-                <div className="relative z-10">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center text-2xl">
-                      👤
+          <div className="grid md:grid-cols-2 gap-4 items-stretch">
+              <div className="h-full">
+                <motion.div
+                  className="bg-gradient-to-br from-purple-500 via-pink-500 to-rose-500 rounded-2xl p-5 text-white shadow-xl relative overflow-hidden h-full flex flex-col justify-center"
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+                  <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full -ml-12 -mb-12"></div>
+
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center text-xl">
+                        👤
+                      </div>
+                      <h3 className="text-xl font-bold">Thông Tin</h3>
                     </div>
-                    <h3 className="text-2xl font-bold">Thông Tin Người Dùng</h3>
-                  </div>
-                  <div className="space-y-4">
-                    <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
-                      <p className="text-purple-100 text-sm font-medium mb-1">Tên</p>
-                      <p className="text-2xl md:text-3xl font-bold">{userStats?.fullName || user?.fullName || 'Chưa xác định'}</p>
+
+                    <div className="space-y-3">
+                      <div className="bg-white/20 backdrop-blur-sm rounded-xl p-3">
+                        <p className="text-purple-100 text-xs font-medium mb-0.5">Tên hiển thị</p>
+                        <p className="text-xl md:text-2xl font-bold truncate">{userStats?.fullName || user?.fullName || 'Chưa xác định'}</p>
+                      </div>
+                      <div className="bg-white/20 backdrop-blur-sm rounded-xl p-3 flex items-center justify-between">
+                        <div>
+                          <p className="text-purple-100 text-xs font-medium mb-0.5">Điểm Elo</p>
+                          <span className={`inline-block px-3 py-1 rounded-lg text-xl font-bold text-white shadow-sm ${getEloBadgeColor(userStats?.eloRating || 1500)}`}>
+                            {userStats?.eloRating || 1500}
+                          </span>
+                        </div>
+                        <div className="text-3xl opacity-50">🏆</div>
+                      </div>
                     </div>
-                    <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
-                      <p className="text-purple-100 text-sm font-medium mb-2">Điểm Elo Hiện Tại</p>
-                    <span
-                        className={`inline-block px-5 py-3 rounded-xl text-2xl md:text-3xl font-bold text-white shadow-lg ${getEloBadgeColor(
-                        userStats?.eloRating || 1500
-                      )}`}
-                    >
-                      {userStats?.eloRating || 1500}
-                    </span>
                   </div>
-                </div>
+                </motion.div>
               </div>
-              </motion.div>
-            </div>
 
             {/* Right Column: Radar Chart */}
-            <motion.div 
-              className="bg-gradient-to-br from-slate-50 to-purple-50 rounded-2xl p-6 md:p-8 shadow-xl border-2 border-purple-100"
+            <motion.div
+              className="bg-gradient-to-br from-slate-50 to-purple-50 rounded-2xl p-4 shadow-xl border-2 border-purple-100 h-full flex flex-col"
               whileHover={{ scale: 1.01 }}
               transition={{ duration: 0.3 }}
             >
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-400 rounded-xl flex items-center justify-center text-2xl">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 bg-gradient-to-br from-purple-400 to-pink-400 rounded-xl flex items-center justify-center text-xl">
                   📊
                 </div>
-                <h3 className="text-xl md:text-2xl font-bold text-gray-800">
+                <h3 className="text-lg md:text-xl font-bold text-gray-800">
                   Biểu đồ Kỹ năng
-              </h3>
+                </h3>
               </div>
-              <SkillRadarChart data={skillData} loading={loading} noWrapper />
+
+              <div className="flex-1 flex items-center justify-center -mt-2">
+                 <SkillRadarChart data={skillData} loading={loading} noWrapper />
+              </div>
             </motion.div>
           </div>
         </motion.div>
