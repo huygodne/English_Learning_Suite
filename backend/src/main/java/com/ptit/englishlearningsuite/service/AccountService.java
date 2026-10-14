@@ -7,6 +7,7 @@ import com.ptit.englishlearningsuite.entity.PasswordResetToken;
 import com.ptit.englishlearningsuite.repository.AccountRepository;
 import com.ptit.englishlearningsuite.repository.PasswordResetTokenRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,6 +20,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class AccountService {
+
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
 
     @Autowired
     private AccountRepository accountRepository;
@@ -191,7 +195,7 @@ public class AccountService {
         PasswordResetToken myToken = new PasswordResetToken(token, account);
         tokenRepository.save(myToken);
 
-        String resetUrl = "http://localhost:5173/reset-password?token=" + token;
+        String resetUrl = frontendUrl.replaceAll("/+$", "") + "/reset-password?token=" + token;
 
         emailService.sendResetPasswordEmail(account.getEmail(), resetUrl);
     }

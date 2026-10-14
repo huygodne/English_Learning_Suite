@@ -37,7 +37,8 @@ import {
 } from '../types';
 
 // Cấu hình axios base URL
-const API_BASE_URL = 'http://localhost:8080/api';
+const BACKEND_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+const API_BASE_URL = `${BACKEND_URL}/api`;
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

@@ -1,13 +1,19 @@
 spring.application.name=English_Learning_Suite
+server.port=${PORT:8080}
 
-spring.datasource.url=jdbc:mysql://localhost:3306/englishwebsite?createDatabaseIfNotExist=true
-spring.datasource.username=root
-spring.datasource.password=123456
+spring.datasource.url=${SUPABASE_DB_URL:jdbc:postgresql://localhost:5432/englishwebsite}
+spring.datasource.username=${DB_USERNAME:postgres}
+spring.datasource.password=${DB_PASSWORD:postgres}
+spring.datasource.driver-class-name=org.postgresql.Driver
 
 # Cau hinh JPA
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+spring.jpa.hibernate.ddl-auto=${JPA_DDL_AUTO:update}
+spring.jpa.show-sql=${JPA_SHOW_SQL:false}
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.properties.hibernate.default_schema=${DB_SCHEMA:public}
+
+spring.datasource.hikari.maximum-pool-size=${DB_POOL_MAX_SIZE:5}
+spring.datasource.hikari.minimum-idle=${DB_POOL_MIN_IDLE:1}
 
 # Media storage
 media.upload-dir=uploads
@@ -22,8 +28,19 @@ pronunciation.seed.enabled=true
 # Tạo API key mới tại: https://aistudio.google.com/app/apikey
 # Sau đó thay thế YOUR_API_KEY_HERE bằng API key của bạn
 
-gemini.api.key=YOUR_API_KEY_HERE
-gemini.api.url=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent
+gemini.api.key=${GEMINI_API_KEY:}
+gemini.api.url=${GEMINI_API_URL:https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent}
+gemini.api.url2=${GEMINI_API_URL_2:https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent}
+
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=${SPRING_MAIL_USERNAME:}
+spring.mail.password=${SPRING_MAIL_PASSWORD:}
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+
+app.frontend-url=${FRONTEND_URL:http://localhost:5173}
+app.jwt.secret=${JWT_SECRET:change-this-local-development-secret-to-at-least-32-bytes}
 
 # ===================================
 # TRANSLATION SERVICE
